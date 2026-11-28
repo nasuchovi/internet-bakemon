@@ -138,10 +138,15 @@ const TIERS = {
     { id: "mid", p: 0.65, label: "並の公卿の家", desc: "公卿の家ですが、摂関家の一門ではありません。", w: 1, inc: 1 }
   ]
 };
-function pickTier(st, year) {
+// 宿世（前世の行い）による生まれの傾き。k>0 で恵まれた生まれ、k<0 で苦しい生まれに傾く
+const BIRTH_GOOD = { genin: -1, nomin: -0.3, gyomin: -0.3, kyomin: 0, gozoku: 0.4, kanjin: 0.5, kizoku: 0.8, kugyo: 1, kouzoku: 1 };
+const TIER_RICH = ["fugo", "fune", "ichi", "gunji", "good", "juryo", "kindachi"], TIER_POOR = ["poor", "sakunin", "raku"];
+function shukuK(shuku) { return clamp(shuku || 0, -100, 100) / 100 * Math.log(3); }
+function pickTier(st, year, k) {
   const list = TIERS[st];
   if (!list) return null;
-  const t = wpick(list.map(x => Object.assign({}, x, { w: x.p, wMul: x.w })));
+  const tg = (x) => TIER_RICH.includes(x.id) ? 1 : TIER_POOR.includes(x.id) ? -1 : 0;
+  const t = wpick(list.map(x => Object.assign({}, x, { w: x.p * Math.exp((k || 0) * 0.7 * tg(x)), wMul: x.w })));
   return { id: t.id, short: t.short, label: t.label, desc: typeof t.desc === "function" ? t.desc(year) : t.desc, src: typeof t.src === "function" ? t.src(year) : t.src, share: t.p, wMul: t.wMul, inc: t.inc, en: t.en || 0, flags: t.flags || {} };
 }
 
@@ -334,9 +339,12 @@ function nameMilestones(s) {
 function newLife(opt) {
   opt = opt || {};
   let st = opt.status;
+  const kk = shukuK(opt.shuku);
   if (!st) {
-    const r = R(); let acc = 0; st = "nomin";
-    for (const k of BIRTH_KEYS) { acc += STATUS[k].p; if (r < acc) { st = k; break; } }
+    const ws = BIRTH_KEYS.map(k => STATUS[k].p * Math.exp(kk * BIRTH_GOOD[k]));
+    const tot = ws.reduce((a, b) => a + b, 0);
+    const r = R() * tot; let acc = 0; st = "nomin";
+    for (let i = 0; i < BIRTH_KEYS.length; i++) { acc += ws[i]; if (r < acc) { st = BIRTH_KEYS[i]; break; } }
   }
   const sex = opt.sex || (R() < 0.5 ? "m" : "f");
   const def = STATUS[st];
@@ -358,7 +366,8 @@ function newLife(opt) {
   };
   if (st === "kouzoku") s.en = 50;
   if (st === "kugyo") s.en = 42;
-  const tier = opt.tier === undefined ? pickTier(st, year) : opt.tier;
+  const tier = opt.tier === undefined ? pickTier(st, year, kk) : opt.tier;
+  s.shuku = opt.shuku || 0;
   s.nm = opt.nm || makeName(st, sex, year, region, { tier: tier && tier.id });
   if (tier) {
     s.tier = tier;
@@ -398,7 +407,7 @@ function addRisk(s, p, cause, desc) { (s.risks = s.risks || []).push({ p, cause,
 function adj(s, o) {
   if (o.hp) s.hp = clamp(s.hp + o.hp, 0, 100);
   if (o.sai) s.sai = clamp(s.sai + o.sai, 0, 100);
-  if (o.en) s.en = clamp(s.en + o.en, 0, 100);
+  if (o.en) s.en = clamp(s.en + (o.en > 0 && s.en > 60 ? o.en * Math.max(0.2, 1 - (s.en - 60) / 45) : o.en), 0, 100);
   if (o.toku) s.toku = clamp(s.toku + o.toku, 0, 100);
   if (o.w) s.wealth += o.w;
 }
@@ -483,8 +492,10 @@ function plansFor(s) {
   if (s.st === "kyomin") {
     o[1] = { id: "p_ichi", label: "東西の市で商いをする", desc: "財が大きく増えたり減ったり", eff: { gamble: 1 } };
     o.push({ id: "p_yashiki", label: m ? "貴族の屋敷で下働きをする（牛飼童・雑役）" : "貴族の屋敷で下仕えをする", desc: "縁↑ 財↑", eff: { en: 2, inc: 0.15, yashiki: 1 } });
-    o.push({ id: "p_shoku", label: "職人の見習いをする", desc: "才↑ 財↑", eff: { sai: 1.5, inc: 0.1, hp: -0.4 } });
+    o.push({ id: "p_shoku", label: "職人の見習いをする", desc: "才↑↑ 体↓ 才が伸びるほど稼ぎ↑", eff: { sai: 2.6, inc: 0.1, hp: -0.4 } });
   }
+  if ((s.st === "nomin" || s.st === "gozoku") && a < 60) o.push({ id: "p_kufu", label: "田の作り方を工夫する（用水や堰の手入れ）", desc: "才↑↑ 体↓ 才が伸びるほど稼ぎ↑", eff: { sai: 2.6, hp: -0.3 } });
+  if (s.st === "gyomin" && a < 60) o.push({ id: "p_umi", label: "年寄りの漁師に、潮と魚の読み方を習う", desc: "才↑↑ 才が伸びるほど嵐に遭いにくく稼ぎ↑", eff: { sai: 2.6 } });
   if (s.st === "gozoku" && m) o.push({ id: "p_bu", label: "武芸を磨く（兵の道）", desc: "体↑ 縁↑ 武士への道", eff: { hp: 1, en: 1.5, bu: 1 } });
   return o;
 }
@@ -497,7 +508,7 @@ const PLAN_SHORT = {
   n_work: "真面目に出仕", n_kenmon: "摂関家に取り入る", n_kanshi: "漢詩文", n_koi: "恋と和歌", n_imi: "物忌みで休む", n_bud: "仏道",
   nf_nyobo: "宮仕え", nf_mono: "物語", nf_otoko: "男の品定め", nf_bud: "仏道",
   p_mid: "ほどほどに働く", p_tera: "寺通い", p_sea: "遠くの漁場", p_ichi: "市で商い", p_bu: "武芸を磨く",
-  s_sha: "写経", s_kanjin: "勧進", s_bodai: "菩提を弔う", b_zaicho: "在庁官人", b_kasa: "笠懸", p_yashiki: "屋敷の下働き", p_shoku: "職人見習い"
+  s_sha: "写経", s_kanjin: "勧進", s_bodai: "菩提を弔う", b_zaicho: "在庁官人", b_kasa: "笠懸", p_yashiki: "屋敷の下働き", p_shoku: "職人見習い", p_kufu: "田の工夫", p_umi: "海を習う"
 };
 function planShort(p, s) {
   if (p.id === "c_play") return s.sex === "m" ? "蹴鞠と遊び" : "雛遊び";
@@ -967,7 +978,7 @@ const EVENTS = [
   { p: 0.02, when: (s) => s.age >= 6, src: "『日本霊異記』上巻第二縁", fx: (s) => log(s, "狐が女に化けて人の妻になったという昔話を、村の年寄りが繰り返し話しています。「来つ寝（きつね）」の由来だそうです。", "n") },
   { p: 0.02, when: (s) => s.age >= 6 && s.region === "kyo", src: "『大鏡』（藤原師輔の百鬼夜行）", fx: (s) => log(s, "夜の大路で百鬼夜行に出くわしかけた、という貴族の話が広まっています。尊勝陀羅尼を唱えて助かったそうです。", "n") },
   { p: 0.035, block: ["famine", "disaster", "war"], when: (s) => s.st === "gyomin", src: "『延喜式』巻24 主計上（駿河・伊豆の調の堅魚）", fx: (s) => { adj(s, { w: 0.8 }); if (s.region === "togoku") log(s, "大漁でした。鰹を干して堅魚（かたうお）にし、調として納めました。駿河や伊豆の調の定番です。", "good"); else log(s, "大漁でした。干物にして、蓄えに回しました。", "good"); } },
-  { p: 0.03, when: (s) => s.st === "gyomin", fx: (s) => { log(s, "嵐で舟が壊れました。", "bad"); adj(s, { w: -0.8 }); addRisk(s, 0.02, "海難", "嵐の夜、浜に戻ってきたのは舟の板だけでした。"); } },
+  { p: 0.03, when: (s) => s.st === "gyomin" && R() > s.sai / 120, fx: (s) => { log(s, "嵐で舟が壊れました。", "bad"); adj(s, { w: -0.8 }); addRisk(s, 0.02, "海難", "嵐の夜、浜に戻ってきたのは舟の板だけでした。"); } },
   { p: 0.035, when: (s) => isRural(s), fx: (s) => { adj(s, { w: -0.3 * sc(s) }); log(s, pick(["猪が田を荒らしました。", "鹿が稲穂を食べていきました。"]), "bad"); } },
   { p: 0.025, block: ["famine", "disaster"], when: (s) => isRural(s), src: "『今昔物語集』巻28第38話（平茸）", fx: (s) => { adj(s, { hp: 2 }); log(s, "山で平茸がたくさん採れました。信濃守が谷に落ちても手放さなかった、あの茸です。", "good"); } },
   { p: 0.025, when: (s) => isRural(s), src: "『枕草子』第一段", fx: (s) => log(s, "夏の夜、蛍がたくさん飛び交っていました。都の女房が「をかし」と書いた景色は、村ではただの夜です。", "n") },
@@ -1127,6 +1138,10 @@ const SMALL = [
     { label: "加わる", desc: "縁↑ 危険", apply: (st) => { adj(st, { en: 4, toku: -2 }); addRisk(st, 0.03, "強訴の乱闘", "都の武士たちが、門の前で待ち構えていました。"); return ["大衆に加わって都へ押しかけました。"]; } },
     { label: "加わらない", desc: "縁↓", apply: (st) => { adj(st, { en: -1 }); return ["寺に残りました。仲間からは白い目で見られました。"]; } }
   ], "『平家物語』巻一「願立」（白河院の「山法師」）") },
+  { id: "ikou", once: true, when: (s) => s.st === "so" && s.sex === "m" && !s.flags.shido && s.age >= 28 && s.sai >= 45, build: (s) => ev("維摩会の講師", "学識を買われ、興福寺の維摩会で講師を務めないかと声がかかりました。南都の大きな法会で講師を務めた僧は「已講」と呼ばれ、僧綱へ上る道が開けます。", [
+    { label: "引き受ける", desc: "縁↑↑ 僧綱に上りやすくなる 失敗も", apply: (st) => { if (st.sai + R() * 40 > 70) { st.flags.ikou = 1; adj(st, { en: 6 }); return ["講師を務め上げ、已講と呼ばれるようになりました。経をよく読んできたことが、ここで役に立ちました。"]; } adj(st, { en: -3 }); return ["講師を務めましたが、論義の問いに詰まりました。聴衆の僧たちは、よく覚えています。"]; } },
+    { label: "辞退する", desc: "何も起きない", apply: () => ["辞退しました。"] }
+  ], "Wikipedia「維摩会」（南京三会の講師を務めることが、僧綱へ昇進するルートだった）") },
   // ---- 武士 ----
   { id: "tsuibu", when: (s) => s.st === "bushi", build: (s) => ev("群盗の追捕", "国司から、近くに出る群盗を追い捕らえるよう命じられました。", [
     { label: "郎党を連れて出る", desc: "縁↑↑ 財↑ 危険", apply: (st) => { adj(st, { en: 5, w: 2 * sc(st) }); addRisk(st, 0.04, "群盗との斬り合い", "盗賊の頭は、思ったより腕が立ちました。"); return ["郎党を連れて群盗を追い、何人かを捕らえました。国司から褒美が出ました。"]; } },
@@ -1405,7 +1420,7 @@ function investments(s, tags) {
   const bad = tags.has("famine") || tags.has("disaster") || tags.has("war");
   if (s.loans > 0) {
     s.wealth += s.loans * 0.2;
-    if (R() < (bad ? 0.35 : 0.12)) {
+    if (R() < (bad ? 0.35 : 0.12) * (1 - s.sai / 200)) {
       const loss = s.loans * rnd(0.2, 0.5); s.loans -= loss;
       log(s, bad ? "この年の災いで、稲を貸した家々が返せなくなりました。夜逃げした家もあります。" : "稲を貸した家が逃げ、貸した分の一部が戻りませんでした。", "bad");
     } else if (R() < 0.08) { adj(s, { en: -2 }); log(s, "利息の取り立てに回りました。隣人の目が、年々冷たくなっています。", "n"); }
@@ -1420,6 +1435,33 @@ function investments(s, tags) {
   if (s.flags.shinbumi > 0) s.flags.shinbumi--;
 }
 
+// 才（知恵と技）が稼ぎに効く割合。職人・商い・田堵・在庁官人で大きい
+function skillBonus(s) {
+  if (isOfficial(s) || s.st === "genin" || s.st === "so") return 0;
+  const e = (s.plan && s.plan.eff) || {};
+  const craft = (s.plan && ["p_shoku", "b_zaicho", "p_kufu", "p_umi"].includes(s.plan.id)) || s.flags.tato || (s.tier && s.tier.id === "ichi" && s.st === s.birthStatus);
+  return s.sai / (craft ? 160 : 450);
+}
+function helpFromKin(s) {
+  if (s.age < 15 || isNoble(s) || s.st === "kanjin" || s.st === "so") return;
+  const tags = s.ytags || new Set(), poor = s.wealth < 5;
+  const who = s.st === "genin" ? "同じ屋敷の下人仲間" : pick(["親類", "近所の人", "昔なじみ", "同じ村の人"]);
+  if (tags.has("famine") && poor && R() < s.en / 110) {
+    adj(s, { hp: 5, w: 0.5 });
+    for (const r of s.risks || []) if (/飢/.test(r.cause)) r.p *= 0.5;
+    log(s, who + "が、自分たちも苦しいなかで、米を少し分けてくれました。", "good");
+    return;
+  }
+  if (s.hp < 28 && (s.flags.careYear || -99) <= s.year - 3 && R() < s.en / 90) {
+    s.flags.careYear = s.year; adj(s, { hp: 7 });
+    log(s, "寝込んでいるあいだ、" + who + "が代わる代わる看病に来てくれました。", "good");
+    return;
+  }
+  if (s.wealth < -3 && s.st !== "genin" && (s.flags.debtHelp || -99) <= s.year - 6 && R() < s.en / 160) {
+    s.flags.debtHelp = s.year; s.wealth = s.wealth * 0.5;
+    log(s, who + "が、借りの半分を肩代わりしてくれました。いつか返さなければなりません。たぶん。", "good");
+  }
+}
 function dailyViolence(s) {
   if (s.age < 15) return null;
   const e = (s.plan && s.plan.eff) || {};
@@ -1552,6 +1594,7 @@ function runYear(s) {
   if (s.flags.konden) inc += 3 * s.flags.konden;
   if (s.flags.nyobo) inc += 6;
   if (e.inc) inc *= (1 + e.inc);
+  inc *= 1 + skillBonus(s);
   if (e.gamble) inc *= rnd(0.3, 2.0);
   if (s.st === "so" && s.flags.nobleMonk) up = 22;
   if (s.juryo > 0) up += 60;
@@ -1598,6 +1641,8 @@ function runYear(s) {
     if (R() < 0.3) { s.flags.rodo = 0; s.flags.rodoUp = 1; adj(s, { en: 8, w: 6 }); log(s, "戦で手柄を立て、主人からわずかな所領を与えられました。郎党から、一人前の武士になりました。", "good", "『今昔物語集』巻25「本朝付世俗」（武士の説話）"); }
     else log(s, "主人に従って戦に出ました。生きて帰れただけで十分です。", "bad", "『将門記』（従者とは別に味方として加わる「伴類」）");
   }
+  // 縁：困ったときに頼れる人（ゲーム上の割り切り）
+  if (!s.forceDeath) helpFromKin(s);
   // 政変の決着
   if (!s.forceDeath) for (const P of POLITICS) if (P.y === s.year) polResolve(s, P);
   if (s.year === 1185 && s.flags.polLater_jisho && !s.flags.jishoDone) {
@@ -1634,6 +1679,14 @@ function runYear(s) {
   }
 
   monkPromote(s);
+  // 晩年、来世の見込みを知る（一度だけ）
+  if (a === 50 && !s.flags.raiseHint) {
+    s.flags.raiseHint = 1;
+    const d = s.toku + (s.st === "so" ? 15 : 0) + (s.flags.rinju ? 10 : 0) + (s.flags.nembutsu ? 10 : 0);
+    if (d >= 58) log(s, "寺の僧に「あなたなら極楽往生も夢ではない」と言われました。お布施の後だったので、お世辞かもしれません。", "n");
+    else if (d >= 30) log(s, "寺の僧に来世の話をされました。このままなら、たぶんまた人に生まれるだろう、とのことです。極楽はもう少し先です。", "n");
+    else log(s, "寺の僧があなたの顔を見て、黙って地獄の話を始めました。" + (s.year >= 985 ? "『往生要集』の、等活地獄のくだりからです。" : ""), "bad");
+  }
   // 出世（除目）
   if (isOfficial(s) && s.age >= 15 && !s.forceDeath && !(s.flags.exile > 0)) promote(s);
 
@@ -1709,11 +1762,12 @@ function yojo(s) {
   if (!y || !y.can) return null;
   s.flags.yojoYear = s.year;
   s.wealth -= y.cost;
-  const gain = s.st === "genin" ? 3 : 6;
+  const know = s.st === "genin" ? 0 : Math.floor(s.sai / 25);
+  const gain = (s.st === "genin" ? 3 : 6) + know;
   adj(s, { hp: gain });
   if (s.st === "genin" && R() < 0.3) adj(s, { hp: -4 });
   const t = s.st === "genin" ? (R() < 0.3 ? "隙を見て休もうとしましたが、見つかって叱られました。" : "隙を見て、少し体を休めました。") :
-    s.st === "so" ? "経を読み、身を慎んで過ごしました。" : y.cost > 1 ? "薬師を呼び、唐物の薬を飲んで、しばらく体を休めました。" : "山で採れた薬草を煎じて飲み、しばらく体を休めました。";
+    s.st === "so" ? "経を読み、身を慎んで過ごしました。" : y.cost > 1 ? "薬師を呼び、唐物の薬を飲んで、しばらく体を休めました。" : "山で採れた薬草を煎じて飲み、しばらく体を休めました。" + (know >= 2 ? "どの草が効くか、あなたはよく知っています。" : "");
   const l = { age: s.age, year: s.year, t, k: "choice" };
   s.logs.push(l);
   return l;
@@ -1739,7 +1793,7 @@ function monkPromote(s) {
   if (s.st !== "so" || s.flags.shido || s.sex !== "m") return;
   const lv = s.flags.sogo || 0;
   if (lv >= 3) return;
-  const p = (0.006 + s.en / 2500 + (s.flags.nobleMonk ? 0.03 : 0)) * (lv === 0 ? 1 : 0.6);
+  const p = (0.006 + s.en / 2500 + s.sai / 4000 + (s.flags.nobleMonk ? 0.03 : 0) + (s.flags.ikou ? 0.05 : 0)) * (lv === 0 ? 1 : 0.6);
   if (R() < p) {
     s.flags.sogo = lv + 1;
     adj(s, { en: 6 });
@@ -1980,6 +2034,14 @@ function ojo(s) {
   if (sc >= 22) return { k: "rinne", t: "六道輪廻", d: "たぶん、また人間に生まれます。次も平安時代かもしれません。" };
   return { k: "jigoku", t: "地獄行き", d: "『往生要集』によれば、等活地獄の寿命は五百歳。ただし地獄の一日は、人間の年に直すと気が遠くなるほど長いそうです。" };
 }
+// 六道輪廻：死後の判定によって、次の生に何が持ち越されるか
+// 輪廻 → 宿世（生まれの傾き）を持ち越す。極楽往生 → 輪廻から抜けるので宿世は消えるが、功徳が回向され、次の誰かの「生まれ直し」に使える。地獄 → 苦しい生まれに傾く
+function nextKarma(ojoK, toku) {
+  if (ojoK === "gokuraku") return { shuku: 0, kudoku: Math.round(20 + toku * 0.6) };
+  if (ojoK === "jigoku") return { shuku: -60, kudoku: 0 };
+  return { shuku: clamp(Math.round((toku - 15) * 1.5), 0, 70), kudoku: Math.round(toku * 0.15) };
+}
+const REBIRTH_COST = 40;
 function epithet(s) {
   const a = s.age + 1;
   const sx = s.sex === "m" ? "男" : "女";
@@ -2068,7 +2130,7 @@ function simulate(n, opt) {
 
 // node 側で wpick の regions 用に k を返せるよう調整
 const api = {
-  newLife, advance, choose, summary, simulate, autoLife, wareki, REGION, STATUS, RANKS,
+  nextKarma, REBIRTH_COST, newLife, advance, choose, summary, simulate, autoLife, wareki, REGION, STATUS, RANKS,
   curLabel, fmtW, kanjiNum, isMilestone, planOptions, setPlan, myName, renameSelf, kinAtHome, kinName,
   riskOf, yojoInfo, yojo, planHint, TIERS, HIST_COUNT: HIST.filter(h => h.t && h.k === "hist").length, histTitle: (i) => { const h = HIST[i]; if (!h) return ""; const m = (h.t.match(/（([^）]*)）/g) || []).pop(); return (Array.isArray(h.y) ? h.y[0] : h.y) + "年 " + (m ? m.slice(1, -1) : h.t.slice(0, 14) + "…"); }, spouseName, childName, makeName, nameOf
 };
