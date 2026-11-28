@@ -159,9 +159,9 @@ function baseHazard(a) {
   if (a === 0) return 0.135;
   if (a < 5) return 0.046;
   if (a < 15) return 0.011;
-  if (a < 30) return 0.012;
-  if (a < 40) return 0.015;
-  if (a < 50) return 0.024;
+  if (a < 30) return 0.011;
+  if (a < 40) return 0.0135;
+  if (a < 50) return 0.022;
   if (a < 60) return 0.045;
   if (a < 70) return 0.08;
   if (a < 80) return 0.15;
@@ -681,9 +681,10 @@ function shukke(s, shido) {
   adj(s, { toku: 15 });
   if (wasNoble) s.flags.nobleMonk = 1;
   const lines = [];
-  if (!shido) lines.push(s.year >= 822 && R() < 0.5 ? "比叡山の戒壇で授戒し、戒牒を受けました。これで正式な僧（尼）です。" : "東大寺の戒壇で授戒し、戒牒を受けました。これで正式な僧（尼）です。");
   if (shido) lines.push("頭を剃り、勝手に出家しました（私度僧）。三善清行は「天下の人民、三分の二は皆これ禿首の者なり」と朝廷に訴えていました。あなたはその一人です。");
   else lines.push(s.sex === "m" ? "髪を下ろし、出家しました。俗世の官位も財も、ひとまず手放しました。" : "髪を下ろし、尼になりました。");
+  // 若くして僧になる男は、戒壇で授戒して正式な僧となる
+  if (!shido && s.sex === "m" && s.age < 30) lines.push(s.year >= 822 && R() < 0.5 ? "比叡山の戒壇で授戒し、戒牒を受けました。これで正式な僧です。" : "東大寺の戒壇で授戒し、戒牒を受けました。これで正式な僧です。");
   return lines;
 }
 
@@ -1004,6 +1005,9 @@ const EVENTS = [
   // ---- 僧 ----
   { p: 0.06, when: (s) => s.st === "so", src: "『紫式部日記』（中宮彰子の御産の加持）", fx: (s) => { adj(s, { toku: 2, w: 0.3 * sc(s) }); log(s, "貴族の屋敷で、物の怪調伏の加持祈祷をつとめました。物の怪は憑坐（よりまし）に移され、大声でわめいていました。", "n"); } },
   { p: 0.04, when: (s) => s.st === "so" && s.year >= 1086 && s.sex === "m", src: "『平家物語』巻一「願立」", fx: (s) => log(s, "白河法皇が「賀茂川の水、双六の賽、山法師。これぞ我が心にかなわぬもの」と嘆いているそうです。山法師とは、比叡山の僧のことです。", "n") },
+  // ---- 下人（追加） ----
+  { p: 0.14, when: (s) => s.st === "genin" && s.age >= 8, fx: (s) => { adj(s, { hp: -0.5 }); log(s, pick(["主人の子の子守をしました。主人の子は、あなたの子より良いものを食べています。", "主人の家の婚礼の支度に追われました。", "主人の馬の世話をしました。馬のほうが、あなたより大事にされています。", "主人の家の屋根を葺き替えました。自分の小屋の屋根は、雨漏りしたままです。", "夜明け前から水を汲み、薪を割りました。"]), "n"); } },
+  { p: 0.05, when: (s) => s.st === "genin" && s.age >= 14, fx: (s) => { adj(s, { hp: -3 }); log(s, "主人の機嫌が悪く、理由もなく打たれました。", "bad"); } },
   // ---- 僧（追加） ----
   { p: 0.14, when: (s) => s.st === "so", fx: (s) => { adj(s, { toku: 0.5 }); log(s, pick(s.flags.shido ? ["家々の門に立って托鉢しました。米をくれる家もあれば、水をかけてくる家もありました。", "道ばたの行き倒れに、念仏を唱えてやりました。", "橋の修理を手伝い、そのかわりに食べ物をもらいました。"] : ["朝夕の勤行を欠かさず続けました。", "寺の薪割りと水汲みに一年を費やしました。修行とは、だいたいこういうものです。", "師の僧の身の回りの世話をしました。", "経蔵の経を虫干ししました。"]), "n"); } },
   { p: 0.06, when: (s) => s.st === "so" && s.sex === "m" && !s.flags.shido && s.age >= 25, fx: (s) => { adj(s, { en: 1.5 }); log(s, "貴族の屋敷の法会で、説経の講師を務めました。御簾の向こうで、女房たちが何かささやき合っていました。", "n"); } },
@@ -1056,9 +1060,52 @@ function chRise(s) {
 }
 
 /* ---------------- 庶民の小さな出来事（選択式） ---------------- */
+function isNobleOrKanjin(s) { return (isNoble(s) || s.st === "kanjin") && s.age >= 14; }
 function ev(title, lead, options, src) { return { title, lead, options, src }; }
 function merchant(y) { return y < 907 ? "唐の商人" : (y < 960 ? "唐や呉越の商人" : "宋の商人"); }
 const SMALL = [
+  // ---- 貴族・官人 ----
+  { id: "katatagae", when: (s) => isNobleOrKanjin(s), build: (s) => ev("方違え", "明日は出かける用があるのに、陰陽師によれば、その方角が塞がっています。", [
+    { label: "方違えをする", desc: "縁↓ 何も起きない", apply: (st) => { adj(st, { en: -1 }); return ["前の晩、知り合いの家に泊まって方角を変えました。もてなしは何もありませんでした。清少納言が「すさまじきもの」に挙げた、あれです。"]; } },
+    { label: "構わず出かける", desc: "縁↑ 体↓かも", apply: (st) => { adj(st, { en: 2 }); if (R() < 0.35) { adj(st, { hp: -4 }); return ["構わず出かけました。その夜、熱が出ました。周りは「それ見たことか」という顔をしています。"]; } return ["構わず出かけました。特に何も起きませんでした。"]; } }
+  ], "Wikipedia「方違え」／『枕草子』「すさまじきもの」") },
+  { id: "koshin", when: (s) => isNobleOrKanjin(s) && s.year >= 838, build: (s) => ev("庚申の夜", "今夜は庚申の夜です。眠ると、体の中の虫が天に昇って、あなたの罪を告げ口するといいます。", [
+    { label: "眠らずに語り明かす", desc: "縁↑ 体↓", apply: (st) => { adj(st, { en: 2, hp: -1 }); return ["皆で碁を打ち、歌を詠み、夜を明かしました。"]; } },
+    { label: "眠る", desc: "徳↓", apply: (st) => { adj(st, { toku: -1 }); return ["眠りました。虫が何を告げ口したかは、分かりません。"]; } }
+  ], "Wikipedia「庚申信仰」（平安時代に伝来。円仁の838年の記事に、日本の庚申の夜は眠らずに過ごすとある）") },
+  { id: "ishiyama", when: (s) => isNobleOrKanjin(s) && s.year >= 950 && ["kyo", "kinai"].includes(s.region), build: (s) => ev("石山詣で", "石山寺に参って、何日かこもりたいと思っています。" + (s.sex === "f" ? "女房たちのあいだで、はやっているのです。" : ""), [
+    { label: "参籠する", desc: "徳↑↑ 財↓ 体↓", apply: (st) => { adj(st, { toku: 5, w: -0.6 * sc(st), hp: -2 }); return ["逢坂の関を越えて石山寺に参り、何日かこもって祈りました。夜、湖の上に月が出ていました。"]; } },
+    { label: "やめておく", desc: "何も起きない", apply: () => ["やめておきました。"] }
+  ], "Wikipedia「石山寺」（石山詣は宮廷の女性のあいだで盛んになり、『蜻蛉日記』『更級日記』にも見える）") },
+  { id: "kemari", when: (s) => isNobleOrKanjin(s) && s.sex === "m" && s.year >= 1050 && s.age < 55, build: (s) => ev("蹴鞠の会", "ある屋敷の庭で、蹴鞠の会が開かれます。", [
+    { label: "加わる", desc: "縁↑ 体しだい", apply: (st) => { if (st.hp + R() * 40 > 60) { adj(st, { en: 4 }); return ["鞠を一度も落とさずに蹴り続けました。名足だと褒められました。"]; } adj(st, { en: -1, hp: -2 }); return ["鞠を追って転びました。烏帽子が落ちました。"]; } },
+    { label: "見物する", desc: "縁↑", apply: (st) => { adj(st, { en: 1 }); return ["見物しました。"]; } }
+  ], "Wikipedia「蹴鞠」（平安時代に流行した）") },
+  { id: "monogatari", when: (s) => isNobleOrKanjin(s) && s.sex === "f" && s.year >= 1008 && s.age < 40, build: (s) => ev("物語の写本", "知り合いが、評判の『源氏物語』の写本を貸してくれるといいます。", [
+    { label: "借りて読みふける", desc: "才↑↑ 体↓", apply: (st) => { adj(st, { sai: 4, hp: -1 }); return ["昼は一日中、夜は灯を近づけて読みふけりました。菅原孝標女も、少女のころ同じことをしていました。"]; } },
+    { label: "断る", desc: "何も起きない", apply: () => ["断りました。"] }
+  ], "Wikipedia「更級日記」（『源氏物語』を読みふけった少女時代）") },
+  { id: "kaerusa", when: (s) => isNobleOrKanjin(s) && s.age >= 14 && s.age < 45, build: (s) => ev("文が届く", (s.sex === "f" ? "見知らぬ男から" : "以前から気になっている女から") + "、歌を書いた文が届きました。", [
+    { label: "歌を返す", desc: "才しだいで縁↑", apply: (st) => { if (st.sai + R() * 40 > 45) { adj(st, { en: 3 }); return ["気の利いた歌を返しました。相手からまた文が来ました。"]; } adj(st, { en: -1 }); return ["歌を返しましたが、返事は来ませんでした。歌が、少しまずかったのかもしれません。"]; } },
+    { label: "返さない", desc: "何も起きない", apply: () => ["返しませんでした。"] }
+  ]) },
+  // ---- 下人 ----
+  { id: "yuzuri", once: true, when: (s) => s.st === "genin" && s.year >= 1050, build: (s) => ev("主人の死", "主人が亡くなりました。譲状には、田畑や家財と一緒に、あなたの名も書かれていました。", [
+    { label: "新しい主人に仕える", desc: "何も変わらない", apply: (st) => { adj(st, { en: -1 }); return ["主人の子に譲られ、新しい主人に仕えることになりました。主人が変わっても、仕事は変わりません。"]; } },
+    { label: "どさくさに紛れて逃げる", desc: "成功すれば浮浪人。失敗すれば…", apply: (st) => { if (R() < 0.45) { st.st = "furo"; st.region = pick(["kinai", "togoku", "saigoku", "kyushu", "michinoku"].filter(r => r !== st.region)); return ["弔いのどさくさに紛れて逃げ切りました。" + REGION[st.region] + "で暮らし始めました。"]; } adj(st, { hp: -10 }); addRisk(st, 0.05, "逃亡に失敗して", "新しい主人は、最初に見せしめを作ることにしました。"); return ["捕まりました。"]; } }
+  ], "Wikipedia「所従」（下人・所従は譲渡や相続の対象だった）") },
+  { id: "hoshi", once: true, when: (s) => s.st === "genin" && s.age >= 40, build: (s) => ev("解き放ちの願い", "長年仕えてきたので、主人に、自由の身にしてもらえないか願い出ることもできます。", [
+    { label: "願い出る", desc: "うまくいけば百姓に", apply: (st) => { if (R() < 0.15 + st.en / 300) { st.st = "nomin"; adj(st, { en: 2 }); return ["主人は、あっさりと許してくれました。年老いた下人を養うのが、惜しくなったのかもしれません。今日からあなたは百姓です。"]; } adj(st, { en: -3 }); return ["主人は首を横に振りました。それから、あなたへの当たりが少し強くなりました。"]; } },
+    { label: "願い出ない", desc: "何も起きない", apply: () => ["願い出ませんでした。"] }
+  ], "Wikipedia「良賤法」（奴婢は高齢や主人の温情などで解放されることがあった）") },
+  { id: "kusu", when: (s) => s.st === "genin" && (s.hp < 55 || yearTags(s).has("famine")), build: (s) => ev("台所の米", "ひどく腹が減っています。台所に、主人の家の米が置いてあります。", [
+    { label: "少しくすねる", desc: "体↑ 見つかれば…", apply: (st) => { if (R() < 0.6) { adj(st, { hp: 5, toku: -1 }); return ["少しだけくすねて、夜中に食べました。"]; } adj(st, { hp: -8 }); return ["見つかって、ひどく打たれました。"]; } },
+    { label: "我慢する", desc: "体↓", apply: (st) => { adj(st, { hp: -3 }); return ["我慢しました。"]; } }
+  ]) },
+  { id: "tsukai", when: (s) => s.st === "genin" && s.age < 55, build: (s) => ev("遠い使い", "主人の使いで、山を越えた先の荘園まで荷を届けることになりました。", [
+    { label: "急いで行く", desc: "体↓ 縁↑", apply: (st) => { adj(st, { hp: -3, en: 2 }); addRisk(st, 0.01, "山道で行き倒れて", "荷は、無事に届きました。"); return ["急いで届けました。主人は、遅いと言いました。"]; } },
+    { label: "途中で休みながら行く", desc: "体↑ 見つかれば…", apply: (st) => { if (R() < 0.7) { adj(st, { hp: 2 }); return ["途中の村で一晩休みました。誰にも知られませんでした。"]; } adj(st, { hp: -5, en: -2 }); return ["休んでいたことが知られ、打たれました。"]; } }
+  ]) },
   // ---- 僧 ----
   { id: "kitou", when: (s) => s.st === "so" && !s.flags.shido, build: (s) => ev("病床の加持", "ある屋敷の主人が重い病で、加持祈祷を頼まれました。治らなければ、あなたの評判が落ちます。", [
     { label: "引き受ける", desc: "うまくいけば縁↑↑ 財↑", apply: (st) => { if (R() < 0.5) { adj(st, { en: 6, w: 2 * sc(st) }); return ["夜通し祈りました。主人は持ち直し、たくさんの布施をもらいました。"]; } adj(st, { en: -4 }); return ["夜通し祈りましたが、物の怪は去りませんでした。主人は亡くなり、あなたの評判も一緒に落ちました。"]; } },
@@ -1137,7 +1184,7 @@ const SMALL = [
     { label: "夜中にこっそり水を引く", desc: "財↑ 縁↓ 喧嘩になるかも", apply: (st) => { adj(st, { w: 0.6 * sc(st), en: -4 }); if (R() < 0.3) { adj(st, { hp: -8 }); return ["水を引きました。翌朝ばれて、鍬を持った隣人と殴り合いになりました。"]; } return ["こっそり水を引きました。隣の家は、まだ気づいていません。"]; } },
     { label: "刀禰（とね）に裁いてもらう", desc: "結果は刀禰しだい", apply: (st) => { if (R() < 0.5) { adj(st, { en: 1, w: 0.3 * sc(st) }); return ["村の刀禰は、あなたの言い分を認めました。日ごろの付け届けのおかげです。"]; } adj(st, { w: -0.3 * sc(st) }); return ["刀禰は隣の家の言い分を認めました。隣の家の付け届けのほうが多かったようです。"]; } }
   ], "藤原明衡『新猿楽記』（田堵の堰・用水の管理）") },
-  { id: "tabiso", when: () => true, build: (s) => ev("旅の僧", "日暮れどき、粗末な身なりの僧が一夜の宿と食べ物を求めてきました。", [
+  { id: "tabiso", when: (s) => s.st !== "genin", build: (s) => ev("旅の僧", "日暮れどき、粗末な身なりの僧が一夜の宿と食べ物を求めてきました。", [
     { label: "泊めて食べさせる", desc: "徳↑ 財↓", apply: (st) => { adj(st, { toku: 5, w: -0.2 }); return ["泊めてあげました。『日本霊異記』には、乞食の僧を打った男が罰を受ける話がいくつもあります。念のためです。"]; } },
     { label: "追い返す", desc: "徳↓", apply: (st) => { adj(st, { toku: -3 }); return ["追い返しました。その晩、少しだけ悪い夢を見ました。"]; } }
   ], "『日本霊異記』下巻第15縁・第33縁（乞食の僧を打った者の報い）") },
@@ -1158,7 +1205,7 @@ const SMALL = [
     { label: "借りる", desc: "今は財↑ 利息は年3割", apply: (st) => { adj(st, { w: 1 }); st.flags.suikoDebt = (st.flags.suikoDebt || 0) + 1.3; return ["稲を借りました。秋には、三割の利息をつけて返します。"]; } },
     { label: "断る", desc: "断れるとは限らない", apply: (st) => { if (R() < 0.6) { adj(st, { w: 1 }); st.flags.suikoDebt = (st.flags.suikoDebt || 0) + 1.3; return ["断りましたが、国府の使いは聞き入れませんでした。出挙の利息は、国府の大事な収入なのです。"]; } return ["今年はなんとか断れました。"]; } }
   ], "『養老令』雑令／弘仁元年（810）以降、公出挙の利率は3割／村井康彦（『史林』）の研究（出挙利稲は国衙の主要な収入）") },
-  { id: "kitsune", when: () => true, build: (s) => ev("罠にかかった狐", "仕掛けた罠に、狐がかかっていました。", [
+  { id: "kitsune", when: (s) => !isNoble(s) && s.st !== "kanjin" && s.st !== "genin", build: (s) => ev("罠にかかった狐", "仕掛けた罠に、狐がかかっていました。", [
     { label: "逃がしてやる", desc: "徳↑", apply: (st) => { adj(st, { toku: 3 }); return ["逃がしてやりました。狐は一度だけ振り返りました。昔話なら、このあと美しい娘が訪ねてきます。"]; } },
     { label: "皮を売る", desc: "財↑ 徳↓", apply: (st) => { adj(st, { w: 0.5, toku: -2 }); return ["皮を売りました。いい値がつきました。"]; } }
   ], "『日本霊異記』上巻第二縁（狐を妻とする話）") },
@@ -1428,7 +1475,7 @@ function prepareYear(s) {
     // 富豪の輩として成り上がる
     else if (s.st === "nomin" && a >= 20 && !s.flags.riseAsked && s.wealth >= 18 && ((s.loans || 0) >= 5 || s.flags.tato)) { s.flags.riseAsked = 1; q.push(chRise(s)); s.branchThisYear = true; }
     // 庶民の出来事（選択式）
-    else if (a >= 14 && ["nomin", "gyomin", "kyomin", "gozoku", "furo", "eji", "bushi", "so"].includes(s.st) && R() < (["so", "bushi", "kyomin"].includes(s.st) ? 0.26 : 0.2)) {
+    else if (a >= 14 && R() < ({ so: 0.26, bushi: 0.26, kyomin: 0.26, genin: 0.3, kizoku: 0.18, kugyo: 0.18, kouzoku: 0.18, kanjin: 0.2 }[s.st] || 0.2)) {
       const yt = yearTags(s);
       const pool = SMALL.filter(e => e.when(s) && !blocked(e, yt) && !(s.flags["ev_" + e.id] && e.once));
       if (pool.length) { const e = pick(pool); s.flags["ev_" + e.id] = (s.flags["ev_" + e.id] || 0) + 1; q.push(Object.assign({ kind: "event" }, e.build(s))); s.branchThisYear = true; }
@@ -1809,6 +1856,62 @@ function headChoice(s) {
   }
   return null;
 }
+/* ---------------- 振り返り（死後のエンディング用の記録） ---------------- */
+// 人生の節目ごとに、そのときの情景（ドット絵に必要な状態）と一文を残す
+const ALB_KEYS = ["st", "region", "rank", "sex", "married", "spouseAlive", "wealth", "birthStatus", "birthRegion", "age", "year", "tier", "flags", "children", "kin", "marriages", "alive", "juryo"];
+function albSnap(s) { const o = {}; for (const k of ALB_KEYS) o[k] = s[k]; return JSON.parse(JSON.stringify(o)); }
+function albState(s) {
+  return { st: s.st, married: !!s.married, marriages: s.marriages || 0, kids: s.children.length, kidDeaths: s.children.filter(c => !c.alive).length,
+    spDeaths: s.flags.spouseDeaths || 0, kinDeaths: (s.kin || []).filter(k => !k.alive && (k.rel === "父" || k.rel === "母")).length,
+    rank: s.rank, juryo: s.juryo > 0, exile: s.flags.exile > 0, sogo: s.flags.sogo || 0 };
+}
+const ST_TITLE = { kyomin: "都に上る", so: "出家", bushi: "武士として", eji: "衛士として上京", furo: "逃げる", genin: "下人に", nomin: "百姓として", gozoku: "成り上がる" };
+function albumCapture(s, logs) {
+  if (s.noAlbum) return;
+  const p = s._alb || albState(Object.assign({}, s, { st: s.birthStatus, married: false, marriages: 0, children: [], flags: {}, kin: s.kin, juryo: 0 }));
+  const n = albState(s);
+  const real = logs.filter(l => l.k !== "faint" && l.k !== "death" && !/^過ごし方を/.test(l.t));
+  const find = (re) => real.find(l => re.test(l.t));
+  const c = [];
+  const add = (pr, title, l) => { if (l || title) c.push({ pr, title, l: l || real[0] }); };
+  if (s.age === 0) c.push({ pr: 99, title: "誕生", l: s.logs[0] });
+  if (n.st !== p.st) add(9, ST_TITLE[n.st] || "身分が変わる", find(/出家|衛士|郎党|武士|逃げ|戸籍を捨て|身を差し出|百姓|自由|成り上が|富豪/) || real.find(l => l.k === "choice"));
+  const own = (re) => real.find(l => re.test(l.t) && !/人目の子|子「/.test(l.t));
+  if (s.age >= 10 && s.age <= 20 && own(/元服|裳着|一人前/)) add(7, own(/元服/) ? "元服" : own(/裳着/) ? "裳着" : "一人前に", own(/元服|裳着|一人前/));
+  if (n.marriages > p.marriages) add(8, n.marriages > 1 ? "再婚" : "結婚", find(/夫婦|三日夜餅|所帯|結婚|一緒に|入内/));
+  if (n.kids > p.kids) add(p.kids === 0 ? 8 : 4, p.kids === 0 ? "はじめての子" : (n.kids) + "人目の子", find(/人目の子（/));
+  if (n.spDeaths > p.spDeaths) add(7, "連れ合いとの別れ", find(/(夫|妻|連れ合い).*(亡くな|死)/));
+  if (n.kidDeaths > p.kidDeaths) add(6, "子との別れ", find(/子「[^」]*」が.*亡くな/));
+  if (n.kinDeaths > p.kinDeaths) add(4, "親との別れ", find(/^(父|母)「.*亡くな/));
+  if (n.rank >= 9 && p.rank < 9 && isOfficial(s)) add(7, "五位に", find(/叙され|昇進|五位/));
+  if (n.rank >= 14 && p.rank < 14) add(8, "公卿に", find(/公卿|三位|参議/));
+  if (n.juryo && !p.juryo) add(6, "受領として任国へ", find(/受領|任国|国司/));
+  if (n.exile && !p.exile) add(8, "流罪", find(/流|配所|左遷/));
+  if (n.sogo > p.sogo) add(6, "僧綱に", find(/僧綱/));
+  const hist = real.find(l => l.k === "hist");
+  const yt = s.ytags || new Set();
+  if (hist && (yt.has("war") || yt.has("famine") || yt.has("epidemic") || yt.has("disaster"))) add(5, "時代の波", hist);
+  if (!c.length && s.age === 6) c.push({ pr: 3, title: "幼いころ", l: real.find(l => l.k !== "choice") || { t: kinAtHome(s).length ? "親や祖父母のもとで育ちました。" : "なんとか育ちました。" } });
+  s._alb = n;
+  const fxText = logs.map(l => l.t).join("\n").slice(0, 600);
+  const put = (e, snap) => { if (e && e.l) (s.album = s.album || []).push({ age: s.age, year: s.year, title: e.title, text: e.l.t + (e.last && s.causeDesc ? s.causeDesc : ""), src: e.l.src, pr: e.pr, last: !!e.last, fxText, snap }); };
+  const snap = albSnap(s);
+  if (c.length) put(c.sort((a, b) => b.pr - a.pr)[0], snap);
+  if (!s.alive) put({ pr: 99, title: "最期", l: logs.find(l => l.k === "death"), last: true }, snap);
+}
+// 振り返りに使う場面：誕生と最期は必ず、あいだは大事な順に最大8つ
+function albumPick(s) {
+  const a = s.album || [];
+  if (!a.length) return [];
+  const first = a.filter(x => x.pr === 99 && !x.last).slice(0, 1), last = a.filter(x => x.last);
+  const seen = new Set(); let hist = 0;
+  const mid = a.filter(x => x.pr !== 99).sort((x, y) => y.pr - x.pr || x.age - y.age).filter(x => {
+    if (seen.has(x.text)) return false; seen.add(x.text);
+    if (x.title === "時代の波" && ++hist > 2) return false;
+    return true;
+  }).slice(0, 8);
+  return first.concat(mid.sort((x, y) => x.age - y.age), last);
+}
 function advance(s) {
   if (!s.alive) return { dead: true, logs: [] };
   let c = headChoice(s);
@@ -1823,6 +1926,7 @@ function advance(s) {
   s.pendingLogs = [];
   runYear(s);
   const logs = s.yearLogs;
+  albumCapture(s, logs);
   s.logs.push(...logs);
   s.yearLogs = [];
   const res = { logs, dead: !s.alive, age: s.age, year: s.year, delta: s.delta };
@@ -1930,13 +2034,15 @@ function summary(s) {
     jisei: jisei(s), ojo: ojo(s), epithet: epithet(s),
     birthP: s.birthP, odds: Math.round(1 / s.birthP),
     sex: s.sex, nameRecorded: s.sex === "m" ? (isOfficial(s) && s.rank >= 9) : (s.kokumo),
-    stats: { hp: Math.round(s.hp), sai: Math.round(s.sai), en: Math.round(s.en), toku: Math.round(s.toku) }
+    stats: { hp: Math.round(s.hp), sai: Math.round(s.sai), en: Math.round(s.en), toku: Math.round(s.toku) },
+    album: albumPick(s)
   };
 }
 
 /* ---------------- シミュレーション（統計比較用） ---------------- */
 function autoLife(opt) {
   const s = newLife(opt);
+  if (!(opt && opt.album)) s.noAlbum = true;
   let guard = 0;
   while (s.alive && guard++ < 2000) {
     if (isMilestone(s.age) && s.flags._autoPlan !== s.age) { s.flags._autoPlan = s.age; const o = planOptions(s); if (o.length) setPlan(s, pick(o).id); }

@@ -267,6 +267,24 @@ button{font-family:inherit;color:inherit;}
 .opt span{display:block;font-size:12.5px;color:var(--ink-soft);margin-top:1px;}
 .opt[disabled]{opacity:.42;cursor:not-allowed;}
 
+/* ---------- 振り返り ---------- */
+.ending .scene{max-width:440px;margin:6px auto 0;transition:opacity .5s ease;}
+.ending .scene.fade{opacity:0;}
+.end-when{margin-top:16px;font-size:12.5px;color:var(--ink-soft);letter-spacing:.12em;}
+.end-when b{font-size:22px;color:var(--ink);font-weight:800;margin-right:2px;letter-spacing:0;}
+.end-title{font-size:clamp(22px,6.4vw,28px);font-weight:800;letter-spacing:.12em;margin:2px 0 8px;}
+.end-text{font-size:15px;min-height:5.6em;}
+.end-text.in,.end-title.in{animation:endin .9s ease both;}
+@keyframes endin{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+.end-src{font-size:11.5px;color:var(--ink-soft);margin-top:4px;}
+.end-dots{display:flex;gap:6px;justify-content:center;margin:18px 0 4px;}
+.end-dots i{width:7px;height:7px;border-radius:50%;background:var(--rule);}
+.end-dots i.on{background:var(--ink);}
+.end-dots i.done{background:var(--ink-faint);}
+.end-epi{font-size:clamp(20px,5.6vw,25px);font-weight:800;margin:4px 0 2px;}
+.end-epi::before{content:"『";}.end-epi::after{content:"』";}
+@media (prefers-reduced-motion: reduce){.end-text.in,.end-title.in{animation:none;}.ending .scene{transition:none;}}
+
 /* ---------- 過去帳 ---------- */
 .kako{position:relative;}
 .kako-head{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:4px;}
@@ -439,6 +457,21 @@ button{font-family:inherit;color:inherit;}
     </div>
   </section>
 
+  <!-- ========== 振り返り ========== -->
+  <section id="screen-ending" class="screen">
+    <div class="sheet ending">
+      <div class="eyebrow"><span>一生の振り返り</span><span id="endCount"></span></div>
+      <canvas id="endScene" class="scene" width="128" height="64" role="img" aria-label="その頃の情景"></canvas>
+      <p class="end-when" id="endWhen"></p>
+      <h3 class="end-title" id="endTitle"></h3>
+      <p class="end-text" id="endText" aria-live="polite"></p>
+      <p class="end-src" id="endSrc" hidden></p>
+      <div class="end-dots" id="endDots" aria-hidden="true"></div>
+      <button class="btn" id="btnEndNext">次へ</button>
+      <button class="btn link" id="btnEndSkip">飛ばして過去帳へ</button>
+    </div>
+  </section>
+
   <!-- ========== 過去帳 ========== -->
   <section id="screen-death" class="screen">
     <div class="sheet kako">
@@ -473,6 +506,7 @@ button{font-family:inherit;color:inherit;}
         <a class="btn shu" id="btnShareX" href="https://twitter.com/intent/tweet" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Xでポストする</a>
         <button class="btn sub" id="btnSaveImg">過去帳を画像で保存する</button>
         <div class="card-prev" id="cardPrev" hidden><img id="cardImg" alt="過去帳の画像"><p class="note">画像を長押し（右クリック）すると保存できます。</p></div>
+        <button class="btn sub" id="btnEndAgain">人生を振り返る</button>
         <button class="btn sub" id="btnLog">一生の記録を読み返す</button>
         <button class="btn" id="btnAgain">もう一度、生まれる</button>
         <button class="btn sub" id="btnBook2">過去帳の綴り・図鑑</button>
@@ -534,6 +568,8 @@ button{font-family:inherit;color:inherit;}
           <li>笠懸<span>馬上から的を射る騎射。平安時代から盛んになり、文献上の初出は『定家朝臣記』天喜5年（1057）条（Wikipedia「笠懸」）。</span></li>
           <li>僧の制度<span>戒壇（東大寺・下野薬師寺・筑紫観世音寺の三戒壇。822年、最澄の死後に延暦寺の大乗戒壇が許され、南都が反発。Wikipedia「戒壇」）。僧綱（僧正・僧都・律師。864年に僧位の法印・法眼・法橋が定められた。Wikipedia「僧綱」）。二十五三昧会（986年、比叡山横川で結成。毎月十五日に念仏し、臨終を助け合う。Wikipedia「二十五三昧会」）。山門と寺門の対立（993年、円珍派の僧千人余りが園城寺に移る。Wikipedia「天台宗」）。南都焼討（治承4年12月28日、平重衡による。Wikipedia「南都焼討」）。尼削ぎ（髪を肩のあたりで切りそろえる。Wikipedia「尼削ぎ」）。</span></li>
           <li>京の庶民の救済と祭り<span>悲田院・施薬院（平安京の東西に置かれた救済施設。延長8年＝930年、疫病の病人を収容して米と塩を与えた。Wikipedia「悲田院」「施薬院」）。祇園御霊会（869年に始まり、970年から毎年。Wikipedia「祇園祭」）。牛車の牛を引く牛飼童と、車の両脇につく車副（Wikipedia「牛車」）。</span></li>
+          <li>貴族の暮らしの習い<span>方違え（陰陽道にもとづき、方角の吉凶によって行き先を変える。Wikipedia「方違え」）。庚申の夜を眠らずに過ごす守庚申（平安時代に伝来し、円仁『入唐求法巡礼行記』838年11月26日条に日本の庚申の夜への言及がある。Wikipedia「庚申信仰」）。石山詣（宮廷の女性のあいだで盛んになり、『蜻蛉日記』『更級日記』にも見える。Wikipedia「石山寺」）。蹴鞠（平安時代に流行。Wikipedia「蹴鞠」）。『源氏物語』を読みふけった菅原孝標女の少女時代（Wikipedia「更級日記」）。</span></li>
+          <li>下人の身の上<span>下人・所従は譲渡や相続の対象だった（Wikipedia「所従」）。良賤法では奴婢の子は奴婢とされ、高齢や主人の温情などで解放されることもあった（Wikipedia「良賤法」）。</span></li>
           <li>国司の任期<span>4年（当初は6年。Wikipedia「国司」）。</span></li>
           <li>『延喜式』<span>巻3 臨時祭式（触穢：人の死は30日、産は7日）、巻24 主計上（駿河・伊豆の調の堅魚、若狭の調の塩など）。</span></li>
           <li>婿取り婚と三日夜餅<span>平安貴族の結婚は婿取婚が多く、三日目の夜に餅を食べる三日夜餅が行われることもあった（国立国会図書館「本の万華鏡」第38回）。妻方で子を育てたとする説が有力だが、異論もある（服藤早苗・栗原弘らの研究）。</span></li>
@@ -611,6 +647,8 @@ button{font-family:inherit;color:inherit;}
           <li>年齢は数え年で表示しています（生まれた年が1歳）。</li>
           <li>庶民の家計は「働き手の数×1人あたりの稼ぎ − 食べる口の数」で計算しています。10歳未満の子は半人前ほど食べ、10〜14歳は少し働き、15歳以上は一人前です。子は16歳を過ぎると独立していき、跡取りは家に残ります。</li>
           <li>武士と衛士の死にやすさ（武士の私闘・待ち伏せ、衛士の宿所の熱病など）は、身分ごとの死亡率を示す史料がないため、上記の記録をもとにしたゲーム上の割り切りです（16〜45歳の年あたり死亡率を、農民の約1.7倍にしています）。</li>
+          <li>住まいのドット絵は、生まれの暮らし向きと、そのときの財に応じて変わります（富豪の家の倉、田の少ない家の低い小屋、零落した貴族の荒れた屋敷、市の店棚、宮門の篝火など）。どれも、このゲームのための描き下ろしの想像図です。</li>
+          <li>死後の「振り返り」は、一生のうちの節目（誕生・一人前・結婚・子の誕生・身分の変化・別れ・大きな史実など）を、ゲームが自動で選んで並べたものです。</li>
           <li>辞世の歌は、このゲームのための創作です。</li>
           <li>効果音は、音声ファイルを使わずブラウザの機能で合成したものです（鈴・拍子木・梵鐘・太鼓ふう）。</li>
           <li>ドット絵はこのゲームのための描き下ろしです。貴族の男性の服の色は『養老令』衣服令の位色（一位は深紫、二・三位は浅紫、四位は深緋、五位は浅緋、六位は深緑、七位は浅緑、八位は深縹、初位は浅縹）に合わせ、1000年以降は四位以上を黒とする平安中期の慣行に合わせています。</li>
@@ -640,6 +678,16 @@ button{font-family:inherit;color:inherit;}
     <p class="c-lead" id="cLead"></p>
     <p class="c-src" id="cSrc" hidden></p>
     <div id="cOpts"></div>
+  </div>
+</div>
+
+<div class="choice-bg" id="endAsk" role="dialog" aria-modal="true" aria-labelledby="eaTitle">
+  <div class="choice">
+    <p class="c-kind">最期</p>
+    <h3 id="eaTitle">人生を振り返りますか？</h3>
+    <p class="c-lead" id="eaLead"></p>
+    <button type="button" class="opt" id="eaYes"><b>振り返る</b><span>節目ごとの情景をたどってから、過去帳へ</span></button>
+    <button type="button" class="opt" id="eaNo"><b>振り返らない</b><span>このまま過去帳へ</span></button>
   </div>
 </div>
 
@@ -878,6 +926,7 @@ document.addEventListener("keydown", (e) => {
   if (e.code === "Space" && $("screen-life").classList.contains("active") && !$("choiceBg").classList.contains("show") && !/INPUT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) { e.preventDefault(); togglePause(); }
 });
 $("btnLive").onclick = () => {
+  RES = null;
   $("log").innerHTML = ""; $("log")._lastAge = undefined; $("chips")._key = ""; lastWealth = S.wealth;
   lastYearRow = -1;
   paused = false; setPauseIcon();
@@ -943,7 +992,7 @@ function tick(){
   if (r.dead) HeianSound.play("death");
   else if (logs.some(l => /人目の子（/.test(l.t))) HeianSound.play("child");
   else if (logs.some(l => l.k === "good" && /叙され|昇進|公卿の仲間入り|国母|外祖父になり|一人前の武士|元服し|名乗りました/.test(l.t))) HeianSound.play("good");
-  if (r.dead) { setTimeout(finish, 1400); return; }
+  if (r.dead) { setTimeout(askEnding, 1400); return; }
   schedule(yearDelay(logs));
 }
 function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
@@ -1094,7 +1143,7 @@ function recordText(s, r){
 }
 function finish(){
   clearTimeout(timer);
-  RES = H.summary(S);
+  if (!RES) RES = H.summary(S);
   const r = RES;
   recordLife(r);
   setTimeout(() => HeianSound.play(r.ojo.k), 900);
@@ -1181,6 +1230,78 @@ $("btnLog").onclick = () => {
   $("btnLog").textContent = fl.classList.contains("show") ? "記録を閉じる" : "一生の記録を読み返す";
 };
 $("btnAgain").onclick = startBirth;
+
+/* ---------- 一生の振り返り ---------- */
+let END = null;
+function askEnding(){
+  clearTimeout(timer);
+  RES = H.summary(S);
+  if (!RES.album || RES.album.length < 2) { finish(); return; }
+  $("eaLead").textContent = RES.name + "の、数え" + RES.kyonen + "年の一生を、節目ごとにたどります（" + RES.album.length + "場面）。";
+  $("endAsk").classList.add("show");
+  $("eaYes").focus();
+}
+$("eaYes").onclick = () => { $("endAsk").classList.remove("show"); playEnding(false); };
+$("eaNo").onclick = () => { $("endAsk").classList.remove("show"); finish(); };
+$("btnEndAgain").onclick = () => playEnding(true);
+function playEnding(replay){
+  END = { list: RES.album, i: -1, replay, timer: null, raf: false, fx: {}, cur: null };
+  const dots = $("endDots"); dots.innerHTML = "";
+  END.list.forEach(() => dots.appendChild(document.createElement("i")));
+  show("ending");
+  END.raf = true; requestAnimationFrame(endLoop);
+  endStep();
+}
+function endLoop(now){
+  if (!END || !END.raf) return;
+  if (END.cur && !REDUCE) endDraw(now);
+  requestAnimationFrame(endLoop);
+}
+function endDraw(now){
+  const e = END.cur;
+  HeianPixel.draw($("endScene").getContext("2d"), e.snap, Object.assign({}, END.fx, { t: REDUCE ? 0 : now, age: e.age, year: e.year, dead: e.last }));
+}
+function endStep(){
+  clearTimeout(END.timer);
+  END.i++;
+  if (END.i >= END.list.length) { endClose(); return; }
+  const e = END.list[END.i], last = END.i === END.list.length - 1;
+  const cv = $("endScene");
+  cv.classList.add("fade");
+  setTimeout(() => {
+    if (!END) return;
+    END.cur = e;
+    END.fx = e.last ? {} : HeianPixel.fxFromLogs([{ t: e.fxText || "" }]);
+    endDraw(performance.now());
+    cv.classList.remove("fade");
+  }, REDUCE ? 0 : 280);
+  $("endCount").textContent = (END.i + 1) + " / " + END.list.length;
+  $("endWhen").innerHTML = "数え<b>" + (e.age + 1) + "</b>　" + H.wareki(e.year) + "（" + e.year + "年）";
+  const tt = $("endTitle"), tx = $("endText");
+  tt.textContent = e.title;
+  tx.textContent = e.text;
+  if (last) {
+    const ep = document.createElement("p"); ep.className = "end-epi"; ep.textContent = RES.epithet;
+    const k = document.createElement("span"); k.textContent = "享年" + RES.kyonen + "。" + RES.ojo.t + "。";
+    tx.append(ep, k);
+  }
+  [tt, tx].forEach(el => { el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); });
+  $("endSrc").hidden = !e.src; if (e.src) $("endSrc").textContent = "― " + e.src;
+  [...$("endDots").children].forEach((d, i) => d.className = i === END.i ? "on" : (i < END.i ? "done" : ""));
+  $("btnEndNext").textContent = last ? "過去帳を開く" : "次へ";
+  $("btnEndSkip").hidden = last;
+  if (END.i === 0) HeianSound.play("birth");
+  if (!last) END.timer = setTimeout(endStep, Math.min(9000, 3200 + e.text.length * 45));
+  window.scrollTo(0, 0);
+}
+function endClose(){
+  if (!END) return;
+  clearTimeout(END.timer); END.raf = false;
+  const replay = END.replay; END = null;
+  if (replay) show("death"); else finish();
+}
+$("btnEndNext").onclick = () => { if (END) endStep(); };
+$("btnEndSkip").onclick = endClose;
 
 /* ---------- 共有 ---------- */
 function pageUrl(){ return location.href.startsWith("http") ? location.href.split("#")[0].split("?")[0] : ""; }

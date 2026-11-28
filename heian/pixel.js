@@ -301,10 +301,11 @@ function temple(ctx) {
   rect(ctx, tx, GROUND - 40, 1, 7, "#b59a4a");
 }
 
-function shore(ctx, fx) {
+function shore(ctx, fx, noBoat) {
   rect(ctx, 0, GROUND, W, H - GROUND, "#d8c99c");
   rect(ctx, 70, GROUND - 4, 58, H - GROUND + 4, fx.rain ? "#6f8796" : "#7fa0b4");
   for (let x = 72; x < W; x += 7) rect(ctx, x + Math.round(Math.sin(fx.t / 400 + x) * 1), GROUND - 2 + (x % 3), 3, 1, "#cfe0e6");
+  if (noBoat) return;
   // 舟
   rect(ctx, 92, GROUND - 6, 16, 3, "#6b4a2a");
   rect(ctx, 94, GROUND - 3, 12, 1, "#4a3220");
@@ -343,6 +344,143 @@ function grave(ctx, x, small) {
   rect(ctx, x + 4, FEET - 13, 2, 1, "#8a7a5a");
 }
 
+/* ---------- 暮らし向きで変わる住まい ---------- */
+// 高床の倉
+function kura(ctx, x) {
+  for (let i = 0; i < 4; i++) rect(ctx, x + 1 + i * 3, GROUND - 4, 1, 4, "#5a3e26");
+  rect(ctx, x, GROUND - 13, 12, 9, "#9a7a52");
+  for (let i = 0; i < 12; i += 3) rect(ctx, x + i, GROUND - 13, 1, 9, "#7a5c3c");
+  tri(ctx, x + 6, GROUND - 20, 8, GROUND - 13, "#8d7444");
+  rect(ctx, x + 4, GROUND - 10, 4, 5, "#4a3220");
+}
+// 板塀・柴垣
+function fence(ctx, x0, x1, c) { for (let x = x0; x < x1; x += 2) rect(ctx, x, GROUND - 5, 1, 5, c || "#6b5236"); rect(ctx, x0, GROUND - 4, x1 - x0, 1, c || "#6b5236"); }
+// 富豪の家：掘立柱の大きな家と倉
+function richHut(ctx) {
+  rect(ctx, 2, GROUND - 12, 30, 12, "#8a6a44");
+  for (let i = 0; i < 30; i += 4) rect(ctx, 2 + i, GROUND - 12, 1, 12, "#6b4e30");
+  rect(ctx, 14, GROUND - 8, 6, 8, "#3a2a1c");
+  tri(ctx, 17, GROUND - 27, 19, GROUND - 12, "#b39a5e");
+  rect(ctx, 15, GROUND - 28, 5, 2, "#7a6438");
+  rect(ctx, 2, GROUND - 14, 30, 1, "#8d7444");
+  kura(ctx, 35);
+}
+// 田の少ない家・作人：低い草葺きの小屋（屋根が地面近くまで下りる）
+function poorHut(ctx, x) {
+  tri(ctx, x + 10, GROUND - 15, 13, GROUND, "#8f7a4c");
+  rect(ctx, x + 8, GROUND - 5, 5, 5, "#2e2218");
+  // 屋根の傷み
+  rect(ctx, x + 4, GROUND - 6, 2, 1, "#6e5c38"); rect(ctx, x + 15, GROUND - 9, 2, 1, "#6e5c38"); rect(ctx, x + 11, GROUND - 12, 1, 1, "#6e5c38");
+  // 鍬
+  rect(ctx, x + 26, GROUND - 9, 1, 9, "#6b4a2a"); rect(ctx, x + 24, GROUND - 1, 4, 1, "#8a8a86");
+}
+// 市の店先
+function ichiStall(ctx) {
+  // 家並みを二軒にして、右に店棚（見世棚）を出す
+  rect(ctx, 34, GROUND - 16, 18, 16, "#e8ecdc");
+  rect(ctx, 34, GROUND - 4, 18, 2, "#6b4a2a");
+  rect(ctx, 35, GROUND - 2, 1, 2, "#6b4a2a"); rect(ctx, 50, GROUND - 2, 1, 2, "#6b4a2a");
+  ["#c8b48a", "#8c5a3a", "#5a7a8c", "#b5321e"].forEach((c, i) => rect(ctx, 36 + i * 4, GROUND - 7, 3, 3, c));
+  rect(ctx, 34, GROUND - 15, 1, 11, "#6b4a2a"); rect(ctx, 51, GROUND - 15, 1, 11, "#6b4a2a");
+  rect(ctx, 33, GROUND - 16, 20, 2, "#8d7444");
+  rect(ctx, 52, GROUND - 6, 76, 6, "#d9c9a4");
+}
+// その日暮らし：築地塀の陰の掛け小屋
+function kyoPoor(ctx) {
+  rect(ctx, 0, GROUND - 14, 128, 14, "#d9c9a4");
+  rect(ctx, 0, GROUND - 16, 128, 2, "#5c4a3a");
+  for (let x = 6; x < 128; x += 23) rect(ctx, x, GROUND - 12, 1, 10, "#c4b28c");
+  // 崩れかけた所
+  rect(ctx, 88, GROUND - 16, 9, 4, "#e8ecdc");
+  rect(ctx, 89, GROUND - 12, 7, 1, "#c4b28c");
+  // 掛け小屋（塀に竿を立てかけ、筵を掛けたもの）
+  for (let y = 0; y < 13; y++) rect(ctx, 4, GROUND - 13 + y, 6 + Math.floor(y * 1.8), 1, y % 3 === 0 ? "#6e5a36" : "#8a7244");
+  rect(ctx, 4 + 6 + 22, GROUND - 1, 1, 1, "#6b4a2a");
+  for (let i = 0; i < 4; i++) rect(ctx, 8 + i * 6, GROUND - 9 + i * 3, 1, 9 - i * 3, "#4e3a22");
+  rect(ctx, 12, GROUND - 3, 6, 3, "#2e2218");
+}
+// 官人の家：築地塀と門
+function kanjinHouse(ctx, good) {
+  rect(ctx, 0, GROUND - 7, 128, 7, "#d9c9a4");
+  rect(ctx, 0, GROUND - 9, 128, 2, "#5c4a3a");
+  rect(ctx, 6, GROUND - 19, 30, 10, "#b8a17a");
+  for (let i = 0; i < 30; i += 5) rect(ctx, 6 + i, GROUND - 19, 1, 10, "#7a5c3c");
+  tri(ctx, 21, GROUND - 26, 18, GROUND - 19, "#5c4636");
+  if (good) {
+    rect(ctx, 40, GROUND - 14, 2, 14, "#6b4a2a"); rect(ctx, 48, GROUND - 14, 2, 14, "#6b4a2a");
+    rect(ctx, 38, GROUND - 17, 14, 3, "#5c4636");
+    rect(ctx, 42, GROUND - 13, 6, 13, "#3a2a1c");
+  }
+}
+// 零落した寝殿：屋根の破れ、伸びた蓬、涸れた池
+function shindenRuined(ctx, x) {
+  shinden(ctx, x);
+  rect(ctx, x + 10, GROUND - 16, 6, 2, "#c9b48c"); rect(ctx, x + 30, GROUND - 19, 5, 3, "#d6cfb8");
+  rect(ctx, x + 22, GROUND - 11, 5, 7, "#3a2a1c");
+  rect(ctx, x + 4, GROUND + 3, 26, 5, "#a89870");
+  for (let i = 0; i < 52; i += 3) { const h = 3 + (i * 7) % 5; rect(ctx, x - 2 + i, GROUND - h, 1, h, i % 2 ? "#6f8a48" : "#5a7438"); }
+}
+// 栄える寝殿：対屋と遣水
+function shindenGrand(ctx, x) {
+  shinden(ctx, x);
+  rect(ctx, x + 2, GROUND - 19, 42, 3, "#4f3c30");
+  rect(ctx, x + 30, GROUND + 3, 18, 1, "#89aabb"); rect(ctx, x + 44, GROUND + 4, 10, 1, "#89aabb");
+  rect(ctx, x + 6, GROUND - 26, 22, 6, "#c9b48c"); rect(ctx, x + 4, GROUND - 28, 26, 2, "#5c4636");
+}
+// 舟持ち：帆柱のある舟と網干し
+function bigBoat(ctx) {
+  rect(ctx, 86, GROUND - 7, 26, 4, "#6b4a2a");
+  rect(ctx, 88, GROUND - 3, 22, 1, "#4a3220");
+  rect(ctx, 98, GROUND - 22, 1, 15, "#5a3e26");
+  rect(ctx, 92, GROUND - 20, 6, 10, "#e9e4d6");
+  // 網干し
+  rect(ctx, 34, GROUND - 12, 1, 12, "#6b4a2a"); rect(ctx, 48, GROUND - 12, 1, 12, "#6b4a2a"); rect(ctx, 34, GROUND - 12, 15, 1, "#6b4a2a");
+  for (let x = 35; x < 48; x += 2) for (let y = GROUND - 11; y < GROUND - 3; y += 2) rect(ctx, x, y, 1, 1, "#8a8070");
+}
+// 私度僧の庵
+function iori(ctx) {
+  rect(ctx, 10, GROUND - 8, 16, 8, "#8a6a44");
+  tri(ctx, 18, GROUND - 17, 11, GROUND - 8, "#a08a58");
+  rect(ctx, 16, GROUND - 6, 4, 6, "#2e2218");
+  rect(ctx, 32, GROUND - 14, 2, 14, "#cbb88e"); rect(ctx, 31, GROUND - 14, 4, 1, "#8a7a5a");
+}
+// 下人：主人の家の脇の小屋
+function geninHome(ctx) {
+  hut(ctx, 16, true);
+  rect(ctx, 0, GROUND - 6, 12, 6, "#7a6040");
+  tri(ctx, 6, GROUND - 11, 8, GROUND - 6, "#8f7a4c");
+}
+// 浮浪人：木の下の仮の寝床
+function roadside(ctx) {
+  rect(ctx, 20, GROUND - 22, 3, 22, "#6b4a2a");
+  rect(ctx, 10, GROUND - 30, 24, 6, "#4f7a46"); rect(ctx, 13, GROUND - 34, 18, 5, "#4f7a46"); rect(ctx, 8, GROUND - 25, 28, 3, "#5d8a52");
+  rect(ctx, 26, GROUND - 2, 12, 2, "#b39a5e"); rect(ctx, 27, GROUND - 3, 10, 1, "#c8b080");
+  rect(ctx, 0, GROUND + 1, 128, 3, "#b8a578");
+}
+// 衛士：宮門と篝火
+function kyumon(ctx, t) {
+  rect(ctx, 0, GROUND - 8, 128, 8, "#d9c9a4"); rect(ctx, 0, GROUND - 10, 128, 2, "#5c4a3a");
+  rect(ctx, 8, GROUND - 24, 3, 24, "#b5482e"); rect(ctx, 30, GROUND - 24, 3, 24, "#b5482e");
+  rect(ctx, 4, GROUND - 28, 34, 4, "#4c4440"); rect(ctx, 8, GROUND - 30, 26, 2, "#4c4440");
+  rect(ctx, 11, GROUND - 22, 19, 22, "#3a2a1c");
+  rect(ctx, 42, GROUND - 6, 1, 6, "#5a3e26"); rect(ctx, 40, GROUND - 8, 5, 2, "#3a2a1c");
+  const f = Math.floor((t || 0) / 160) % 2;
+  rect(ctx, 41, GROUND - 11 - f, 3, 3 + f, "#e0702c"); rect(ctx, 42, GROUND - 12 - f, 1, 1, "#f2b23c");
+}
+
+/* 暮らし向き（rich / mid / poor）。生まれの暮らし向きを基準に、いまの財で上下する */
+const RICH = ["fugo", "fune", "ichi", "gunji", "good", "juryo", "kindachi"], POOR = ["poor", "sakunin", "raku"];
+function lot(s) {
+  const Hh = root.Heian, sc = (Hh && Hh.STATUS && Hh.STATUS[s.st] && Hh.STATUS[s.st].sc) || 1;
+  const tid = s.tier && s.st === s.birthStatus ? s.tier.id : null;
+  let lv = RICH.includes(tid) ? 2 : POOR.includes(tid) ? 0 : 1;
+  if (s.flags && (s.flags.tato || s.flags.risen)) lv = 2;
+  if (s.wealth >= 14 * Math.max(1, sc)) lv = Math.max(lv, 2);
+  else if (s.wealth >= 7 * Math.max(1, sc) && lv === 0) lv = 1;
+  if (s.wealth < -2 * Math.max(1, sc)) lv = 0;
+  return lv;
+}
+
 /* ---------- 出来事の演出 ---------- */
 function overlays(ctx, fx) {
   const t = fx.t;
@@ -357,10 +495,14 @@ function overlays(ctx, fx) {
 
 /* ---------- 全体 ---------- */
 function homeKind(s) {
-  if (s.st === "so") return "temple";
-  if (s.st === "bushi") return "yakata";
+  if (s.st === "so") return s.flags.shido ? "iori" : "temple";
+  if (s.st === "bushi") return s.flags.rodo ? "hut" : "yakata";
+  if (s.st === "eji") return "kyumon";
+  if (s.st === "furo") return "roadside";
+  if (s.st === "genin") return "genin";
   if (isNobleSt(s.st)) return "shinden";
   if (s.st === "gyomin") return "shore";
+  if (s.st === "kanjin") return "kanjin";
   if (s.region === "kyo") return "machiya";
   if (s.st === "gozoku") return "bighut";
   return "hut";
@@ -372,17 +514,23 @@ function draw(ctx, s, fx) {
   ctx.save();
   if (fx.quake) ctx.translate(Math.round(Math.sin(fx.t / 30) * 1), 0);
   sky(ctx, fx);
-  const kind = homeKind(s);
-  if (kind !== "machiya" && kind !== "shinden") mountains(ctx, s.region, fx);
-  if (kind === "shore") shore(ctx, fx);
-  else ground(ctx, kind === "hut" || kind === "bighut" ? "paddy" : "plain", fx);
-  if (kind === "hut") hut(ctx, 10, false);
-  else if (kind === "bighut") hut(ctx, 6, true);
-  else if (kind === "shinden") shinden(ctx, 4);
-  else if (kind === "machiya") machiya(ctx);
+  const kind = homeKind(s), lv = lot(s);
+  const city = ["machiya", "shinden", "kanjin", "kyumon"].includes(kind) && (s.region === "kyo" || kind === "kyumon");
+  if (!city) mountains(ctx, s.region, fx);
+  if (kind === "shore") shore(ctx, fx, lv !== 1);
+  else ground(ctx, ["hut", "bighut", "genin"].includes(kind) ? "paddy" : "plain", fx);
+  if (kind === "hut") { if (lv === 2) richHut(ctx); else if (lv === 0) poorHut(ctx, 6); else hut(ctx, 10, false); }
+  else if (kind === "bighut") { hut(ctx, 4, true); if (lv === 2) kura(ctx, 40); }
+  else if (kind === "shinden") { if (lv === 2) shindenGrand(ctx, 4); else if (lv === 0) shindenRuined(ctx, 4); else shinden(ctx, 4); }
+  else if (kind === "machiya") { if (lv === 0) kyoPoor(ctx); else { machiya(ctx); if (lv === 2) ichiStall(ctx); } }
+  else if (kind === "kanjin") kanjinHouse(ctx, lv >= 1);
   else if (kind === "temple") temple(ctx);
-  else if (kind === "yakata") yakata(ctx);
-  else if (kind === "shore") hut(ctx, 8, false);
+  else if (kind === "iori") iori(ctx);
+  else if (kind === "yakata") { yakata(ctx); if (lv === 0) { rect(ctx, 46, GROUND - 25, 8, 3, "#8f7a4c"); rect(ctx, 50, GROUND - 23, 4, 1, "#e8ecdc"); } }
+  else if (kind === "genin") geninHome(ctx);
+  else if (kind === "roadside") roadside(ctx);
+  else if (kind === "kyumon") kyumon(ctx, fx.t);
+  else if (kind === "shore") { if (lv === 2) { hut(ctx, 4, false); bigBoat(ctx); } else if (lv === 0) poorHut(ctx, 4); else hut(ctx, 8, false); }
 
   // 墓（先立った家族）
   let gx = 2;
