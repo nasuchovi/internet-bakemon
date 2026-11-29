@@ -22,5 +22,5 @@
 ## 寄進（投げ銭）の設定
 
 1. OFUSE や Ko-fi などで投げ銭のページを作り、そのURLを `heian/index.html` の `SUPPORT_URL` に書く。
-2. 結縁の合言葉を決め、`node heian/tools/passhash.js 合言葉` で出た8桁を `KANJIN_HASH` に書く。合言葉そのものは、投げ銭のお礼メッセージで支援者に伝える（リポジトリには書かない）。
+2. 結縁の合言葉を決め、`node heian/tools/passhash.js 合言葉` で出た8桁を `KANJIN_HASH`（配列。表記ゆれごとに入れられる）に書く。合言葉そのものは、投げ銭のお礼メッセージで支援者に伝える（リポジトリには書かない）。
 3. 勧進帳への掲載を希望された方の名を `heian/kanjin.js` に書き足す。

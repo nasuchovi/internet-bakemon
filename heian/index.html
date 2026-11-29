@@ -845,7 +845,7 @@ let KARMA = loadKarma();
 /* ---------- 寄進（投げ銭）と特典 ---------- */
 // 公開時に設定する：投げ銭のページのURL（OFUSE・Ko-fi など）と、結縁の合言葉のハッシュ（node heian/tools/passhash.js 合言葉 で作る）
 const SUPPORT_URL = "https://ofuse.me/da97ca3e";
-const KANJIN_HASH = "";
+const KANJIN_HASH = ["3b40f230", "8ab13a3a"]; // ひらがな・漢字のどちらで入れても通る
 const SUPPORTER_KEY = "heian550_kechien";
 function isSupporter(){ try { return localStorage.getItem(SUPPORTER_KEY) === "1"; } catch (e) { return false; } }
 function passHash(t){
@@ -860,8 +860,8 @@ function openKishin(from){
   const go = $("btnKishinGo");
   go.hidden = !SUPPORT_URL; $("kishinNotReady").hidden = !!SUPPORT_URL;
   if (SUPPORT_URL) go.href = SUPPORT_URL;
-  $("ksPass").hidden = !KANJIN_HASH && !isSupporter();
-  $("ksMsg").textContent = isSupporter() ? "結縁済みです。過去帳は金泥の縁取りになります。" : (KANJIN_HASH ? "" : "");
+  $("ksPass").hidden = !KANJIN_HASH.length && !isSupporter();
+  $("ksMsg").textContent = isSupporter() ? "結縁済みです。過去帳は金泥の縁取りになります。" : "";
   const names = window.HEIAN_KANJIN || [];
   $("kanjinList").textContent = names.length ? names.join("、") : "まだ、どなたの名も記されていません。最初の一人になりませんか。";
   show("kishin");
@@ -872,7 +872,7 @@ $("btnKishin2").onclick = () => openKishin("death");
 $("btnKishinBack").onclick = () => show(kishinFrom);
 $("ksOk").onclick = () => {
   if (isSupporter()) { $("ksMsg").textContent = "結縁済みです。"; return; }
-  if (!KANJIN_HASH || passHash($("ksInput").value) !== KANJIN_HASH) { $("ksMsg").textContent = "合言葉が違うようです。"; return; }
+  if (!KANJIN_HASH.includes(passHash($("ksInput").value))) { $("ksMsg").textContent = "合言葉が違うようです。"; return; }
   try { localStorage.setItem(SUPPORTER_KEY, "1"); } catch (e) {}
   KARMA.kudoku = Math.min(300, (KARMA.kudoku || 0) + 40); saveKarma(KARMA);
   $("ksMsg").textContent = "結縁しました。功徳が40積まれました（手持ち " + KARMA.kudoku + "）。ありがとうございます。";
