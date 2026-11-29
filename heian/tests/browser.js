@@ -117,6 +117,13 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
     await p.waitForTimeout(800);
   }
 
+  // 途中で亡くなっていても、過去帳まで進める
+  if (await p.isVisible("#endAsk.show")) await p.click("#eaNo");
+  for (let k = 0; k < 40 && !(await p.isVisible("#screen-death.active")); k++) {
+    if (await p.isVisible("#endAsk.show")) await p.click("#eaNo");
+    await p.waitForTimeout(250);
+  }
+
   // 寄進の画面と、結縁（合言葉のハッシュが node 側と一致するか、金泥の過去帳になるか）
   ok(await p.evaluate(() => passHash("テスト")) === "82a38dd8", "合言葉のハッシュが tools/passhash.js と一致しない");
   await p.click("#btnKishin2"); await p.waitForTimeout(300);
