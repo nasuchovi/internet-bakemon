@@ -13,10 +13,13 @@ const URL = "file://" + path.resolve(__dirname, "..", "index.html");
 const problems = [];
 const ok = (cond, msg) => { if (!cond) problems.push(msg); };
 
-async function liveToDeath(p) {
-  await p.evaluate(() => document.getElementById("btnLive").click());
-  await p.click('.speed [data-sp="fast"]');
-  await p.evaluate(() => { SPEED.fast = 5; QUIET.fast = 5; });
+// cont: すでに一生の途中なら、「生きる」を押し直さない
+async function liveToDeath(p, cont) {
+  if (!cont) {
+    await p.evaluate(() => document.getElementById("btnLive").click());
+    await p.click('.speed [data-sp="fast"]');
+  }
+  await p.evaluate(() => { SPEED.fast = 5; QUIET.fast = 5; speed = "fast"; });
   for (let i = 0; i < 4000; i++) {
     if (await p.isVisible("#endAsk.show") || await p.isVisible("#screen-death.active")) return true;
     if (await p.isVisible("#choiceBg.show")) {
@@ -112,7 +115,7 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
     await p.evaluate(() => { if (paused) togglePause(); });
     const a0 = await p.evaluate(() => S.age); await p.waitForTimeout(2500);
     ok(await p.evaluate((x) => S.age > x || !S.alive, a0), "財を使ったあと、時間が進まない");
-    ok(await liveToDeath(p), "財を使ったあとの一生が終わらない");
+    ok(await liveToDeath(p, true), "財を使ったあとの一生が終わらない");
     if (await p.isVisible("#endAsk.show")) await p.click("#eaNo");
     await p.waitForTimeout(800);
   }
