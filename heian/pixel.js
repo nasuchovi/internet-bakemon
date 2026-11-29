@@ -143,6 +143,8 @@ function palette(p) {
     case "bushi": c = "#5d6e4c"; e = "#2e3a26"; pa = "#3f4a33"; break;
     case "eji": c = "#d6ccb0"; e = "#8e2a1e"; pa = "#8a7a5a"; break;
     case "so": c = "#3a3634"; e = "#8a6236"; break;
+    case "fushu": c = "#7a5e40"; e = "#3a2a1c"; pa = "#5a4630"; break;
+    case "kugutsu": if (p.sex === "f") { c = "#c2585a"; e = "#e9d8a6"; } else { c = "#5f5a86"; e = "#d8c27a"; } break;
     case "kanjin": case "kizoku": case "kugyo": case "kouzoku":
       if (p.sex === "m") { c = rankColor(p.rank, p.year); e = "#e8e0cc"; pa = p.rank >= 9 ? "#6a4f7a" : "#d8d0bc"; }
       else { c = p.nyobo ? "#9e2f3a" : "#7a3a58"; e = "#c9a64a"; }
@@ -468,8 +470,47 @@ function kyumon(ctx, t) {
   rect(ctx, 41, GROUND - 11 - f, 3, 3 + f, "#e0702c"); rect(ctx, 42, GROUND - 12 - f, 1, 1, "#f2b23c");
 }
 
+// 俘囚：竪穴の住まい（屋根が地面まで下りる）。夷俘長の家は大きく、馬がいる
+function tateana(ctx, lv) {
+  const w = lv === 2 ? 18 : lv === 0 ? 11 : 14, cx = 18;
+  tri(ctx, cx, GROUND - (lv === 2 ? 20 : 16), w, GROUND, "#8c7448");
+  rect(ctx, cx - 2, GROUND - 5, 5, 5, "#2a1e14");
+  rect(ctx, cx - 1, GROUND - (lv === 2 ? 22 : 18), 3, 2, "#6e5a36");
+  // 煙
+  rect(ctx, cx, GROUND - (lv === 2 ? 26 : 22), 1, 2, "#c8c4bc"); rect(ctx, cx + 1, GROUND - (lv === 2 ? 29 : 25), 1, 2, "#d8d4cc");
+  // 弓と毛皮を干す棚
+  rect(ctx, 38, GROUND - 12, 1, 12, "#6b4a2a"); rect(ctx, 48, GROUND - 12, 1, 12, "#6b4a2a"); rect(ctx, 37, GROUND - 12, 13, 1, "#6b4a2a");
+  rect(ctx, 39, GROUND - 11, 4, 6, "#9a7450"); rect(ctx, 44, GROUND - 11, 3, 7, "#7a5a3a");
+  if (lv === 2) tateanaSmall(ctx, 4);
+}
+function tateanaSmall(ctx, x) { tri(ctx, x + 2, GROUND - 9, 6, GROUND, "#9a8250"); }
+// 傀儡子・遊女：宿駅の家と、人形の箱・幟
+function shuku(ctx, lv) {
+  rect(ctx, 4, GROUND - 11, 30, 11, "#a88a5e");
+  for (let i = 0; i < 30; i += 5) rect(ctx, 4 + i, GROUND - 11, 1, 11, "#7a5c3c");
+  tri(ctx, 19, GROUND - 19, 18, GROUND - 11, "#6d5a46");
+  rect(ctx, 16, GROUND - 7, 6, 7, "#3a2a1c");
+  rect(ctx, 0, GROUND + 1, 128, 3, "#b8a578");
+  // 幟
+  rect(ctx, 38, GROUND - 20, 1, 20, "#5a3e26"); rect(ctx, 39, GROUND - 20, 4, 9, lv === 2 ? "#c2585a" : "#e9e4d6");
+  // 人形の箱
+  rect(ctx, 44, GROUND - 4, 6, 4, "#6b4a2a"); rect(ctx, 45, GROUND - 7, 2, 3, "#e7c6a0"); rect(ctx, 45, GROUND - 8, 2, 1, "#1d1712");
+  if (lv === 0) { rect(ctx, 6, GROUND - 13, 5, 2, "#c9b48c"); }
+}
+// 江口・神崎：川と、遊女の小舟
+function eguchi(ctx, fx, lv) {
+  // 向こう岸に家、手前に淀川、いちばん手前が人の立つ岸
+  rect(ctx, 0, GROUND, W, H - GROUND, "#d8c99c");
+  rect(ctx, 0, GROUND - 6, W, 6, fx.rain ? "#6f8796" : "#7fa0b4");
+  for (let x = 2; x < W; x += 9) rect(ctx, x + Math.round(Math.sin((fx.t || 0) / 400 + x) * 1), GROUND - 4 + (x % 3), 3, 1, "#cfe0e6");
+  rect(ctx, 0, GROUND - 7, W, 1, "#b8a578");
+  rect(ctx, 4, GROUND - 17, 24, 10, "#a88a5e"); tri(ctx, 16, GROUND - 24, 14, GROUND - 17, "#6d5a46"); rect(ctx, 14, GROUND - 13, 5, 6, "#3a2a1c");
+  // 小舟と笠
+  for (let i = 0; i < (lv === 2 ? 3 : lv === 0 ? 1 : 2); i++) { const x = 40 + i * 26; rect(ctx, x, GROUND - 3, 12, 2, "#6b4a2a"); rect(ctx, x + 3, GROUND - 6, 5, 2, "#c8b080"); rect(ctx, x + 5, GROUND - 8, 1, 2, "#c2585a"); }
+}
+
 /* 暮らし向き（rich / mid / poor）。生まれの暮らし向きを基準に、いまの財で上下する */
-const RICH = ["fugo", "fune", "ichi", "gunji", "good", "juryo", "kindachi"], POOR = ["poor", "sakunin", "raku"];
+const RICH = ["fugo", "fune", "ichi", "gunji", "good", "juryo", "kindachi", "osa", "mino", "eguchi"], POOR = ["poor", "sakunin", "raku", "saikai"];
 function lot(s) {
   const Hh = root.Heian, sc = (Hh && Hh.STATUS && Hh.STATUS[s.st] && Hh.STATUS[s.st].sc) || 1;
   const tid = s.tier && s.st === s.birthStatus ? s.tier.id : null;
@@ -500,6 +541,8 @@ function homeKind(s) {
   if (s.st === "eji") return "kyumon";
   if (s.st === "furo") return "roadside";
   if (s.st === "genin") return "genin";
+  if (s.st === "fushu") return "tateana";
+  if (s.st === "kugutsu") return s.region === "kinai" ? "eguchi" : "shuku";
   if (isNobleSt(s.st)) return "shinden";
   if (s.st === "gyomin") return "shore";
   if (s.st === "kanjin") return "kanjin";
@@ -518,6 +561,7 @@ function draw(ctx, s, fx) {
   const city = ["machiya", "shinden", "kanjin", "kyumon"].includes(kind) && (s.region === "kyo" || kind === "kyumon");
   if (!city) mountains(ctx, s.region, fx);
   if (kind === "shore") shore(ctx, fx, lv !== 1);
+  else if (kind === "eguchi") eguchi(ctx, fx, lv);
   else ground(ctx, ["hut", "bighut", "genin"].includes(kind) ? "paddy" : "plain", fx);
   if (kind === "hut") { if (lv === 2) richHut(ctx); else if (lv === 0) poorHut(ctx, 6); else hut(ctx, 10, false); }
   else if (kind === "bighut") { hut(ctx, 4, true); if (lv === 2) kura(ctx, 40); }
@@ -530,6 +574,8 @@ function draw(ctx, s, fx) {
   else if (kind === "genin") geninHome(ctx);
   else if (kind === "roadside") roadside(ctx);
   else if (kind === "kyumon") kyumon(ctx, fx.t);
+  else if (kind === "tateana") tateana(ctx, lv);
+  else if (kind === "shuku") shuku(ctx, lv);
   else if (kind === "shore") { if (lv === 2) { hut(ctx, 4, false); bigBoat(ctx); } else if (lv === 0) poorHut(ctx, 4); else hut(ctx, 8, false); }
 
   // 墓（先立った家族）
@@ -540,6 +586,7 @@ function draw(ctx, s, fx) {
   // 家畜
   if (s.flags.ox && kind === "hut") ox(ctx, 36);
   if (s.st === "bushi" && !s.flags.rodo) horse(ctx, 38);
+  if (s.st === "fushu" && lv === 2) horse(ctx, 2);
 
   // 家族
   const age = fx.age != null ? fx.age : s.age;

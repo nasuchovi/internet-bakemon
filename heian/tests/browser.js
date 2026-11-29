@@ -42,7 +42,7 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
   ok(await wide(p) <= 320, "表紙が横にはみ出す");
 
   // 長生きしやすい生まれで一生を通す
-  for (const [st, ans] of [["kizoku", "#eaYes"], ["nomin", "#eaNo"], ["genin", "#eaYes"]]) {
+  for (const [st, ans] of [["kizoku", "#eaYes"], ["nomin", "#eaNo"], ["genin", "#eaYes"], ["fushu", "#eaYes"], ["kugutsu", "#eaNo"]]) {
     await p.evaluate((x) => { if (!window._origNew) window._origNew = Heian.newLife; Heian.newLife = (o) => window._origNew(Object.assign({}, o, { status: x })); }, st);
     if (await p.isVisible("#btnAgain")) await p.click("#btnAgain"); else await p.click("#btnBorn");
     await p.waitForTimeout(6500);
@@ -81,6 +81,21 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
     if (await p.isVisible("#endAsk.show")) await p.click("#eaNo");
     await p.waitForTimeout(800);
   }
+
+  // 寄進の画面と、結縁（合言葉のハッシュが node 側と一致するか、金泥の過去帳になるか）
+  ok(await p.evaluate(() => passHash("テスト")) === "82a38dd8", "合言葉のハッシュが tools/passhash.js と一致しない");
+  await p.click("#btnKishin2"); await p.waitForTimeout(300);
+  ok(await p.isVisible("#screen-kishin.active"), "寄進の画面が出ない");
+  ok(await wide(p) <= 320, "寄進の画面が横にはみ出す");
+  await p.click("#btnKishinBack"); await p.waitForTimeout(300);
+  await p.evaluate(() => localStorage.setItem("heian550_kechien", "1"));
+  await p.evaluate(() => { const o = window._origNew || Heian.newLife; Heian.newLife = (x) => o(Object.assign({}, x, { status: "kizoku" })); });
+  await p.click("#btnAgain"); await p.waitForTimeout(6500);
+  ok(await liveToDeath(p), "結縁後の一生が終わらない");
+  if (await p.isVisible("#endAsk.show")) await p.click("#eaNo");
+  await p.waitForTimeout(800);
+  ok(await p.evaluate(() => document.querySelector("#screen-death .sheet").classList.contains("gold")), "結縁しても金泥の過去帳にならない");
+  await p.evaluate(() => { drawCard(RES); });
 
   // 綴り・図鑑・出典
   await p.click("#btnBook2"); await p.waitForTimeout(300);

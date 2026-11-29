@@ -150,6 +150,16 @@ button{font-family:inherit;color:inherit;}
 .bl .tier-d small{display:block;font-size:11px;margin-top:2px;}
 .bl#bl0 .v{font-size:19px;}
 .rebirth .note{font-size:12px;color:var(--ink-soft);margin-top:6px;line-height:1.7;}
+.ks-h{font-size:16px;font-weight:800;letter-spacing:.1em;margin:22px 0 6px;border-bottom:1px solid var(--rule);padding-bottom:4px;}
+.ks-list{padding-left:1.4em;font-size:14px;}
+.ks-list li{margin-bottom:8px;}
+.ks-list b{display:block;}
+.ks-list span{display:block;font-size:12.5px;color:var(--ink-soft);line-height:1.7;}
+.ks-pass{margin-top:14px;padding:12px 14px;background:var(--paper2);border:1px solid var(--rule);}
+.ks-pass label{font-size:12px;letter-spacing:.2em;color:var(--ink-soft);}
+.ks-row{display:flex;gap:8px;margin-top:4px;}
+.ks-row input{flex:1;min-width:0;font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--rule);background:var(--paper);}
+.sheet.kako.gold{border:3px solid #b8932f;box-shadow:0 0 0 4px #f3e3b0 inset, 0 10px 30px -12px rgba(60,40,20,.35);}
 .infant-box{margin:10px 0 4px;padding:12px 14px;background:var(--paper2);border-left:3px solid var(--shu);font-size:14px;line-height:1.8;}
 .infant-box .btn{margin-top:10px;}
 .ojo-box .next{display:block;margin-top:8px;padding-top:8px;border-top:1px dashed var(--rule);font-size:13px;}
@@ -398,6 +408,7 @@ button{font-family:inherit;color:inherit;}
       <p class="note">※確率は人口推計や史料をもとにゲーム用に丸めた推定値です。</p>
       <button class="btn shu" id="btnBorn">生 ま れ る</button>
       <button class="btn sub" id="btnBook1">過去帳の綴り・図鑑</button>
+      <button class="btn sub" id="btnKishin1">寄進（投げ銭）と特典</button>
       <button class="btn link" id="btnSrc1">出典と注記</button>
     </div>
   </section>
@@ -525,9 +536,33 @@ button{font-family:inherit;color:inherit;}
         <button class="btn sub" id="btnLog">一生の記録を読み返す</button>
         <button class="btn" id="btnAgain">もう一度、生まれる</button>
         <button class="btn sub" id="btnBook2">過去帳の綴り・図鑑</button>
+        <button class="btn sub" id="btnKishin2">寄進（投げ銭）と特典</button>
         <button class="btn link" id="btnSrc2">出典と注記</button>
       </div>
       <div class="fulllog" id="fullLog"></div>
+    </div>
+  </section>
+
+  <!-- ========== 寄進 ========== -->
+  <section id="screen-kishin" class="screen">
+    <div class="sheet">
+      <div class="eyebrow"><span>寄進</span><span>投げ銭と特典</span></div>
+      <p class="note" style="font-size:14px;color:var(--ink)">このゲームは無料で、広告もありません。気に入っていただけたら、寄進（投げ銭）で作者を支えてください。平安時代の人々が寺に寄進して功徳を積んだように、あなたにも少しだけ功徳が返ってきます。</p>
+      <a class="btn shu" id="btnKishinGo" href="#" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">寄進する（投げ銭）</a>
+      <p class="note" id="kishinNotReady" hidden>寄進の受け付けは準備中です。</p>
+      <h3 class="ks-h">寄進の特典</h3>
+      <ol class="ks-list">
+        <li><b>勧進帳に名を記す</b><span>ご希望の方は、お名前（ハンドルネーム可）をゲーム内の「勧進帳」に記します。勧進や寺への寄進の場面で、ほかの誰かの人生にも、ときどきあなたの名が出てきます。</span></li>
+        <li><b>結縁の合言葉</b><span>寄進のお礼に合言葉をお伝えします。入れると、過去帳が金泥の縁取りになり、共有画像に「結縁」の判子が押されます。さらに一度だけ、功徳が40（生まれ直し1回分）積まれます。平安時代も、功徳は寄進で積めました。</span></li>
+      </ol>
+      <div class="ks-pass" id="ksPass">
+        <label for="ksInput">結縁の合言葉</label>
+        <div class="ks-row"><input id="ksInput" maxlength="40" autocomplete="off"><button type="button" class="mini" id="ksOk">結縁する</button></div>
+        <p class="note" id="ksMsg"></p>
+      </div>
+      <h3 class="ks-h">勧進帳</h3>
+      <p class="note" id="kanjinList"></p>
+      <button class="btn sub" id="btnKishinBack">戻る</button>
     </div>
   </section>
 
@@ -556,8 +591,8 @@ button{font-family:inherit;color:inherit;}
         <ul>
           <li>鬼頭宏『人口から読む日本の歴史』講談社学術文庫、2000年<span>平安初期（800年頃）約551万人、平安末期（1150年頃）約684万人という推計（同書pp.16-17。Farris, <i>Daily Life and Demographics in Ancient Japan</i>, 2009 の表2Bにも転載。旧版『日本二千年の人口史』1983年では1150年を約692万人とする）。タイトルの「550万」はここから。</span></li>
           <li>今津勝紀の研究（<a href="https://ousar.lib.okayama-u.ac.jp/ja/63024" target="_blank" rel="noopener">岡山大学学術成果リポジトリ</a>）<span>9世紀前半の総人口を500万〜550万人程度と推定。飢饉・疫病の被害は地域ごとにモザイク状だったとする。</span></li>
-          <li>William Wayne Farris, <i>Population, Disease, and Land in Early Japan, 645–900</i>, Harvard University Press, 1985<span>8世紀の戸籍から、出生時平均寿命を地域・男女別に27.75〜32.5歳と推計（同書p.44。Farris 2009 の表3に再掲）。ただしFarris自身は結論で「出生時25歳前後」とまとめ、斎藤修は20歳未満もありうると指摘するなど、推計には幅がある。本ゲームの出生時平均寿命は、シミュレーション値で約28歳。</span></li>
-          <li>乳幼児の死亡<span>Farris（1985）は5歳までの死亡を53〜62%と推計し、2009年の著書でも「少なくとも50%」とする。今津勝紀の研究は、戸籍に乳児が記載されにくいため正確な値は得られないが、乳幼児死亡率は相当に高かったとする（科研費報告書 23652158）。本ゲームでは遊びやすさのため、5歳までの死亡をこれより低い約3割にしている（ゲーム上の割り切り）。</span></li>
+          <li>William Wayne Farris, <i>Population, Disease, and Land in Early Japan, 645–900</i>, Harvard University Press, 1985<span>8世紀の戸籍から、出生時平均寿命を地域・男女別に27.75〜32.5歳と推計（同書p.44。Farris 2009 の表3に再掲）。ただしFarris自身は結論で「出生時25歳前後」とまとめ、斎藤修は20歳未満もありうると指摘するなど、推計には幅がある。本ゲームは Farris の結論に合わせ、出生時平均寿命をシミュレーション値で約25歳にしている。</span></li>
+          <li>乳幼児の死亡<span>Farris（1985）は5歳までの死亡を53〜62%と推計し、2009年の著書でも「少なくとも50%」とする。今津勝紀の研究は、戸籍に乳児が記載されにくいため正確な値は得られないが、乳幼児死亡率は相当に高かったとする（科研費報告書 23652158）。本ゲームもこの推計に合わせ、5歳までにおよそ半数が亡くなる（シミュレーション値で約48%）。そのぶん5歳を越えて生き延びた人は、平均して50歳前後まで生きる。</span></li>
         </ul>
         <h3>身分と制度</h3>
         <ul>
@@ -587,6 +622,8 @@ button{font-family:inherit;color:inherit;}
           <li>貴族の暮らしの習い<span>方違え（陰陽道にもとづき、方角の吉凶によって行き先を変える。Wikipedia「方違え」）。庚申の夜を眠らずに過ごす守庚申（平安時代に伝来し、円仁『入唐求法巡礼行記』838年11月26日条に日本の庚申の夜への言及がある。Wikipedia「庚申信仰」）。石山詣（宮廷の女性のあいだで盛んになり、『蜻蛉日記』『更級日記』にも見える。Wikipedia「石山寺」）。蹴鞠（平安時代に流行。Wikipedia「蹴鞠」）。『源氏物語』を読みふけった菅原孝標女の少女時代（Wikipedia「更級日記」）。</span></li>
           <li>僧の学識と昇進<span>宮中の御斎会・興福寺の維摩会・薬師寺の最勝会（南京三会）の講師を務めた僧は「已講」と呼ばれ、それが僧綱（律師・僧都・僧正）へ昇進するルートだった（Wikipedia「維摩会」「已講」）。</span></li>
           <li>六道輪廻・往生・回向<span>六道は、衆生が業の結果として輪廻する6つの世界（Wikipedia「六道」）。浄土教では、阿弥陀仏の極楽浄土に往生すれば輪廻から解脱できると説く（Wikipedia「浄土教」）。宿世（すくせ）は前世・宿縁のこと（ウィクショナリー「宿世」）。回向は、自分の積んだ功徳を相手にふりむけて与えること（Wikipedia「回向」）。</span></li>
+          <li>俘囚<span>朝廷に服属した蝦夷。「俘囚」の表記は『続日本紀』神亀2年（725）が初見。9世紀には各地へ移配され、俘囚料として国司から食料を受け、庸・調を免除された。狩猟と武芸の訓練が認められ、公民との摩擦を抑えるため、812年には夷俘長に刑罰権が与えられた。九州の守りにも用いられ、813年ごろの出雲の荒橿の乱、875年の下総、883年の上総の俘囚の乱が起きた（Wikipedia「俘囚」）。俘囚の氏には吉弥侯部・吉弥侯が多い（Wikipedia「吉弥侯部」）。元慶の乱（878年、出羽の夷俘が秋田城を襲い、藤原保則の寛政で鎮まる。Wikipedia「元慶の乱」）。陸奥国奥六郡を治めた俘囚長・安倍氏と前九年合戦（1051〜1062年、厨川で安倍氏滅亡。Wikipedia「安倍頼時」「前九年の役」）。中尊寺の造営開始（1105年。Wikipedia「中尊寺」）。</span></li>
+          <li>傀儡子・遊女<span>大江匡房『傀儡子記』は、田を耕さず国の支配も受けない人々として記し、傀儡女は美濃・参河・遠江の党がいちばん、播磨・但馬が次、九州がいちばん下とする。男は奇術・剣舞・相撲・滑稽芸、女は歌を主とした。重い課役から逃げた農民とする説もある（Wikipedia「傀儡子」）。江口・神崎の遊女と大江匡房『遊女記』、『更級日記』の「あそび三人」（Wikipedia「遊女」）。青墓宿（Wikipedia「青墓宿」）。傀儡師目井の養女・乙前が保元3年（1158）に後白河院の今様の師となる（Wikipedia「乙前」）。『梁塵秘抄』の「遊びをせんとや生れけむ」（Wikipedia「梁塵秘抄」）。白拍子の起こりを『平家物語』は鳥羽院の時代とする（Wikipedia「白拍子」）。</span></li>
           <li>下人の身の上<span>下人・所従は譲渡や相続の対象だった（Wikipedia「所従」）。良賤法では奴婢の子は奴婢とされ、高齢や主人の温情などで解放されることもあった（Wikipedia「良賤法」）。</span></li>
           <li>国司の任期<span>4年（当初は6年。Wikipedia「国司」）。</span></li>
           <li>『延喜式』<span>巻3 臨時祭式（触穢：人の死は30日、産は7日）、巻24 主計上（駿河・伊豆の調の堅魚、若狭の調の塩など）。</span></li>
@@ -670,11 +707,12 @@ button{font-family:inherit;color:inherit;}
           <li>「財」は米の量（石）で表したゲーム上の単位で、当時の実際の量や価値と対応するものではありません。</li>
           <li>年齢は数え年で表示しています（生まれた年が1歳）。</li>
           <li>庶民の家計は「働き手の数×1人あたりの稼ぎ − 食べる口の数」で計算しています。10歳未満の子は半人前ほど食べ、10〜14歳は少し働き、15歳以上は一人前です。子は16歳を過ぎると独立していき、跡取りは家に残ります。</li>
-          <li>武士と衛士の死にやすさ（武士の私闘・待ち伏せ、衛士の宿所の熱病など）は、身分ごとの死亡率を示す史料がないため、上記の記録をもとにしたゲーム上の割り切りです（16〜45歳の年あたり死亡率を、農民の約1.7倍にしています）。</li>
+          <li>武士と衛士の死にやすさ（武士の私闘・待ち伏せ、衛士の宿所の熱病など）は、身分ごとの死亡率を示す史料がないため、上記の記録をもとにしたゲーム上の割り切りです（16〜45歳の年あたり死亡率は、農民の2倍以上です）。</li>
           <li>住まいのドット絵は、生まれの暮らし向きと、そのときの財に応じて変わります（富豪の家の倉、田の少ない家の低い小屋、零落した貴族の荒れた屋敷、市の店棚、宮門の篝火など）。どれも、このゲームのための描き下ろしの想像図です。</li>
           <li>死後の「振り返り」は、一生のうちの節目（誕生・一人前・結婚・子の誕生・身分の変化・別れ・大きな史実など）を、ゲームが自動で選んで並べたものです。</li>
           <li>能力の効き方は、ゲーム上の割り切りです。才は庶民にとって「知恵と技」として、職人・商い・田の工夫・漁の稼ぎ、出挙の貸し倒れの見極め、薬草による養生の効きに効きます。縁は、飢饉・重い病・借財のときに親類や近所の人が助けてくれる見込みに効きます（助けが来ない年もあります）。</li>
           <li>徳は生きているあいだの損得には効かず、死後の往生判定と次の生まれにだけ効きます。輪廻なら宿世（生まれの傾き）を持ち越し、地獄なら苦しい生まれに傾き、極楽往生なら輪廻から抜けて宿世は消えますが、功徳が多く残り、次の誰かの「生まれ直し」に使えます。傾きの大きさ（最も恵まれた側でもおよそ数倍まで）や功徳の数値は、ゲームのための設定です。</li>
+          <li>俘囚（約0.4%）と傀儡子・遊女（約0.04%）の生まれる割合は、移配された俘囚が数千〜数万人、傀儡子・遊女が数百〜二千人程度という推定から置いた目安です。俘囚の名は氏を吉弥侯部などとし、名は庶民の名を使っています。10世紀以降の俘囚の名の付け方や、傀儡子・遊女の実名は史料が乏しく、庶民の名を流用しています。浮浪人や困窮した女性が一座に加わる道は、ゲーム上の割り切りです。</li>
           <li>辞世の歌は、このゲームのための創作です。</li>
           <li>効果音は、音声ファイルを使わずブラウザの機能で合成したものです（鈴・拍子木・梵鐘・太鼓ふう）。</li>
           <li>ドット絵はこのゲームのための描き下ろしです。貴族の男性の服の色は『養老令』衣服令の位色（一位は深紫、二・三位は浅紫、四位は深緋、五位は浅緋、六位は深緑、七位は浅緑、八位は深縹、初位は浅縹）に合わせ、1000年以降は四位以上を黒とする平安中期の慣行に合わせています。</li>
@@ -722,6 +760,7 @@ button{font-family:inherit;color:inherit;}
 <script src="engine.js"></script>
 <script src="pixel.js"></script>
 <script src="sound.js"></script>
+<script src="kanjin.js"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -769,7 +808,9 @@ const COMMENT = {
   kanjin: "都の役人の家です。出世の上限は、生まれた時点でだいたい決まっています。",
   kizoku: "当たりです。ただし上には上がいて、その上にはだいたい藤原氏がいます。",
   kugyo: "大当たりです。三位以上の、ほんのひと握りの家です。",
-  kouzoku: "超大当たりです。ただし、皇位継承という名の別のくじが始まります。"
+  kouzoku: "超大当たりです。ただし、皇位継承という名の別のくじが始まります。",
+  fushu: "朝廷に服属した蝦夷の家です。庸も調もかかりません。かわりに、隣人の冷たい目がかかります。",
+  kugutsu: "戸籍にも載らず、田も耕さない、旅の芸人の家です。自由と、何の保障もないことが、一緒についてきます。"
 };
 // 確率の言い方：1%以上なら「100人に◯人」、1%未満なら「◯人に1人」
 function oddsParts(p){
@@ -800,6 +841,43 @@ const KARMA_KEY = "heian550_karma";
 function loadKarma(){ try { const k = JSON.parse(localStorage.getItem(KARMA_KEY) || "null"); if (k && typeof k === "object") return Object.assign({ shuku: 0, kudoku: 0, from: null }, k); } catch (e) {} return { shuku: 0, kudoku: 0, from: null }; }
 function saveKarma(k){ try { localStorage.setItem(KARMA_KEY, JSON.stringify(k)); } catch (e) {} }
 let KARMA = loadKarma();
+
+/* ---------- 寄進（投げ銭）と特典 ---------- */
+// 公開時に設定する：投げ銭のページのURL（OFUSE・Ko-fi など）と、結縁の合言葉のハッシュ（node heian/tools/passhash.js 合言葉 で作る）
+const SUPPORT_URL = "";
+const KANJIN_HASH = "";
+const SUPPORTER_KEY = "heian550_kechien";
+function isSupporter(){ try { return localStorage.getItem(SUPPORTER_KEY) === "1"; } catch (e) { return false; } }
+function passHash(t){
+  t = String(t || "").normalize("NFKC").trim().toLowerCase();
+  let h = 0x811c9dc5;
+  for (const ch of t) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, "0");
+}
+H.setKanjin(window.HEIAN_KANJIN || []);
+function openKishin(from){
+  kishinFrom = from;
+  const go = $("btnKishinGo");
+  go.hidden = !SUPPORT_URL; $("kishinNotReady").hidden = !!SUPPORT_URL;
+  if (SUPPORT_URL) go.href = SUPPORT_URL;
+  $("ksPass").hidden = !KANJIN_HASH && !isSupporter();
+  $("ksMsg").textContent = isSupporter() ? "結縁済みです。過去帳は金泥の縁取りになります。" : (KANJIN_HASH ? "" : "");
+  const names = window.HEIAN_KANJIN || [];
+  $("kanjinList").textContent = names.length ? names.join("、") : "まだ、どなたの名も記されていません。最初の一人になりませんか。";
+  show("kishin");
+}
+let kishinFrom = "title";
+$("btnKishin1").onclick = () => openKishin("title");
+$("btnKishin2").onclick = () => openKishin("death");
+$("btnKishinBack").onclick = () => show(kishinFrom);
+$("ksOk").onclick = () => {
+  if (isSupporter()) { $("ksMsg").textContent = "結縁済みです。"; return; }
+  if (!KANJIN_HASH || passHash($("ksInput").value) !== KANJIN_HASH) { $("ksMsg").textContent = "合言葉が違うようです。"; return; }
+  try { localStorage.setItem(SUPPORTER_KEY, "1"); } catch (e) {}
+  KARMA.kudoku = Math.min(300, (KARMA.kudoku || 0) + 40); saveKarma(KARMA);
+  $("ksMsg").textContent = "結縁しました。功徳が40積まれました（手持ち " + KARMA.kudoku + "）。ありがとうございます。";
+  HeianSound.play("gokuraku");
+};
 function loadBook(){ try { return JSON.parse(localStorage.getItem(BOOK_KEY) || "[]"); } catch (e) { return []; } }
 function saveBook(b){ try { localStorage.setItem(BOOK_KEY, JSON.stringify(b.slice(-300))); } catch (e) {} }
 function recordLife(r){
@@ -1024,12 +1102,16 @@ const FILLER = {
   noble: ["物忌みと方違えで、一年が終わりました。", "歌を詠み、歌を返されました。", "特に何もない一年でした。", "牛車で出仕し、牛車で帰りました。"],
   kyo: ["市に出かけました。", "特に何もない一年でした。", "鴨川の水が少し増えて、また減りました。"],
   so: ["経を読んで一年が過ぎました。", "托鉢に出ました。", "特に何もない一年でした。仏の教えのとおりです。"],
-  genin: ["働きました。", "主人の田を耕しました。自分の田はありません。", "去年と同じ一年でした。"]
+  genin: ["働きました。", "主人の田を耕しました。自分の田はありません。", "去年と同じ一年でした。"],
+  fushu: ["狩りをして一年が過ぎました。", "特に何もない一年でした。", "雪が深く、長い冬でした。"],
+  kugutsu: ["宿から宿へ、一年を旅しました。", "特に何もない一年でした。旅の空の下では、それが一番です。", "同じ歌を、百回は歌いました。"]
 };
 function fillerFor(s){
   if (s.age < 5) return FILLER.infant;
   if (s.st === "so") return FILLER.so;
   if (s.st === "genin") return FILLER.genin;
+  if (s.st === "fushu") return FILLER.fushu;
+  if (s.st === "kugutsu") return FILLER.kugutsu;
   if (["kouzoku","kugyo","kizoku","kanjin"].includes(s.st)) return FILLER.noble;
   if (s.region === "kyo") return FILLER.kyo;
   return FILLER.rural;
@@ -1268,6 +1350,7 @@ function finish(){
   setShareHref();
   const fl = $("fullLog"); fl.innerHTML = ""; fl._lastAge = undefined; fl.classList.remove("show");
   $("btnLog").textContent = "一生の記録を読み返す";
+  document.querySelector("#screen-death .sheet").classList.toggle("gold", isSupporter());
   show("death");
   ensureSim(renderStats);
 }
@@ -1278,8 +1361,8 @@ function renderInfant(r, sim){
   if (r.age >= 5) return;
   const share = sim ? Math.round(sim.under5 * 100) : null;
   const lives = loadBook().length;
-  $("kInfantT").textContent = (share ? "このゲームでは、生まれた子の" + share + "%が5歳を迎えられません。" : "このゲームでは、生まれた子の3割近くが5歳を迎えられません。") +
-    "研究には、5歳までに半数前後が亡くなったとする推計もあります（ゲームでは遊びやすさのため、それより少なめにしています）。あなたの短い一生は、この時代では珍しいものではありませんでした。" +
+  $("kInfantT").textContent = (share ? "このゲームでは、生まれた子の" + share + "%が5歳を迎えられません。" : "このゲームでは、生まれた子のおよそ半数が5歳を迎えられません。") +
+    "研究の推計では、この時代の子のおよそ半数が5歳までに亡くなりました（Farris）。あなたの短い一生は、この時代では珍しいものではありませんでした。" +
     (lives <= 3 ? "次の人生は、まったく違うものになるかもしれません。" : "");
 }
 $("btnAgainTop").onclick = () => startBirth(false);
@@ -1424,8 +1507,16 @@ function drawCard(r){
   c.globalAlpha = 0.05; c.strokeStyle = "#7a5f3a";
   for (let i = 0; i < 260; i++) { c.beginPath(); const x = Math.random() * W, y = Math.random() * Hh; c.moveTo(x, y); c.lineTo(x + Math.random() * 60 - 30, y + Math.random() * 8 - 4); c.stroke(); }
   c.globalAlpha = 1;
-  c.strokeStyle = INK; c.lineWidth = 4; c.strokeRect(40, 40, W - 80, Hh - 80);
+  const GOLD = isSupporter();
+  c.strokeStyle = GOLD ? "#b8932f" : INK; c.lineWidth = GOLD ? 10 : 4; c.strokeRect(40, 40, W - 80, Hh - 80);
   c.lineWidth = 1.5; c.strokeRect(54, 54, W - 108, Hh - 108);
+  if (GOLD) {
+    // 結縁の判子（右下）
+    c.save(); c.translate(W - 170, Hh - 190); c.rotate(-0.2);
+    c.strokeStyle = SHU; c.fillStyle = SHU; c.lineWidth = 5; c.strokeRect(-56, -56, 112, 112);
+    c.font = "800 44px " + MIN; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("結", 0, -20); c.fillText("縁", 0, 26);
+    c.restore(); c.textBaseline = "alphabetic";
+  }
   const L = 100, Rr = W - 100;
   c.textBaseline = "alphabetic";
   c.fillStyle = SOFT; c.font = "600 26px " + MIN; c.textAlign = "left";
