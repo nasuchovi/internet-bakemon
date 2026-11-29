@@ -79,6 +79,10 @@ function live(opt) {
         const o = H.planOptions(s);
         for (const p of o) { checkText(p.label, "過ごし方の見出し", ctx); checkText(p.short, "過ごし方の略称（" + p.id + "）", ctx); }
         if (o.length) H.setPlan(s, o[Math.floor(Math.random() * o.length)].id);
+        const so = H.spendOptions(s);
+        for (const x of so) { checkText(x.label, "財の使い道の見出し", ctx); checkText(x.desc, "財の使い道の説明（" + x.label + "）", ctx); }
+        const ok2 = so.filter(x => !x.disabled);
+        if (ok2.length && Math.random() < 0.7) { const lg = H.spend(s, ok2[Math.floor(Math.random() * ok2.length)].label); if (lg) for (const l of lg) checkLog(l, ctx); }
       }
       if (Math.random() < 0.05) { const y = H.yojoInfo(s); if (y && y.can) H.yojo(s); }
       const r = H.advance(s);
