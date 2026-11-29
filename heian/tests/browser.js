@@ -82,6 +82,41 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
     await p.waitForTimeout(800);
   }
 
+  // 財を使う（いつでも）
+  await p.evaluate(() => { const o = window._origNew || Heian.newLife; Heian.newLife = (x) => o(Object.assign({}, x, { status: "gozoku" })); });
+  await p.click("#btnAgain"); await p.waitForTimeout(6500);
+  await p.evaluate(() => document.getElementById("btnLive").click());
+  await p.click('.speed [data-sp="fast"]');
+  await p.evaluate(() => { SPEED.fast = 5; QUIET.fast = 5; });
+  for (let i = 0; i < 2000; i++) {
+    if (await p.evaluate(() => S.age >= 16 || !S.alive)) break;
+    if (await p.isVisible("#choiceBg.show")) { const o = await p.$$("#cOpts .opt:not([disabled])"); if (o.length) await o[0].click(); }
+    await p.waitForTimeout(25);
+  }
+  if (await p.evaluate(() => S.alive)) {
+    // 一時停止して、開いている選択を片づけてから試す
+    await p.evaluate(() => { paused = true; clearTimeout(timer); setPauseIcon(); });
+    for (let k = 0; k < 5 && await p.isVisible("#choiceBg.show"); k++) { const o = await p.$$("#cOpts .opt:not([disabled])"); if (o.length) await o[0].click(); await p.waitForTimeout(200); }
+    await p.evaluate(() => { S.wealth = 500; hud(); });
+    ok(await p.isVisible("#btnSpend"), "財を使うボタンが出ない");
+    await p.click("#btnSpend"); await p.waitForTimeout(300);
+    ok(await p.isVisible("#spendBg.show"), "財の使い道の画面が出ない");
+    const before = await p.evaluate(() => S.wealth);
+    const b1 = await p.$("#spOpts .opt:not([disabled])");
+    if (b1) await b1.click();
+    await p.waitForTimeout(200);
+    ok(await p.evaluate(() => S.wealth) < before, "財を使っても財が減らない");
+    ok(await wide(p) <= 320, "財の使い道の画面が横にはみ出す");
+    await p.click("#btnSpendClose"); await p.waitForTimeout(300);
+    ok(!(await p.isVisible("#spendBg.show")), "財の使い道の画面が閉じない");
+    await p.evaluate(() => { if (paused) togglePause(); });
+    const a0 = await p.evaluate(() => S.age); await p.waitForTimeout(2500);
+    ok(await p.evaluate((x) => S.age > x || !S.alive, a0), "財を使ったあと、時間が進まない");
+    ok(await liveToDeath(p), "財を使ったあとの一生が終わらない");
+    if (await p.isVisible("#endAsk.show")) await p.click("#eaNo");
+    await p.waitForTimeout(800);
+  }
+
   // 寄進の画面と、結縁（合言葉のハッシュが node 側と一致するか、金泥の過去帳になるか）
   ok(await p.evaluate(() => passHash("テスト")) === "82a38dd8", "合言葉のハッシュが tools/passhash.js と一致しない");
   await p.click("#btnKishin2"); await p.waitForTimeout(300);

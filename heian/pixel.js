@@ -446,11 +446,23 @@ function iori(ctx) {
   rect(ctx, 16, GROUND - 6, 4, 6, "#2e2218");
   rect(ctx, 32, GROUND - 14, 2, 14, "#cbb88e"); rect(ctx, 31, GROUND - 14, 4, 1, "#8a7a5a");
 }
-// 下人：主人の家の脇の小屋
-function geninHome(ctx) {
-  hut(ctx, 16, true);
+// 下人：主人の家（主人の種類で変わる）の脇の小屋
+function geninHome(ctx, master) {
+  if (master === "kizoku") { rect(ctx, 0, GROUND - 7, 128, 7, "#d9c9a4"); rect(ctx, 0, GROUND - 9, 128, 2, "#5c4a3a"); shinden(ctx, 10); }
+  else if (master === "tera") temple(ctx);
+  else if (master === "gozoku") gozokuYakata(ctx, true);
+  else hut(ctx, 16, true);
   rect(ctx, 0, GROUND - 6, 12, 6, "#7a6040");
   tri(ctx, 6, GROUND - 11, 8, GROUND - 6, "#8f7a4c");
+}
+// 地方豪族の館：柵と門、倉、厩
+function gozokuYakata(ctx, rich) {
+  for (let x = 0; x < 52; x += 2) rect(ctx, x, GROUND - 7, 1, 7, "#6b5236");
+  rect(ctx, 0, GROUND - 6, 52, 1, "#6b5236"); rect(ctx, 0, GROUND - 3, 52, 1, "#6b5236");
+  hut(ctx, 4, true);
+  // 門
+  rect(ctx, 40, GROUND - 13, 2, 13, "#5a3e26"); rect(ctx, 48, GROUND - 13, 2, 13, "#5a3e26"); rect(ctx, 38, GROUND - 15, 14, 2, "#7a6438");
+  if (rich) kura(ctx, 26);
 }
 // 浮浪人：木の下の仮の寝床
 function roadside(ctx) {
@@ -518,6 +530,8 @@ function lot(s) {
   if (s.flags && (s.flags.tato || s.flags.risen)) lv = 2;
   if (s.wealth >= 14 * Math.max(1, sc)) lv = Math.max(lv, 2);
   else if (s.wealth >= 7 * Math.max(1, sc) && lv === 0) lv = 1;
+  if (s.flags && s.flags.house) lv = Math.min(2, lv + 1);
+  if (s.flags && (s.flags.bigboat || s.flags.shop) && lv < 2) lv = 2;
   if (s.wealth < -2 * Math.max(1, sc)) lv = 0;
   return lv;
 }
@@ -564,14 +578,14 @@ function draw(ctx, s, fx) {
   else if (kind === "eguchi") eguchi(ctx, fx, lv);
   else ground(ctx, ["hut", "bighut", "genin"].includes(kind) ? "paddy" : "plain", fx);
   if (kind === "hut") { if (lv === 2) richHut(ctx); else if (lv === 0) poorHut(ctx, 6); else hut(ctx, 10, false); }
-  else if (kind === "bighut") { hut(ctx, 4, true); if (lv === 2) kura(ctx, 40); }
+  else if (kind === "bighut") gozokuYakata(ctx, lv === 2);
   else if (kind === "shinden") { if (lv === 2) shindenGrand(ctx, 4); else if (lv === 0) shindenRuined(ctx, 4); else shinden(ctx, 4); }
   else if (kind === "machiya") { if (lv === 0) kyoPoor(ctx); else { machiya(ctx); if (lv === 2) ichiStall(ctx); } }
   else if (kind === "kanjin") kanjinHouse(ctx, lv >= 1);
   else if (kind === "temple") temple(ctx);
   else if (kind === "iori") iori(ctx);
   else if (kind === "yakata") { yakata(ctx); if (lv === 0) { rect(ctx, 46, GROUND - 25, 8, 3, "#8f7a4c"); rect(ctx, 50, GROUND - 23, 4, 1, "#e8ecdc"); } }
-  else if (kind === "genin") geninHome(ctx);
+  else if (kind === "genin") geninHome(ctx, s.birthStatus === "genin" && s.tier ? s.tier.id : "gozoku");
   else if (kind === "roadside") roadside(ctx);
   else if (kind === "kyumon") kyumon(ctx, fx.t);
   else if (kind === "tateana") tateana(ctx, lv);
@@ -587,6 +601,7 @@ function draw(ctx, s, fx) {
   if (s.flags.ox && kind === "hut") ox(ctx, 36);
   if (s.st === "bushi" && !s.flags.rodo) horse(ctx, 38);
   if (s.st === "fushu" && lv === 2) horse(ctx, 2);
+  if (kind === "bighut" && lv >= 1) horse(ctx, 2);
 
   // 家族
   const age = fx.age != null ? fx.age : s.age;
