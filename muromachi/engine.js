@@ -1085,8 +1085,10 @@ function chAshigaruEnd(s) {
 /* ---------------- 立身：立場の段と、次の段までの道のり ---------------- */
 // 侍（若党・地侍・国人）と足軽は、小競り合いで武功を立てると取り立ての話が来る。百姓は財で「おとな」から地侍へ、町衆は店を構えて月行事へ。
 // 次の段まであとどれだけかを、いつも見せる。武功の数・段の境目・確率はゲーム上の設定
-const RISE_BUSHI = [8, 36, 60], RISE_ASHI = [8, 28];
+const RISE_BUSHI = [8, 36, 78], RISE_ASHI = [8, 28];
+const JIZA_STEP = [12, 24]; // 地侍の段の途中の取り立て：給人・主家の代官
 const isBushiMan = (s) => s.st === "kokujin" && s.sex === "m";
+function daikanInc(s) { return s.flags.daikan === "kibishi" ? 4 : s.flags.daikan ? 2.5 : 0; }
 function bushiStep(s) { const f = s.flags; return f.jushin ? 3 : f.rodo ? 0 : (f.lord || tierId(s) === "kokujin") ? 2 : 1; }
 function bushiName(s, i, plain) {
   if (i === undefined) i = bushiStep(s);
@@ -1102,8 +1104,10 @@ function riseInfo(s) {
   const f = s.flags;
   if (isBushiMan(s)) {
     const i = bushiStep(s), cur = koCur(s);
-    if (i >= 3 || (i === 2 && f.jushinNo)) return { name: bushiName(s, i), next: null, metric: "武功", cur };
-    return { name: bushiName(s, i), next: bushiName(s, i + 1, true), metric: "武功", cur, need: RISE_BUSHI[i], how: "小競り合いや城の番で手柄を立てる。先駆けするほど武功は大きい" };
+    if (i >= 3 || (i === 2 && f.jushinNo)) return { name: bushiName(s, i), next: null, metric: "功", cur };
+    if (i === 1 && !f.chigyo) return { name: bushiName(s, 1), next: "給人（知行取り）", metric: "功", cur, need: JIZA_STEP[0], how: "小競り合いの武功と、主家への奉公（使者・普請・年貢の催促・被官の務め）で功を積む" };
+    if (i === 1 && !f.daikan) return { name: bushiName(s, 1), next: "主家の代官", metric: "功", cur, need: JIZA_STEP[1], how: "小競り合いの武功と、主家への奉公で功を積む。代官になると主家の所領を預かる" };
+    return { name: bushiName(s, i) + (i === 1 && f.daikan ? "・代官" : ""), next: bushiName(s, i + 1, true), metric: "功", cur, need: RISE_BUSHI[i], how: "小競り合いや城の番で手柄を立て、主家への奉公を重ねる。先駆けするほど武功は大きい" };
   }
   if (s.st === "ashigaru") {
     const i = f.ashiTaisho ? 1 : 0, cur = koCur(s);
@@ -1134,8 +1138,8 @@ function gainKo(s, n) {
   n = Math.round(n * (isBushiMan(s) && bushiStep(s) >= 2 ? 1.25 : 1) * (1 + (e.ko || 0)));
   s.ko = (s.ko || 0) + n;
   const i = riseInfo(s);
-  if (i && i.need && koCur(s) >= i.need) { if (s.flags.risePending) return "（武功 +" + n + "）"; s.flags.risePending = 1; return "（武功 +" + n + "。働きが、上の者の耳に入ったようです）"; }
-  return i && i.need ? "（武功 +" + n + "。「" + i.next + "」まで、あと " + Math.max(0, i.need - koCur(s)) + "）" : "（武功 +" + n + "）";
+  if (i && i.need && koCur(s) >= i.need) { if (s.flags.risePending) return "（功 +" + n + "）"; s.flags.risePending = 1; return "（功 +" + n + "。働きが、上の者の耳に入ったようです）"; }
+  return i && i.need ? "（功 +" + n + "。「" + i.next + "」まで、あと " + Math.max(0, i.need - koCur(s)) + "）" : "（功 +" + n + "）";
 }
 // 足軽から侍へ（知行取りの給人。地侍の段の途中から数える）
 function ashiToBushi(s) {
@@ -1162,6 +1166,14 @@ function chRisshin(s) {
     { label: "わずかな知行を賜る", desc: "以後、毎年の実り↑ 給人になる", k: "rise", apply: (st) => { st.flags.rodo = 0; st.flags.rodoUp = 1; st.flags.chigyo = (st.flags.chigyo || 0) + 1; st.nm.uji = st.nm.uji || pick(NM.myoji); adj(st, { en: 4, w: 2 }); return ["若党から、一人前の侍に取り立てられました。主人から、わずかな知行を賜りました。名字は「" + st.nm.uji + "」。土地を持つ侍は、給人と呼ばれます。"]; } },
     { label: "主人の胴丸と馬を賜る", desc: "以後、戦や私闘で討たれにくい", k: "rise", apply: (st) => { st.flags.rodo = 0; st.flags.rodoUp = 1; st.flags.doumaru = 1; st.flags.goodHorse = 1; st.nm.uji = st.nm.uji || pick(NM.myoji); adj(st, { en: 4 }); return ["若党から、一人前の侍に取り立てられました。主人から胴丸と馬を賜りました。名字は「" + st.nm.uji + "」。胴丸は、もとは徒歩の侍の鎧です。今のあなたに、ちょうどいい。"]; } }
   ], "Wikipedia「給人」「胴丸」");
+  if (i === 1 && !f.chigyo) return branch(s, "取り立て ― 給人へ", "主家が、これまでの働きと奉公に報いると言います。知行（領地）を宛行われ、給人として家臣の列に加わります。", [
+    { label: "知行を宛行われる", desc: "以後、毎年の実り↑", k: "rise", apply: (st) => { st.flags.chigyo = (st.flags.chigyo || 0) + 1; adj(st, { en: 3 }); st.wealth += 1.5 * sc(st); return ["知行を宛行われ、給人になりました。小さな村の年貢の一部が、毎年あなたに入ります。"]; } },
+    { label: "知行は小さくてよいので、主家の館に詰める", desc: "縁↑↑ 主家の覚えがよくなり、奉公の功が積もりやすい", k: "rise", apply: (st) => { st.flags.chigyo = (st.flags.chigyo || 0) + 1; st.flags.tsume = 1; adj(st, { en: 7 }); return ["わずかな知行を受け、主家の館に詰めることになりました。主家の顔を、毎日見ることになります。"]; } }
+  ], "Wikipedia「給人」（室町時代から江戸初頭、領地を持つ武士）／「被官」（守護に従属する国人。国人も庶家や地侍を被官とした）");
+  if (i === 1 && !f.daikan) return branch(s, "取り立て ― 主家の代官", "主家が、所領の一つを預ける代官を任せたいと言ってきました。年貢を集め、村の揉め事を裁き、主家に納めます。", [
+    { label: "年貢をきっちり取り立てる", desc: "財↑↑ 主家の覚え↑ 村には恨まれる 徳↓", k: "rise", apply: (st) => { st.flags.daikan = "kibishi"; adj(st, { en: 3, toku: -3 }); st.wealth += 3 * sc(st); return ["代官を任されました。年貢は、決まりどおりに一粒残らず取り立てることにしました。主家は満足しています。村の者は、あなたが通ると黙ります。"]; } },
+    { label: "村と折り合いをつけて取り立てる", desc: "縁↑↑ 財↑ 村に慕われる", k: "rise", apply: (st) => { st.flags.daikan = "odayaka"; adj(st, { en: 6, toku: 2 }); st.wealth += 1.5 * sc(st); return ["代官を任されました。凶作の年は待ち、豊作の年にしっかり取る、と村と約束しました。主家への納めは少し遅れがちです。"]; } }
+  ], "Wikipedia「代官」（君主・領主に代わって任地の事務を司る者。中世以降の武家政権の役職）");
   if (i === 1) return branch(s, "取り立て ― " + bushiName(s, 2, true) + "へ", "近隣の侍たちのあいだで、あなたの名が知られるようになりました。被官になりたいという村の地侍が、館を訪ねてきます。主家も、新しい所領を与えると言っています。", [
     { label: "城館を構え、被官を抱える", desc: "以後、実り↑ 武功↑（被官も働く）「城の普請」の過ごし方", k: "rise", apply: (st) => { st.flags.lord = 1; st.flags.shiro = 1; st.flags.yashiki = 1; adj(st, { en: 5 }); return ["堀と土塁をめぐらせた城館を構え、村の地侍たちを被官に抱えました。国人とは、こうして被官を抱えて力をつけた在地の領主です。被官たちの食い扶持も、あなたが持ちます。"]; } },
     { label: "新恩の所領を賜る", desc: "以後、毎年の実り↑↑", k: "rise", apply: (st) => { st.flags.lord = 1; st.flags.chigyo = (st.flags.chigyo || 0) + 2; adj(st, { en: 4 }); st.wealth += 2 * sc(st); return ["新しい所領を賜りました。恩賞として新たに土地を与えることを、新恩給与といいます。あなたも、村をいくつか治める身になりました。"]; } }
@@ -1611,6 +1623,23 @@ function kanjinNote() { return KANJIN.length && R() < 0.6 ? "勧進帳には、�
 function ev(title, lead, options, src) { return { title, lead, options, src }; }
 const vill = (s) => (s.st === "hyakusho" || (s.st === "kokujin" && !s.flags.rodo)) && s.region !== "kyo";
 const SMALL = [
+  // ---- 侍の奉公（被官の務め）：戦のない年にも、功を積む道 ----
+  { id: "hoko_shisha", when: (s) => isBushiMan(s) && bushiStep(s) >= 1 && bushiStep(s) <= 2 && s.age >= 18 && s.age < 60, build: (s) => ev("主家の使者", "主家から、隣国の" + (s.year >= 1467 ? "大名" : "守護") + "のもとへ書状を届ける使者に立つよう命じられました。口上も任されます。", [
+    { label: "引き受ける", desc: "功↑ 道中は危うい", apply: (st) => { addRisk(st, 0.01, "使者の道中で", "関所の向こうは、もう敵の国でした。"); adj(st, { en: 2 }); return ["使者に立ち、口上を述べて返書を持ち帰りました。" + gainKo(st, 3 + (st.flags.tsume ? 1 : 0))]; } },
+    { label: "病と称して断る", desc: "何も起きない。主家の覚えは下がる", apply: (st) => { adj(st, { en: -2 }); return ["病と称して断りました。代わりに行った同輩が、褒美の太刀を持って帰ってきました。"]; } }
+  ], "Wikipedia「被官」（守護に従属する国人。主従関係）") },
+  { id: "hoko_fushin", when: (s) => isBushiMan(s) && bushiStep(s) >= 1 && bushiStep(s) <= 2 && s.age >= 18 && s.age < 60, build: (s) => ev("城の普請", "主家の" + (s.year >= 1467 ? "城" : "館") + "の堀と土塁を直す普請に、人足を出すよう命じられました。", [
+    { label: "自ら人足を率いて出る", desc: "功↑ 財↓ 体↓", apply: (st) => { adj(st, { hp: -3, w: -0.5 * sc(st) }); return ["村の者を率いて普請に出ました。土塁が一段高くなりました。" + gainKo(st, 2 + (st.flags.tsume ? 1 : 0))]; } },
+    { label: "銭を出して済ませる", desc: "財↓ 功はない", apply: (st) => { adj(st, { w: -1 * sc(st) }); return ["銭を出して済ませました。銭は、土塁よりも早く崩れます。"]; } }
+  ], "Wikipedia「普請」") },
+  { id: "hoko_nengu", when: (s) => isBushiMan(s) && bushiStep(s) >= 1 && bushiStep(s) <= 2 && s.age >= 20 && s.age < 60, build: (s) => ev("年貢の催促", "主家の命で、年貢の滞っている村々を回って催促することになりました。", [
+    { label: "厳しく取り立てる", desc: "功↑↑ 縁↓ 徳↓", apply: (st) => { adj(st, { en: -3, toku: -2 }); return ["厳しく取り立てました。蔵が埋まり、主家は満足しました。村の者は、あなたの顔を覚えました。" + gainKo(st, 3 + (st.flags.tsume ? 1 : 0))]; } },
+    { label: "事情を聞いて、待ってやる", desc: "功↑ 縁↑", apply: (st) => { adj(st, { en: 3, toku: 1 }); return ["事情を聞き、秋まで待つことにしました。主家には、少しだけ言い訳をしました。" + gainKo(st, 1)]; } }
+  ], "Wikipedia「代官」（領主に代わって任地の事務を司る）") },
+  { id: "hoko_kyoou", when: (s) => isBushiMan(s) && bushiStep(s) >= 1 && bushiStep(s) <= 2 && s.age >= 20 && s.age < 60 && s.wealth >= 2 * sc(s), build: (s) => ev("主家の饗応", "主家が客人を招く宴で、膳の支度と接待を任されました。費えの一部は、あなたが持つことになります。", [
+    { label: "引き受け、手を尽くす", desc: "功↑ 縁↑ 財↓", apply: (st) => { adj(st, { en: 3, w: -1.2 * sc(st) }); return ["手を尽くして客人をもてなしました。主家の顔が立ちました。あなたの蔵は、少し寂しくなりました。" + gainKo(st, 2 + (st.flags.tsume ? 1 : 0))]; } },
+    { label: "手元が苦しいと断る", desc: "何も起きない", apply: () => ["手元が苦しいと断りました。本当に苦しいので、嘘ではありません。"] }
+  ]) },
   // ---- 村 ----
   { id: "tabiso", when: (s) => !["genin", "kouzoku", "kuge", "shugo"].includes(s.st) && !(s.st === "so" && s.flags.nobleMonk), build: (s) => ev("旅の僧", "日暮れに、旅の僧が一夜の宿を求めてきました。墨染の衣は、ほころびだらけです。", [
     { label: "泊めて食べさせる", desc: "徳↑ 財↓", apply: (st) => { adj(st, { toku: 3, w: -0.2 }); return ["僧を泊め、粥をふるまいました。僧は朝早く、経を一巻読んでから出ていきました。"]; } },
@@ -2374,7 +2403,7 @@ function runYear(s) {
   // 地侍：田も耕す侍。家族の働き手と食べる口で収支を出す（百姓より少しゆとりがある）
   else if (s.st === "kokujin" && s.age >= 15 && (tierId(s) === "jizamurai" || s.flags.risen) && !s.flags.lord) { inc = 1.7 * hh.workers * rnd(0.75, 1.25); up = hh.mouths * 1.1; }
   // 取り立てで得た知行・城館・寄親の役料、足軽大将の稼ぎ
-  if (s.st === "kokujin" && !s.flags.rodo) inc += (s.flags.chigyo || 0) * 2.5 + (s.flags.shiro ? 3 : 0) + (s.flags.jushin ? 8 : 0);
+  if (s.st === "kokujin" && !s.flags.rodo) inc += (s.flags.chigyo || 0) * 2.5 + (s.flags.shiro ? 3 : 0) + (s.flags.jushin ? 8 : 0) + daikanInc(s);
   if (s.st === "ashigaru" && s.flags.ashiTaisho) inc += 2.5;
   if (s.st === "so" && s.flags.nobleMonk) { inc = 30 * rnd(0.8, 1.2); up = 20; }
   if (s.st === "so" && s.flags.sogo) inc += [0, 6, 14, 30][s.flags.sogo];
@@ -2450,6 +2479,7 @@ function runYear(s) {
     }
   }
   if (s.ytags && (s.ytags.has("bad_harvest") || s.ytags.has("famine") || s.ytags.has("drought") || s.ytags.has("flood"))) s.flags.badY = s.year;
+  if (isBushiMan(s) && s.plan && s.plan.id === "b_hikan" && s.alive && !s.forceDeath && R() < 0.4) log(s, "主家に出仕し、被官としての務めを果たしました。" + gainKo(s, 2 + (s.flags.tsume ? 1 : 0)), "n");
   if (!s.forceDeath && s.alive) callbacks(s);
   monkPromote(s);
   if (!s.flags.spendHint && a >= 15 && s.st !== "genin" && s.wealth >= 3 * sc(s)) { s.flags.spendHint = 1; log(s, "財が少し貯まってきました。画面下の「財を使う」から、いつでも使い道を選べます。", "n"); }
