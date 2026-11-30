@@ -160,6 +160,14 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
   ok(!((await p.textContent("#screen-src")) || "").includes("\\1"), "出典に置換ミスが残っている");
   ok(await wide(p) <= 320, "出典の画面が横にはみ出す");
 
+  // 過去帳から表紙に戻り、そこからまた生まれられる
+  await p.click("#btnSrcBack"); await p.waitForTimeout(300);
+  ok(await p.isVisible("#screen-death.active"), "出典から過去帳に戻れない");
+  await p.click("#btnTitle2"); await p.waitForTimeout(300);
+  ok(await p.isVisible("#screen-title.active"), "過去帳から表紙に戻れない");
+  await p.click("#btnBorn"); await p.waitForTimeout(800);
+  ok(await p.isVisible("#screen-birth.active"), "表紙に戻ったあと生まれられない");
+
   for (const e of errs) problems.push("ページのエラー：" + e);
   await b.close();
   if (problems.length) { console.log("問題 " + problems.length + " 件"); problems.forEach((x) => console.log("・" + x)); process.exit(1); }
