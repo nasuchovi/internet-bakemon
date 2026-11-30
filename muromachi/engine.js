@@ -1085,7 +1085,7 @@ function chAshigaruEnd(s) {
 /* ---------------- 立身：立場の段と、次の段までの道のり ---------------- */
 // 侍（若党・地侍・国人）と足軽は、小競り合いで武功を立てると取り立ての話が来る。百姓は財で「おとな」から地侍へ、町衆は店を構えて月行事へ。
 // 次の段まであとどれだけかを、いつも見せる。武功の数・段の境目・確率はゲーム上の設定
-const RISE_BUSHI = [8, 28, 60], RISE_ASHI = [8, 28];
+const RISE_BUSHI = [8, 36, 60], RISE_ASHI = [8, 28];
 const isBushiMan = (s) => s.st === "kokujin" && s.sex === "m";
 function bushiStep(s) { const f = s.flags; return f.jushin ? 3 : f.rodo ? 0 : (f.lord || tierId(s) === "kokujin") ? 2 : 1; }
 function bushiName(s, i, plain) {
@@ -1134,7 +1134,7 @@ function gainKo(s, n) {
   n = Math.round(n * (isBushiMan(s) && bushiStep(s) >= 2 ? 1.25 : 1) * (1 + (e.ko || 0)));
   s.ko = (s.ko || 0) + n;
   const i = riseInfo(s);
-  if (i && i.need && koCur(s) >= i.need) { s.flags.risePending = 1; return "（武功 +" + n + "。働きが、上の者の耳に入ったようです）"; }
+  if (i && i.need && koCur(s) >= i.need) { if (s.flags.risePending) return "（武功 +" + n + "）"; s.flags.risePending = 1; return "（武功 +" + n + "。働きが、上の者の耳に入ったようです）"; }
   return i && i.need ? "（武功 +" + n + "。「" + i.next + "」まで、あと " + Math.max(0, i.need - koCur(s)) + "）" : "（武功 +" + n + "）";
 }
 // 足軽から侍へ（知行取りの給人。地侍の段の途中から数える）
