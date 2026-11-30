@@ -504,7 +504,7 @@ function curLabel(s) {
 function log(s, t, k, src) { s.yearLogs.push({ age: s.age, year: s.year, t, k: k || "n", src }); }
 function addRisk(s, p, cause, desc) { (s.risks = s.risks || []).push({ p, cause, desc }); }
 function adj(s, o) {
-  if (o.hp) s.hp = clamp(s.hp + o.hp, 0, 100);
+  if (o.hp) { s.hp = clamp(s.hp + o.hp, 0, 100); if (s.hp <= 0 && s.alive) s.hpZeroY = s.year; } // 体が尽きた年を覚える（その年のうちに死ぬ）
   if (o.sai) s.sai = clamp(s.sai + o.sai, 0, 100);
   if (o.en) s.en = clamp(s.en + (o.en > 0 && s.en > 60 ? o.en * Math.max(0.2, 1 - (s.en - 60) / 45) : o.en), 0, 100);
   if (o.toku) s.toku = clamp(s.toku + o.toku, 0, 100);
@@ -2532,7 +2532,7 @@ function runYear(s) {
   // 死亡判定
   let dead = null;
   if (s.forceDeath) dead = s.forceDeath;
-  if (!dead && s.hp <= 0) addRisk(s, 0.3, "衰弱", "体が、もう持ちませんでした。");
+  if (!dead && (s.hp <= 0 || s.hpZeroY === s.year)) dead = exhaustedDeath(s);
   if (!dead) {
     const h = baseHazard(a) * STATUS[s.st].haz * hpMult(s) * (s.flags.abata ? 0.97 : 1);
     const all = shuffle([{ p: h, cause: null }].concat(s.risks));
@@ -2554,11 +2554,23 @@ function runYear(s) {
   s.delta = { hp: s.hp - before.hp, sai: s.sai - before.sai, en: s.en - before.en, toku: s.toku - before.toku };
 }
 
+// 体が0になったときの死因（その年の事情から）
+function exhaustedDeath(s) {
+  s.hp = 0;
+  const t = s.ytags || new Set();
+  if (t.has("famine") || t.has("bad_harvest") || t.has("drought") || s.flags.noSeedY === s.year) return { cause: "飢え", desc: "食べるものが尽き、体も尽きました。" };
+  if (s.st === "genin") return { cause: "飢えと疲れ", desc: "働きづめの体が、とうとう持ちませんでした。主人は、代わりの下人の値を気にしていました。" };
+  if (s.age < 5) return { cause: "衰弱", desc: "小さな体が、持ちこたえられませんでした。" };
+  if (s.age >= 60) return { cause: "老衰", desc: "体が、静かに尽きました。" };
+  return { cause: "衰弱", desc: "体が、もう持ちませんでした。" };
+}
+
 /* ---------------- 今年の危うさ（見積もり）と養生 ---------------- */
 // これから始まる一年に、どれくらい命の危険があるかの目安。実際の判定とは別の、プレイヤー向けの見積もり
 function riskOf(s) {
   if (!s.alive) return { p: 0, level: 0, reasons: [] };
   const a = s.age, tags = yearTags(s), reasons = [];
+  if (s.hp <= 0) return { p: 1, level: 3, label: "とても危うい", reasons: ["体が尽きている"] };
   let p = baseHazard(a) * STATUS[s.st].haz * hpMult(s);
   if (a < 5) reasons.push("幼さ");
   else if (a >= 50) reasons.push("老い");
