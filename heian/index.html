@@ -150,6 +150,9 @@ button{font-family:inherit;color:inherit;}
 .bl .tier-d small{display:block;font-size:11px;margin-top:2px;}
 .bl#bl0 .v{font-size:19px;}
 .rebirth .note{font-size:12px;color:var(--ink-soft);margin-top:6px;line-height:1.7;}
+.dex h4{font-size:13px;font-weight:800;margin:10px 0 4px;display:flex;justify-content:space-between;}
+.dex h4 small{font-weight:600;color:var(--ink-soft);}
+.dex-note{font-size:11.5px;margin:-2px 0 6px;color:var(--ink-soft);}
 .ks-h{font-size:16px;font-weight:800;letter-spacing:.1em;margin:22px 0 6px;border-bottom:1px solid var(--rule);padding-bottom:4px;}
 .ks-list{padding-left:1.4em;font-size:14px;}
 .ks-list li{margin-bottom:8px;}
@@ -929,7 +932,7 @@ function saveBook(b){ try { localStorage.setItem(BOOK_KEY, JSON.stringify(b.slic
 function recordLife(r){
   if (S && S.test) return; // 試しモードの人生は記録しない
   const b = loadBook();
-  b.push({ name: r.name, ep: r.epithet, by: r.birthYear, bw: r.birthWareki, dy: r.deathYear, ky: r.kyonen, cause: r.cause, bl: r.birthLabel, region: r.region, st: r.birthStatus, tier: r.tierId, tierLabel: r.tier ? r.tier.label : "", ojo: r.ojo.t, hist: r.seenHist, odds: r.birthP });
+  b.push({ name: r.name, ep: r.epithet, by: r.birthYear, bw: r.birthWareki, dy: r.deathYear, ky: r.kyonen, cause: r.cause, bl: r.birthLabel, region: r.region, st: r.birthStatus, tier: r.tierId, tierLabel: r.tier ? r.tier.label : "", ojo: r.ojo.t, hist: r.seenHist, odds: r.birthP, paths: r.paths || [] });
   saveBook(b);
 }
 let bookFrom = "title";
@@ -961,32 +964,67 @@ function renderBook(){
   // 図鑑
   const D = $("paneDex"); D.innerHTML = ""; D.className = "dex";
   const sec = (title, have, total) => { const h = el("h3", null, title); h.append(el("small", null, total ? have + " / " + total : have + "種")); D.append(h); if (total) { const m = el("div", "meter"); const i = document.createElement("i"); i.style.width = Math.round(have / total * 100) + "%"; m.append(i); D.append(m); } };
-  // 生まれ
+  const list = (items) => { const u = el("ul"); items.forEach(([txt, on]) => u.append(el("li", on ? "" : "no", txt))); D.append(u); };
+  const note = (t) => D.append(el("p", "note dex-note", t));
+  // 生まれ：およそ千人に一人より出やすいものをそろえる。それより稀なものは「幻の生まれ」
   const ST = H.STATUS, births = [];
-  ["kouzoku","kugyo","kizoku","kanjin","kyomin","gozoku","gyomin","genin","nomin"].forEach(k => {
+  H.BIRTH_KEYS.forEach(k => {
     const tiers = H.TIERS[k];
-    if (tiers) tiers.forEach(t => births.push({ key: k + ":" + t.id, label: ST[k].name + "・" + t.label, hint: ST[k].name + "・？？？" }));
-    else births.push({ key: k + ":", label: ST[k].name, hint: "？？？" });
+    if (tiers) tiers.forEach(t => births.push({ key: k + ":" + t.id, label: ST[k].name + "・" + t.label, hint: ST[k].name + "・？？？", p: ST[k].p * t.p }));
+    else births.push({ key: k + ":", label: ST[k].name, hint: "？？？", p: ST[k].p });
   });
+  births.sort((a, c) => c.p - a.p);
   const seenB = new Set(b.map(x => x.st + ":" + (x.tier || "")));
-  sec("生まれ", births.filter(x => seenB.has(x.key)).length, births.length);
-  const ub = el("ul"); births.forEach(x => ub.append(el("li", seenB.has(x.key) ? "" : "no", seenB.has(x.key) ? x.label : x.hint))); D.append(ub);
-  // 死因
-  const causes = {}; b.forEach(x => causes[x.cause] = (causes[x.cause] || 0) + 1);
-  sec("死因", Object.keys(causes).length);
-  const uc = el("ul"); Object.entries(causes).sort((a, c) => c[1] - a[1]).forEach(([c, n]) => uc.append(el("li", "", c + " ×" + n))); D.append(uc);
-  // 二つ名
-  const eps = [...new Set(b.map(x => x.ep))];
-  sec("二つ名", eps.length);
-  const ue = el("ul"); eps.forEach(e => ue.append(el("li", "", e))); D.append(ue);
-  // 史実
-  const hs = new Set(); b.forEach(x => (x.hist || []).forEach(i => hs.add(i)));
-  sec("立ち会った史実", hs.size, H.HIST_COUNT);
-  const uh = el("ul"); [...hs].sort((a, c) => a - c).forEach(i => uh.append(el("li", "", H.histTitle(i)))); D.append(uh);
+  const commonB = births.filter(x => x.p >= 1 / 1000), rareB = births.filter(x => x.p < 1 / 1000);
+  const odds = (p) => "およそ" + fmtInt(Math.round(1 / p)) + "人に1人";
+  // たどった道
+  const seenP = new Set(); b.forEach(x => (x.paths || []).forEach(i => seenP.add(i)));
+  const RARE_PATHS = ["kugyo", "kisaki", "kokumo", "saio", "exile", "juryo", "kurodo", "nyobo", "nisso", "inzen", "jito", "masakado", "abe"];
+  const commonP = H.PATHS.filter(x => !RARE_PATHS.includes(x.id)), rareP = H.PATHS.filter(x => RARE_PATHS.includes(x.id));
   // 往生
   const oj = { "極楽往生": 0, "六道輪廻": 0, "地獄行き": 0 }; b.forEach(x => { if (x.ojo in oj) oj[x.ojo]++; });
+  // そろえられる記録の合計
+  const haveAll = commonB.filter(x => seenB.has(x.key)).length + commonP.filter(x => seenP.has(x.id)).length + (3 - Object.values(oj).filter(v => !v).length);
+  const totAll = commonB.length + commonP.length + 3;
+  sec("そろえられる記録", haveAll, totAll);
+  note("生まれ（よく出るもの）・たどった道・往生判定の合計です。幻の生まれや幻の道は、そろわなくて当たり前の記録です。");
+
+  sec("生まれ", commonB.filter(x => seenB.has(x.key)).length, commonB.length);
+  list(commonB.map(x => [seenB.has(x.key) ? x.label : x.hint + "（" + odds(x.p) + "）", seenB.has(x.key)]));
+  sec("幻の生まれ", rareB.filter(x => seenB.has(x.key)).length + "種／" + rareB.length);
+  note("千人に一人より稀な生まれです。引いた人だけが語れる記録です。");
+  list(rareB.map(x => [seenB.has(x.key) ? x.label + "（" + odds(x.p) + "）" : "？？？（" + odds(x.p) + "）", seenB.has(x.key)]));
+
+  sec("たどった道", commonP.filter(x => seenP.has(x.id)).length, commonP.length);
+  note("どの生まれからでも狙える生き方の記録です。");
+  list(commonP.map(x => [seenP.has(x.id) ? x.label : "？？？", seenP.has(x.id)]));
+  sec("幻の道", rareP.filter(x => seenP.has(x.id)).length + "種／" + rareP.length);
+  note("限られた生まれや、ある年・ある土地に居合わせた人だけがたどれる道です。");
+  list(rareP.map(x => [seenP.has(x.id) ? x.label : "？？？", seenP.has(x.id)]));
+
   sec("往生判定", b.length ? 3 - Object.values(oj).filter(v => !v).length : 0, 3);
-  const uo = el("ul"); Object.entries(oj).forEach(([k, n]) => uo.append(el("li", n ? "" : "no", n ? k + " ×" + n : "？？？"))); D.append(uo);
+  list(Object.entries(oj).map(([k, n]) => [n ? k + " ×" + n : "？？？", !!n]));
+
+  // 死因・二つ名
+  const causes = {}; b.forEach(x => causes[x.cause] = (causes[x.cause] || 0) + 1);
+  sec("死因", Object.keys(causes).length);
+  list(Object.entries(causes).sort((a, c) => c[1] - a[1]).map(([c, n]) => [c + " ×" + n, true]));
+  const eps = [...new Set(b.map(x => x.ep))];
+  sec("二つ名", eps.length);
+  list(eps.map(e => [e, true]));
+
+  // 史実：時代ごとに
+  const hs = new Set(); b.forEach(x => (x.hist || []).forEach(i => hs.add(i)));
+  const ERAS = [["平安前期（794〜899年）", 0, 899], ["平安中期（900〜1049年）", 900, 1049], ["平安後期（1050〜1185年）", 1050, 1185], ["鎌倉のはじめ（1186年〜）", 1186, 9999]];
+  D.append(el("h3", null, "立ち会った史実"));
+  note("史実は、その年にその土地や身分にいた人だけが立ち会えます。時代ごとの数です。");
+  ERAS.forEach(([name, a, z]) => {
+    const ids = H.HIST_IDS.filter(i => { const m = H.histMeta(i); return m && m.y >= a && m.y <= z; });
+    if (!ids.length) return;
+    const have = ids.filter(i => hs.has(i));
+    const h = el("h4", null, name); h.append(el("small", null, have.length + " / " + ids.length)); D.append(h);
+    if (have.length) list(have.sort((x, y) => x - y).map(i => [H.histTitle(i), true]));
+  });
 }
 const NAME_NOTE = {
   old: "戸籍に見える名にならっています（「〜麻呂」「〜売」など）。",

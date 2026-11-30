@@ -2727,9 +2727,49 @@ function summary(s) {
     birthP: s.birthP, odds: Math.round(1 / s.birthP),
     sex: s.sex, nameRecorded: s.sex === "m" ? (isOfficial(s) && s.rank >= 9) : (s.kokumo),
     stats: { hp: Math.round(s.hp), sai: Math.round(s.sai), en: Math.round(s.en), toku: Math.round(s.toku) },
-    album: albumPick(s)
+    album: albumPick(s),
+    paths: pathsOf(s)
   };
 }
+
+/* ---------------- たどった道（図鑑） ---------------- */
+// 生まれに関係なく、一生のうちに選び取れる道。図鑑の「たどった道」でそろえる
+const PATHS = [
+  { id: "shukke", label: "出家した", test: (s) => s.st === "so" && !s.flags.shido },
+  { id: "shido", label: "私度僧になった", test: (s) => !!s.flags.shido },
+  { id: "eji", label: "衛士として都を守った", test: (s) => !!s.flags.ejiEver },
+  { id: "shicho", label: "仕丁として都で働いた", test: (s) => s.flags.shicho !== undefined },
+  { id: "furo", label: "戸籍を捨てて浮浪した", test: (s) => s.st === "furo" || !!s.flags.furoKyo },
+  { id: "rodo", label: "郎党として仕えた", test: (s) => !!s.flags.rodoEver },
+  { id: "bushi", label: "郎党から身を起こした", test: (s) => !!s.flags.rodoUp },
+  { id: "risen", label: "富豪の輩として成り上がった", test: (s) => !!s.flags.risen },
+  { id: "genin", label: "下人に身を落とした", test: (s) => s.st === "genin" && s.birthStatus !== "genin" },
+  { id: "freed", label: "下人の身から解き放たれた", test: (s) => s.birthStatus === "genin" && s.st !== "genin" && s.st !== "furo" },
+  { id: "kugutsu", label: "遊芸の道に入った", test: (s) => s.st === "kugutsu" && s.birthStatus !== "kugutsu" },
+  { id: "kyo", label: "村を出て都で暮らした", test: (s) => s.region === "kyo" && s.birthRegion !== "kyo" },
+  { id: "kaihatsu", label: "荒れ野を開いた", test: (s) => (s.flags.kaiYears || 0) >= 3 },
+  { id: "shokan", label: "荘官になった", test: (s) => !!s.flags.shokan },
+  { id: "juryo", label: "受領として任国へ下った", test: (s) => !!s.flags.juryoEver },
+  { id: "kugyo", label: "公卿に上った", test: (s) => s.rank >= 14 && s.birthStatus !== "kugyo" && s.birthStatus !== "kouzoku" },
+  { id: "kurodo", label: "蔵人を務めた", test: (s) => !!(s.flags.kurodo6 || s.flags.kurodo5) },
+  { id: "nyobo", label: "女房として宮仕えした", test: (s) => !!s.flags.nyobo },
+  { id: "kisaki", label: "入内した", test: (s) => !!s.flags.kisaki },
+  { id: "kokumo", label: "国母になった", test: (s) => !!s.kokumo },
+  { id: "saio", label: "斎王に卜定された", test: (s) => !!s.flags.saioKind },
+  { id: "exile", label: "流罪になった", test: (s) => !!s.flags.exiledEver },
+  { id: "sogo", label: "僧綱に任じられた", test: (s) => !!s.flags.sogo },
+  { id: "nisso", label: "宋へ渡った", test: (s) => !!s.flags.nisso },
+  { id: "fudaraku", label: "補陀落を目指して船出した", test: (s) => !!s.flags.fudaraku },
+  { id: "inzen", label: "院に今様を教えた", test: (s) => !!s.flags.inzen },
+  { id: "oryoshi", label: "押領使を務めた", test: (s) => !!s.flags.oryoshi },
+  { id: "jito", label: "源平の戦で地頭になった", test: (s) => !!s.flags.jito },
+  { id: "masakado", label: "新皇・平将門に従った", test: (s) => s.flags.masakado === "join" },
+  { id: "abe", label: "安倍氏とともに戦った", test: (s) => s.flags.zenkunen === "abe" },
+  { id: "amidado", label: "阿弥陀堂を建てた", test: (s) => !!s.flags.amidado },
+  { id: "long", label: "数え七十を越えて生きた", test: (s) => s.age >= 69 },
+  { id: "kids", label: "七人以上の子をもうけた", test: (s) => s.children.length >= 7 }
+];
+function pathsOf(s) { return PATHS.filter(p => { try { return p.test(s); } catch (e) { return false; } }).map(p => p.id); }
 
 /* ---------------- シミュレーション（統計比較用） ---------------- */
 function autoLife(opt) {
@@ -2765,6 +2805,9 @@ function simulate(n, opt) {
 const api = {
   tierById, BIRTH_KEYS, spendOptions, spend, setKanjin, nextKarma, REBIRTH_COST, newLife, advance, choose, summary, simulate, autoLife, wareki, REGION, STATUS, RANKS,
   curLabel, fmtW, kanjiNum, isMilestone, planOptions, setPlan, myName, renameSelf, kinAtHome, kinName,
+  PATHS: PATHS.map(p => ({ id: p.id, label: p.label })),
+  histMeta: (i) => { const h = HIST[i]; if (!h || !h.t || h.k !== "hist") return null; return { y: Array.isArray(h.y) ? h.y[0] : h.y }; },
+  HIST_IDS: HIST.map((h, i) => h.t && h.k === "hist" ? i : -1).filter(i => i >= 0),
   riskOf, yojoInfo, yojo, planHint, TIERS, HIST_COUNT: HIST.filter(h => h.t && h.k === "hist").length, histTitle: (i) => { const h = HIST[i]; if (!h) return ""; const m = (h.t.match(/（([^）]*)）/g) || []).pop(); return (Array.isArray(h.y) ? h.y[0] : h.y) + "年 " + (m ? m.slice(1, -1) : h.t.slice(0, 14) + "…"); }, spouseName, childName, makeName, nameOf
 };
 if (typeof module !== "undefined" && module.exports) module.exports = api;

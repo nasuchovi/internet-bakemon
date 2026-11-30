@@ -113,8 +113,15 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
     await p.click("#btnSpendClose"); await p.waitForTimeout(300);
     ok(!(await p.isVisible("#spendBg.show")), "財の使い道の画面が閉じない");
     await p.evaluate(() => { if (paused) togglePause(); });
-    const a0 = await p.evaluate(() => S.age); await p.waitForTimeout(2500);
-    ok(await p.evaluate((x) => S.age > x || !S.alive, a0), "財を使ったあと、時間が進まない");
+    // 選択が出たら答えながら、時間が進むのを待つ
+    const a0 = await p.evaluate(() => S.age);
+    let moved = false;
+    for (let k = 0; k < 80 && !moved; k++) {
+      if (await p.isVisible("#choiceBg.show")) { const o = await p.$$("#cOpts .opt:not([disabled])"); if (o.length) await o[0].click(); }
+      moved = await p.evaluate((x) => S.age > x || !S.alive, a0);
+      if (!moved) await p.waitForTimeout(100);
+    }
+    ok(moved, "財を使ったあと、時間が進まない");
     ok(await liveToDeath(p, true), "財を使ったあとの一生が終わらない");
     if (await p.isVisible("#endAsk.show")) await p.click("#eaNo");
     await p.waitForTimeout(800);
