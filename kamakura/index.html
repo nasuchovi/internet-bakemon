@@ -193,6 +193,15 @@ button{font-family:inherit;color:inherit;}
 .hud-when{font-size:12.5px;color:var(--ink-soft);text-align:right;line-height:1.5;}
 .hud-when b{color:var(--ink);font-weight:700;}
 .hud-who{font-size:13px;margin-top:4px;}
+.hud-rise{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;width:100%;margin-top:6px;padding:6px 8px;background:var(--paper2);border:1px solid var(--rule);font:inherit;font-size:12.5px;color:var(--ink);text-align:left;cursor:pointer;}
+.hud-rise .rl{font-size:11px;color:var(--ink-soft);letter-spacing:.15em;}
+.hud-rise b{font-weight:800;}
+.hud-rise .nx{color:var(--ink-soft);}
+.hud-rise .tr{flex:1 1 80px;min-width:80px;height:6px;background:var(--rule);position:relative;}
+.hud-rise .fl{position:absolute;left:0;top:0;bottom:0;background:var(--kin);transition:width .4s;}
+.hud-rise small{font-size:11px;color:var(--ink-soft);}
+.row.k-rise .t{border:1px solid var(--kin);background:var(--paper2);padding:6px 10px;font-weight:700;color:var(--ink);}
+.row.k-rise .t::before{content:"取り立て　";color:var(--kin);font-weight:800;letter-spacing:.1em;}
 .hud-who b{font-weight:800;}
 .hud-who .hud-name{font-size:15px;color:var(--ink);}
 .bars{display:grid;grid-template-columns:repeat(4,1fr) 1.25fr;gap:8px;margin-top:9px;align-items:end;}
@@ -498,6 +507,7 @@ button{font-family:inherit;color:inherit;}
           <div class="hud-when"><b id="hWareki"></b>（<span id="hYear"></span>）<br><span id="hRegion"></span></div>
         </div>
         <div class="hud-who"><b id="hName" class="hud-name"></b>　身分：<b id="hWho"></b></div>
+        <button type="button" class="hud-rise" id="hRise" data-tip="rise" hidden><span class="rl">立場</span><b id="hRiseName"></b><span class="nx" id="hRiseNext"></span><span class="tr"><span class="fl" id="hRiseFill"></span></span><small id="hRiseNum"></small></button>
         <div class="bars">
           <button type="button" class="bar hp" data-tip="hp"><div class="lb"><span>体</span><span id="vHp"></span></div><div class="tr"><div class="fl" id="fHp"></div></div><span class="dv" id="dHp"></span></button>
           <button type="button" class="bar" data-tip="sai"><div class="lb"><span>才</span><span id="vSai"></span></div><div class="tr"><div class="fl" id="fSai"></div></div><span class="dv" id="dSai"></span></button>
@@ -655,10 +665,19 @@ button{font-family:inherit;color:inherit;}
           <li>騎射三物<span>流鏑馬は『吾妻鏡』文治3年8月15日条で鶴岡八幡宮の放生会に奉納、時宗の代までに47回（Wikipedia「流鏑馬」）。笠懸は鎌倉時代に最盛期（Wikipedia「笠懸」）。犬追物の文献上の初見は1207年の『明月記』（Wikipedia「犬追物」）。</span></li>
           <li>富士の巻狩りと曾我兄弟<span>建久4年（1193）5〜6月、駿河の藍沢・富士野。5月28日夜に曾我兄弟が工藤祐経を討った（Wikipedia「富士の巻狩り」「曾我兄弟の仇討ち」）。</span></li>
           <li>恩賞と竹崎季長<span>文永の役で恩賞のなかった肥後の御家人竹崎季長は、建治元年（1275）6月に馬などを処分して鎌倉へ赴き、8月に恩賞奉行安達泰盛に面会して肥後国海東郷の地頭となった。兵衛尉（Wikipedia「竹崎季長」）。元寇は防衛戦で、恩賞に与える土地が足りなかった（Wikipedia「霜月騒動」）。</span></li>
+          <li>立身と武功（ゲームの仕組み）<span>武家の男は、小競り合い・追捕・合戦で「武功」を数え、段ごとの目安に届くと取り立てや恩賞の話が来る（郎従 → 非御家人の武士 → 御家人 → 新恩の地頭 → 守護代。1334年以後は御家人の列に加わる代わりに恩賞の地頭職）。段の名と順番、武功の数はゲーム用の単純化で、史料にこうした決まった階梯があったわけではない。百姓は財で、作人 → 田を持つ百姓 → 名主と上がる。</span></li>
+          <li>国御家人と名簿<span>治承・寿永の内乱ののち、大番役の催促を通じて各地の武士が国御家人に編成された。守護は大番役を務めた御家人の名簿を幕府へ出した。御家人は安堵と新恩給与を受け、いずれも地頭職への補任の形で行われた。有力御家人が小御家人を家人にする例もあった。「御家人」の呼び名は、幕府滅亡ののち遅くとも1334年までに廃された（Wikipedia「御家人」）。</span></li>
+          <li>恩沢奉行と官途の推挙<span>御家人の勲功を調べ、恩賞の是非を判断した役。御恩奉行・恩賞奉行・勲功奉行とも。はじめは政所別当や問注所執事などが恩賞の事務を行い、嘉禎年間（1235〜1238）以後に恩沢奉行が記録に現れる（ゲームでは1235年より前は「幕府」とした）。建治年間には安達泰盛が務め、元寇の恩賞に対応した。官位の推挙を扱う官途奉行が分かれたのもこのころとされる（Wikipedia「恩沢奉行」）。</span></li>
+          <li>新補地頭<span>承久の乱で没収された西日本の所領へ、新しい地頭として多くの御家人が移り住んだ（Wikipedia「地頭」）。</span></li>
+          <li>先駆けと首<span>竹崎季長は文永の役で総大将の少弐景資に先駆けを申し出て許され、手勢五騎で鳥飼潟へ駆けた。赤坂では菊池武房の武士団が多くの元兵の首を取った（Wikipedia「竹崎季長」）。</span></li>
+          <li>軍忠状・着到状<span>軍忠状は参陣や軍功を書き上げて軍勢の統括者に出し、証判（花押と「一見了」など）をもらって後日の恩賞の証拠とした文書（Wikipedia「軍忠状」）。着到状は催促を受けて着陣したことを上申する文書で、現存する例は1290年の六波羅探題の証判のもの。南北朝時代に盛んに使われた（Wikipedia「着到状」）。ゲームでは、軍忠状の話は1331年以後の合戦にだけ出す。</span></li>
+          <li>守護・守護代と検断<span>御成敗式目は守護の職務を、大番役の催促と謀反人・殺害人の検断に限った（Wikipedia「守護」「大犯三箇条」）。夜討・強盗・山賊・海賊の検断が加わるのは南北朝時代以降とされる（Wikipedia「大犯三箇条」）。検断沙汰は殺人・傷害・窃盗・強盗・謀叛などの裁きで、東国は侍所、西国は六波羅探題の検断奉行が担った（Wikipedia「検断沙汰」）。守護は鎌倉や京に詰めることが多く、家臣の中から守護代を立てた。守護が国内の地頭などを被官にしようとする動きもあった（Wikipedia「守護代」「守護」）。</span></li>
+          <li>悪党の召し捕りと両使<span>13世紀後半以降、悪党は畿内・東北・九州などで活発になり、幕府は13世紀末から鎮圧に取り組んだ。1290年代前半には、朝廷の違勅綸旨・院宣を受けた幕府が御家人2人を使節（両使）に任じて召し捕らせる手続きができた。南北朝の動乱が長期化すると、恩賞を目当てに全国を転戦する武士も現れた（Wikipedia「悪党」）。</span></li>
+          <li>地頭と荘園領主の争い<span>地頭は年貢を押領することも多く、領主との紛争は訴訟だけでは解決できず、判決も実効性を持たないことが多かった（Wikipedia「下地中分」）。地頭の居館は堀内などと呼ばれ、周りに佃などの直営地を持った（Wikipedia「地頭」）。</span></li>
         </ul>
         <h3>荘園と村と町</h3>
         <ul>
-          <li>名主・作人<span>名主は名田の経営を請け負い、年貢・公事・夫役の責務を担った。東国の名主には御家人となり地頭に補任される者もいた（Wikipedia「名主」「作人」）。</span></li>
+          <li>名主・作人<span>名主は名田の経営を請け負い、年貢・公事・夫役の責務を担った。関東の名主には武士の郎党的な者も多く、東国の名主には御家人となり地頭に補任される者もいた（Wikipedia「名主」）。作人は名主などから田を請け負って耕す農民で、その権利を作職という（Wikipedia「作人」）。</span></li>
           <li>年貢と代銭納<span>年貢のほか公事・地子などの貢納があり、鎌倉中期以後には年貢を銭で納める代銭納も見られた（Wikipedia「年貢」「代銭納」）。</span></li>
           <li>宋銭<span>鎌倉時代に流通が加速し、嘉禄2年（1226）に幕府、その4年後に朝廷が使用を認めた。仁治3年（1242）には西園寺公経の貿易船が10万貫の銭を持ち帰ったという風説が記録に残る（Wikipedia「宋銭」）。</span></li>
           <li>借上・割符・問丸<span>借上は平安後期〜南北朝の金融業者（Wikipedia「借上 (中世)」）。割符は鎌倉時代には年貢を運ぶ手間を省くために使われた（Wikipedia「割符」）。問丸は港で年貢米の運送・倉庫を担った（Wikipedia「問丸」）。</span></li>
@@ -1252,6 +1271,7 @@ function tick(){
   setScene(r);
   if (r.dead) HeianSound.play("death");
   else if (logs.some(l => /人目の子（/.test(l.t))) HeianSound.play("child");
+  else if (logs.some(l => l.k === "rise")) HeianSound.play("rise");
   else if (logs.some(l => l.k === "good" && /叙され|昇進|公卿の仲間入り|国母|外祖父になり|一人前の武士|元服し|名乗りました|地頭職を|恩賞|御家人に加え/.test(l.t))) HeianSound.play("good");
   if (r.dead) { setTimeout(askEnding, 1400); return; }
   schedule(yearDelay(logs));
@@ -1346,6 +1366,7 @@ const TIPS = {
   en: ["縁", "人とのつながりと評判。結婚の話、出世、受領の口、政変の結果に効くほか、飢饉・重い病・借財のときに、親類や近所の人が助けてくれる見込みにも効きます。60を超えると上がりにくくなります。"],
   toku: ["徳", "積んだ功徳。生きているあいだの損得には効きません。効くのは死後です。往生判定（極楽・輪廻・地獄）と、次の生まれ（六道輪廻）を左右します。寄進や寺通い、看病で上がり、私出挙や群盗で下がります。"],
   zai: ["財（石）", "家の蓄え。米の量に換算したゲーム上の単位です。マイナスは借り（出挙や借上からの借り。利息がかさみます）。借りが膨らむと飢えて体が弱り、逃げるか身を売るかに追い込まれます。"],
+  rise: ["立場", "今の立場と、次の段までの道のり。武家の男は、小競り合いや追捕、合戦で武功を立てると、取り立てや恩賞の話が来ます（郎従 → 非御家人の武士 → 御家人 → 新恩の地頭 → 守護代）。武功は段ごとに数え直します。先駆けするほど武功は大きく、討たれやすくもなります。百姓は財を貯めて田を買い、名主をめざせます。"],
   risk: ["今年の危うさ", "これから始まる一年に、どれくらい命の危険があるかの目安です。幼さ・老い・体の弱り・疫病・飢饉・戦乱・お産・危険な仕事が重なるほど高くなります。過ごし方を変えたり、養生したりして備えられますが、避けきれない死もあります。"]
 };
 let tipOpen = null;
@@ -1355,6 +1376,8 @@ document.querySelectorAll("[data-tip]").forEach(b => b.addEventListener("click",
   if (tipOpen === k) { t.hidden = true; tipOpen = null; return; }
   const extra = k === "risk" && S ? (() => { const rk = H.riskOf(S); return "<br>いまの主な原因：" + (rk.reasons.length ? rk.reasons.join("・") : "特になし"); })() : "";
   t.innerHTML = "<b></b><span></span>" + extra;
+  const how = k === "rise" && S && H.riseInfo ? (H.riseInfo(S) || {}).how : "";
+  if (how) { const h = document.createElement("span"); h.textContent = "次の段へ：" + how + "。"; t.appendChild(document.createElement("br")); t.appendChild(h); }
   t.querySelector("b").textContent = TIPS[k][0]; t.querySelector("span").textContent = TIPS[k][1];
   t.hidden = false; tipOpen = k;
 }));
@@ -1401,11 +1424,24 @@ function hud(r){
   renderPlans();
   renderSpendBar();
   renderRisk();
+  renderRise();
   const z = $("vZai");
   z.innerHTML = H.fmtW(S.wealth) + "<small>石</small>";
   z.classList.toggle("neg", S.wealth < 0);
 }
 function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+// 立場と、次の段までの道のり（目の前の目標）
+function renderRise(){
+  const i = S && H.riseInfo ? H.riseInfo(S) : null, box = $("hRise");
+  box.hidden = !i;
+  if (!i) return;
+  $("hRiseName").textContent = i.name;
+  $("hRiseNext").textContent = i.next ? "→ 次は「" + i.next + "」" : "（これより上の段はない）";
+  const pct = i.need ? clamp(i.cur / i.need * 100, 0, 100) : 100;
+  box.querySelector(".tr").hidden = !i.need;
+  $("hRiseFill").style.width = pct + "%";
+  $("hRiseNum").textContent = i.need ? i.metric + " " + (i.metric === "財" ? H.fmtW(i.cur) : i.cur) + "／" + (i.metric === "財" ? H.fmtW(i.need) : i.need) : (i.metric ? i.metric + " " + i.cur : "");
+}
 
 /* ---------- 選択 ---------- */
 const KIND = { plan: "過ごし方を選ぶ", spend: "財の使い道", branch: "人生の分岐点", event: "出来事" };
@@ -1473,7 +1509,7 @@ function finish(){
   $("kCause").innerHTML = "<b class='cause'></b><span class='d'></span>";
   $("kCause").querySelector("b").textContent = r.cause;
   $("kCause").querySelector(".d").textContent = r.causeDesc;
-  $("kRank").textContent = r.finalLabel;
+  $("kRank").textContent = r.finalLabel + (r.war ? "　（戦" + r.war.fights + "度・首" + r.war.kubi + "・武功" + r.war.ko + "）" : "");
   $("kZai").textContent = (r.wealth < 0 ? "借財 " : "") + H.fmtW(r.wealth) + " 石" + (r.wealth < 0 ? "（遺族が引き継ぎます）" : "");
   $("kSpouse").textContent = r.married ? r.married + "人" + (r.married > 1 ? "（再婚" + (r.married - 1) + "回）" : "") : "生涯ひとり";
   $("kKids").innerHTML = "";

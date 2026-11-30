@@ -192,6 +192,15 @@ button{font-family:inherit;color:inherit;}
 .hud-when{font-size:12.5px;color:var(--ink-soft);text-align:right;line-height:1.5;}
 .hud-when b{color:var(--ink);font-weight:700;}
 .hud-who{font-size:13px;margin-top:4px;}
+.hud-rise{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;width:100%;margin-top:6px;padding:6px 8px;background:var(--paper2);border:1px solid var(--rule);font:inherit;font-size:12.5px;color:var(--ink);text-align:left;cursor:pointer;}
+.hud-rise .rl{font-size:11px;color:var(--ink-soft);letter-spacing:.15em;}
+.hud-rise b{font-weight:800;}
+.hud-rise .nx{color:var(--ink-soft);}
+.hud-rise .tr{flex:1 1 80px;min-width:80px;height:6px;background:var(--rule);position:relative;}
+.hud-rise .fl{position:absolute;left:0;top:0;bottom:0;background:var(--kin);transition:width .4s;}
+.hud-rise small{font-size:11px;color:var(--ink-soft);}
+.row.k-rise .t{border:1px solid var(--kin);background:var(--paper2);padding:6px 10px;font-weight:700;color:var(--ink);}
+.row.k-rise .t::before{content:"取り立て　";color:var(--kin);font-weight:800;letter-spacing:.1em;}
 .hud-who b{font-weight:800;}
 .hud-who .hud-name{font-size:15px;color:var(--ink);}
 .bars{display:grid;grid-template-columns:repeat(4,1fr) 1.25fr;gap:8px;margin-top:9px;align-items:end;}
@@ -496,6 +505,7 @@ button{font-family:inherit;color:inherit;}
           <div class="hud-when"><b id="hWareki"></b>（<span id="hYear"></span>）<br><span id="hRegion"></span></div>
         </div>
         <div class="hud-who"><b id="hName" class="hud-name"></b>　身分：<b id="hWho"></b></div>
+        <button type="button" class="hud-rise" id="hRise" data-tip="rise" hidden><span class="rl">立場</span><b id="hRiseName"></b><span class="nx" id="hRiseNext"></span><span class="tr"><span class="fl" id="hRiseFill"></span></span><small id="hRiseNum"></small></button>
         <div class="bars">
           <button type="button" class="bar hp" data-tip="hp"><div class="lb"><span>体</span><span id="vHp"></span></div><div class="tr"><div class="fl" id="fHp"></div></div><span class="dv" id="dHp"></span></button>
           <button type="button" class="bar" data-tip="sai"><div class="lb"><span>才</span><span id="vSai"></span></div><div class="tr"><div class="fl" id="fSai"></div></div><span class="dv" id="dSai"></span></button>
@@ -1265,6 +1275,7 @@ function tick(){
   setScene(r);
   if (r.dead) HeianSound.play("death");
   else if (logs.some(l => /人目の子（/.test(l.t))) HeianSound.play("child");
+  else if (logs.some(l => l.k === "rise")) HeianSound.play("rise");
   else if (logs.some(l => l.k === "good" && /叙され|昇進|公卿の仲間入り|国母|外祖父になり|一人前の武士|元服し|名乗りました/.test(l.t))) HeianSound.play("good");
   if (r.dead) { setTimeout(askEnding, 1400); return; }
   schedule(yearDelay(logs));
@@ -1359,6 +1370,7 @@ const TIPS = {
   en: ["縁", "人とのつながりと評判。結婚の話、出世、受領の口、政変の結果に効くほか、飢饉・重い病・借財のときに、親類や近所の人が助けてくれる見込みにも効きます。60を超えると上がりにくくなります。"],
   toku: ["徳", "積んだ功徳。生きているあいだの損得には効きません。効くのは死後です。往生判定（極楽・輪廻・地獄）と、次の生まれ（六道輪廻）を左右します。寄進や寺通い、看病で上がり、私出挙や群盗で下がります。"],
   zai: ["財（石）", "家の蓄え。米の量に換算したゲーム上の単位です。マイナスは出挙の借り（利息は年3割）。借りが膨らむと飢えて体が弱り、逃亡や身売りに追い込まれます。"],
+  rise: ["立場", "今の立場と、次の段までの道のり。武士は小競り合いや追捕で武功を立てると、取り立ての話が来ます。先駆けするほど武功は大きく、討たれやすくもなります。百姓は財が貯まると、田堵として田を請け負ったり、富豪の輩として名を上げたりできます。"],
   risk: ["今年の危うさ", "これから始まる一年に、どれくらい命の危険があるかの目安です。幼さ・老い・体の弱り・疫病・飢饉・戦乱・お産・危険な仕事が重なるほど高くなります。過ごし方を変えたり、養生したりして備えられますが、避けきれない死もあります。"]
 };
 let tipOpen = null;
@@ -1414,11 +1426,25 @@ function hud(r){
   renderPlans();
   renderSpendBar();
   renderRisk();
+  renderRise();
   const z = $("vZai");
   z.innerHTML = H.fmtW(S.wealth) + "<small>石</small>";
   z.classList.toggle("neg", S.wealth < 0);
 }
 function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+// 立場と、次の段までの道のり（目の前の目標）
+function renderRise(){
+  const i = H.riseInfo ? H.riseInfo(S) : null, box = $("hRise");
+  box.hidden = !i;
+  if (!i) return;
+  $("hRiseName").textContent = i.name;
+  $("hRiseNext").textContent = i.next ? "→ 次は「" + i.next + "」" : "（これより上の段はない）";
+  const pct = i.need ? clamp(i.cur / i.need * 100, 0, 100) : 100;
+  box.querySelector(".tr").hidden = !i.need;
+  $("hRiseFill").style.width = pct + "%";
+  $("hRiseNum").textContent = i.need ? i.metric + " " + (i.metric === "財" ? H.fmtW(i.cur) : i.cur) + "／" + (i.metric === "財" ? H.fmtW(i.need) : i.need) : (i.metric ? i.metric + " " + i.cur : "");
+  box.dataset.how = i.how || "";
+}
 
 /* ---------- 選択 ---------- */
 const KIND = { plan: "過ごし方を選ぶ", spend: "財の使い道", branch: "人生の分岐点", event: "出来事" };
@@ -1483,7 +1509,7 @@ function finish(){
   $("kCause").innerHTML = "<b class='cause'></b><span class='d'></span>";
   $("kCause").querySelector("b").textContent = r.cause;
   $("kCause").querySelector(".d").textContent = r.causeDesc;
-  $("kRank").textContent = r.finalLabel;
+  $("kRank").textContent = r.finalLabel + (r.war ? "　（戦" + r.war.fights + "度・首" + r.war.kubi + "・武功" + r.war.ko + "）" : "");
   $("kZai").textContent = (r.wealth < 0 ? "借財 " : "") + H.fmtW(r.wealth) + " 石" + (r.wealth < 0 ? "（遺族が引き継ぎます）" : "");
   $("kSpouse").textContent = r.married ? r.married + "人" + (r.married > 1 ? "（再婚" + (r.married - 1) + "回）" : "") : "生涯ひとり";
   $("kKids").innerHTML = "";
