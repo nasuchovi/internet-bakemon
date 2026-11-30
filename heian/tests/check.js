@@ -120,8 +120,8 @@ for (let i = 0; i < N_RANDOM; i++) { const s = live({}); if (s) ages.push(s.age)
 const mean = ages.reduce((a, b) => a + b, 0) / ages.length;
 const under5 = ages.filter(a => a < 5).length / ages.length;
 if (ages.length >= 1000) {
-  if (mean < 22 || mean > 28) bad("平均寿命", mean.toFixed(1) + "歳（想定22〜28）");
-  if (under5 < 0.42 || under5 > 0.56) bad("5歳未満の死亡", (under5 * 100).toFixed(0) + "%（想定42〜56%）");
+  if (mean < 24 || mean > 31) bad("平均寿命", mean.toFixed(1) + "歳（想定24〜31）");
+  if (under5 < 0.27 || under5 > 0.42) bad("5歳未満の死亡", (under5 * 100).toFixed(0) + "%（想定27〜42%）");
 }
 // 六道輪廻の持ち越し
 const share = (sh) => { let g = 0; for (let i = 0; i < 20000; i++) { const st = H.newLife({ shuku: sh }).birthStatus; if (st === "gozoku" || st === "kanjin" || st === "kizoku") g++; } return g / 20000; };

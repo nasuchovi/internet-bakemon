@@ -166,6 +166,12 @@ const TIERS = {
 const BIRTH_GOOD = { genin: -1, fushu: -0.5, kugutsu: -0.3, nomin: -0.3, gyomin: -0.3, kyomin: 0, gozoku: 0.4, kanjin: 0.5, kizoku: 0.8, kugyo: 1, kouzoku: 1 };
 const TIER_RICH = ["fugo", "fune", "ichi", "gunji", "good", "juryo", "kindachi", "osa", "mino", "eguchi"], TIER_POOR = ["poor", "sakunin", "raku", "saikai"];
 function shukuK(shuku) { return clamp(shuku || 0, -100, 100) / 100 * Math.log(3); }
+// 試しモード用：暮らし向きを id で指定して作る
+function tierById(st, id, year) {
+  const t = (TIERS[st] || []).find(x => x.id === id);
+  if (!t) return undefined;
+  return { id: t.id, short: t.short, label: t.label, desc: typeof t.desc === "function" ? t.desc(year) : t.desc, src: typeof t.src === "function" ? t.src(year) : t.src, share: t.p, wMul: t.w, inc: t.inc, en: t.en || 0, flags: t.flags || {}, region: t.region };
+}
 function pickTier(st, year, k) {
   const list = TIERS[st];
   if (!list) return null;
@@ -185,15 +191,15 @@ function rankIncome(r) {
 
 /* ---------------- 年齢別の基礎死亡率（年あたり） ---------------- */
 function baseHazard(a) {
-  if (a === 0) return 0.26;
-  if (a < 5) return 0.09;
-  if (a < 15) return 0.005;
-  if (a < 30) return 0.0045;
-  if (a < 40) return 0.006;
-  if (a < 50) return 0.011;
-  if (a < 60) return 0.026;
-  if (a < 70) return 0.06;
-  if (a < 80) return 0.13;
+  if (a === 0) return 0.16;
+  if (a < 5) return 0.058;
+  if (a < 15) return 0.007;
+  if (a < 30) return 0.0095;
+  if (a < 40) return 0.015;
+  if (a < 50) return 0.024;
+  if (a < 60) return 0.046;
+  if (a < 70) return 0.085;
+  if (a < 80) return 0.16;
   return 0.28;
 }
 function naturalCause(s) {
@@ -2757,7 +2763,7 @@ function simulate(n, opt) {
 
 // node 側で wpick の regions 用に k を返せるよう調整
 const api = {
-  spendOptions, spend, setKanjin, nextKarma, REBIRTH_COST, newLife, advance, choose, summary, simulate, autoLife, wareki, REGION, STATUS, RANKS,
+  tierById, BIRTH_KEYS, spendOptions, spend, setKanjin, nextKarma, REBIRTH_COST, newLife, advance, choose, summary, simulate, autoLife, wareki, REGION, STATUS, RANKS,
   curLabel, fmtW, kanjiNum, isMilestone, planOptions, setPlan, myName, renameSelf, kinAtHome, kinName,
   riskOf, yojoInfo, yojo, planHint, TIERS, HIST_COUNT: HIST.filter(h => h.t && h.k === "hist").length, histTitle: (i) => { const h = HIST[i]; if (!h) return ""; const m = (h.t.match(/（([^）]*)）/g) || []).pop(); return (Array.isArray(h.y) ? h.y[0] : h.y) + "年 " + (m ? m.slice(1, -1) : h.t.slice(0, 14) + "…"); }, spouseName, childName, makeName, nameOf
 };

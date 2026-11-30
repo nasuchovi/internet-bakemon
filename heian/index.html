@@ -160,6 +160,12 @@ button{font-family:inherit;color:inherit;}
 .ks-row{display:flex;gap:8px;margin-top:4px;}
 .ks-row input{flex:1;min-width:0;font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--rule);background:var(--paper);}
 .sheet.kako.gold{border:3px solid #b8932f;box-shadow:0 0 0 4px #f3e3b0 inset, 0 10px 30px -12px rgba(60,40,20,.35);}
+.test-box{margin:14px 0 4px;padding:10px 12px;border:2px dashed var(--ai);background:var(--ai-soft);}
+.test-box .cap{font-size:12px;font-weight:800;color:var(--ai);letter-spacing:.1em;margin-bottom:6px;}
+.test-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;}
+.test-grid label{display:flex;flex-direction:column;font-size:11.5px;color:var(--ink-soft);gap:2px;min-width:0;}
+.test-grid select,.test-grid input{font:inherit;font-size:14px;padding:4px;border:1px solid var(--rule);background:var(--paper);width:100%;min-width:0;box-sizing:border-box;}
+.test-badge{display:inline-block;font-size:10.5px;font-weight:800;color:var(--paper);background:var(--ai);padding:1px 6px;margin-left:6px;letter-spacing:.1em;vertical-align:middle;}
 .infant-box{margin:10px 0 4px;padding:12px 14px;background:var(--paper2);border-left:3px solid var(--shu);font-size:14px;line-height:1.8;}
 .infant-box .btn{margin-top:10px;}
 .ojo-box .next{display:block;margin-top:8px;padding-top:8px;border-top:1px dashed var(--rule);font-size:13px;}
@@ -412,6 +418,16 @@ button{font-family:inherit;color:inherit;}
         <tr><td>貴族（五位以上）・公卿・皇族</td><td>約 0.04%</td></tr>
       </table>
       <p class="note">※確率は人口推計や史料をもとにゲーム用に丸めた推定値です。</p>
+      <div class="test-box" id="testBox" hidden>
+        <p class="cap">試しモード（記録には残りません）</p>
+        <div class="test-grid">
+          <label>生まれ<select id="tSt"></select></label>
+          <label>暮らし向き<select id="tTier"></select></label>
+          <label>性別<select id="tSex"><option value="">おまかせ</option><option value="m">男</option><option value="f">女</option></select></label>
+          <label>生まれ年<input id="tYear" type="number" min="794" max="1170" placeholder="おまかせ"></label>
+        </div>
+        <button class="btn sub" id="btnTestOff">試しモードをやめる</button>
+      </div>
       <button class="btn shu" id="btnBorn">生 ま れ る</button>
       <button class="btn sub" id="btnBook1">過去帳の綴り・図鑑</button>
       <button class="btn sub" id="btnKishin1">寄進（投げ銭）と特典</button>
@@ -597,8 +613,8 @@ button{font-family:inherit;color:inherit;}
         <ul>
           <li>鬼頭宏『人口から読む日本の歴史』講談社学術文庫、2000年<span>平安初期（800年頃）約551万人、平安末期（1150年頃）約684万人という推計（同書pp.16-17。Farris, <i>Daily Life and Demographics in Ancient Japan</i>, 2009 の表2Bにも転載。旧版『日本二千年の人口史』1983年では1150年を約692万人とする）。タイトルの「550万」はここから。</span></li>
           <li>今津勝紀の研究（<a href="https://ousar.lib.okayama-u.ac.jp/ja/63024" target="_blank" rel="noopener">岡山大学学術成果リポジトリ</a>）<span>9世紀前半の総人口を500万〜550万人程度と推定。飢饉・疫病の被害は地域ごとにモザイク状だったとする。</span></li>
-          <li>William Wayne Farris, <i>Population, Disease, and Land in Early Japan, 645–900</i>, Harvard University Press, 1985<span>8世紀の戸籍から、出生時平均寿命を地域・男女別に27.75〜32.5歳と推計（同書p.44。Farris 2009 の表3に再掲）。ただしFarris自身は結論で「出生時25歳前後」とまとめ、斎藤修は20歳未満もありうると指摘するなど、推計には幅がある。本ゲームは Farris の結論に合わせ、出生時平均寿命をシミュレーション値で約25歳にしている。</span></li>
-          <li>乳幼児の死亡<span>Farris（1985）は5歳までの死亡を53〜62%と推計し、2009年の著書でも「少なくとも50%」とする。今津勝紀の研究は、戸籍に乳児が記載されにくいため正確な値は得られないが、乳幼児死亡率は相当に高かったとする（科研費報告書 23652158）。本ゲームもこの推計に合わせ、5歳までにおよそ半数が亡くなる（シミュレーション値で約48%）。そのぶん5歳を越えて生き延びた人は、平均して50歳前後まで生きる。</span></li>
+          <li>William Wayne Farris, <i>Population, Disease, and Land in Early Japan, 645–900</i>, Harvard University Press, 1985<span>8世紀の戸籍から、出生時平均寿命を地域・男女別に27.75〜32.5歳と推計（同書p.44。Farris 2009 の表3に再掲）。ただしFarris自身は結論で「出生時25歳前後」とまとめ、斎藤修は20歳未満もありうると指摘するなど、推計には幅がある。本ゲームの出生時平均寿命は、シミュレーション値で約27歳。</span></li>
+          <li>乳幼児と大人の死亡<span>Farris（1985）の大宝二年籍の推計では、出生時平均余命27.8〜32.5年、満5歳時平均余命33.9〜36.6年（5歳まで生きた人は、平均して40歳前後で亡くなる）。同じ表は乳幼児（5歳未満）死亡率を534〜617‰とするが、出生時と5歳時の平均余命から逆算すると、5歳までの死亡は約3分の1になる（Wikipedia「近代以前の日本の人口統計」）。Farris は2009年の著書で「5歳までに少なくとも50%」ともしており、数値には幅がある。今津勝紀の研究は、戸籍に乳児が記載されにくいため正確な値は得られないが、乳幼児死亡率は相当に高かったとする（科研費報告書 23652158）。本ゲームは生命表の平均余命に合わせ、5歳までの死亡を約34%、満5歳時平均余命を約35年にしている（シミュレーション値）。</span></li>
         </ul>
         <h3>身分と制度</h3>
         <ul>
@@ -716,7 +732,7 @@ button{font-family:inherit;color:inherit;}
           <li>「財」は米の量（石）で表したゲーム上の単位で、当時の実際の量や価値と対応するものではありません。</li>
           <li>年齢は数え年で表示しています（生まれた年が1歳）。</li>
           <li>庶民の家計は「働き手の数×1人あたりの稼ぎ − 食べる口の数」で計算しています。10歳未満の子は半人前ほど食べ、10〜14歳は少し働き、15歳以上は一人前です。子は16歳を過ぎると独立していき、跡取りは家に残ります。</li>
-          <li>武士と衛士の死にやすさ（武士の私闘・待ち伏せ、衛士の宿所の熱病など）は、身分ごとの死亡率を示す史料がないため、上記の記録をもとにしたゲーム上の割り切りです（16〜45歳の年あたり死亡率は、農民の2倍以上です）。</li>
+          <li>武士と衛士の死にやすさ（武士の私闘・待ち伏せ、衛士の宿所の熱病など）は、身分ごとの死亡率を示す史料がないため、上記の記録をもとにしたゲーム上の割り切りです（16〜45歳の年あたり死亡率は、農民のおよそ1.7〜2倍です）。</li>
           <li>住まいのドット絵は、生まれの暮らし向きと、そのときの財に応じて変わります（富豪の家の倉、田の少ない家の低い小屋、零落した貴族の荒れた屋敷、市の店棚、宮門の篝火など）。どれも、このゲームのための描き下ろしの想像図です。</li>
           <li>死後の「振り返り」は、一生のうちの節目（誕生・一人前・結婚・子の誕生・身分の変化・別れ・大きな史実など）を、ゲームが自動で選んで並べたものです。</li>
           <li>能力の効き方は、ゲーム上の割り切りです。才は庶民にとって「知恵と技」として、職人・商い・田の工夫・漁の稼ぎ、出挙の貸し倒れの見極め、薬草による養生の効きに効きます。縁は、飢饉・重い病・借財のときに親類や近所の人が助けてくれる見込みに効きます（助けが来ない年もあります）。</li>
@@ -911,6 +927,7 @@ $("ksOk").onclick = () => {
 function loadBook(){ try { return JSON.parse(localStorage.getItem(BOOK_KEY) || "[]"); } catch (e) { return []; } }
 function saveBook(b){ try { localStorage.setItem(BOOK_KEY, JSON.stringify(b.slice(-300))); } catch (e) {} }
 function recordLife(r){
+  if (S && S.test) return; // 試しモードの人生は記録しない
   const b = loadBook();
   b.push({ name: r.name, ep: r.epithet, by: r.birthYear, bw: r.birthWareki, dy: r.deathYear, ky: r.kyonen, cause: r.cause, bl: r.birthLabel, region: r.region, st: r.birthStatus, tier: r.tierId, tierLabel: r.tier ? r.tier.label : "", ojo: r.ojo.t, hist: r.seenHist, odds: r.birthP });
   saveBook(b);
@@ -994,8 +1011,37 @@ $("btnEditName").onclick = () => { $("nameEdit").hidden = false; $("nameInput").
 function applyName(){ H.renameSelf(S, { custom: $("nameInput").value }); $("nameEdit").hidden = true; renderBirthName(); }
 $("btnNameOk").onclick = applyName;
 $("nameInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); applyName(); } });
+/* ---------- 試しモード（開発・確認用） ---------- */
+let TEST = /[?&#]test\b/.test(location.href);
+function fillTestTiers(){
+  const st = $("tSt").value, tiers = (H.TIERS && H.TIERS[st]) || [];
+  $("tTier").innerHTML = "<option value=''>おまかせ</option>" + tiers.map(t => "<option value='" + t.id + "'>" + t.label + "</option>").join("");
+}
+function showTest(on){
+  TEST = on; $("testBox").hidden = !on;
+  if (on && !$("tSt").options.length) {
+    $("tSt").innerHTML = "<option value=''>おまかせ（確率どおり）</option>" + H.BIRTH_KEYS.map(k => "<option value='" + k + "'>" + H.STATUS[k].name + "</option>").join("");
+    fillTestTiers();
+  }
+}
+$("tSt").onchange = fillTestTiers;
+$("btnTestOff").onclick = () => showTest(false);
+let sealTaps = 0, sealTimer = null;
+document.querySelector(".t-seal").addEventListener("click", () => { sealTaps++; clearTimeout(sealTimer); sealTimer = setTimeout(() => sealTaps = 0, 2500); if (sealTaps >= 7) { sealTaps = 0; showTest(true); } });
+showTest(TEST);
+function testOptions(){
+  if (!TEST) return null;
+  const o = {}, st = $("tSt").value, tid = $("tTier").value, sx = $("tSex").value, yr = parseInt($("tYear").value, 10);
+  if (st) o.status = st;
+  if (sx) o.sex = sx;
+  if (yr >= 794 && yr <= 1170) o.year = yr;
+  if (st && tid) o.tier = H.tierById(st, tid, o.year || 1000);
+  return o;
+}
 function startBirth(reborn){
-  S = H.newLife({ shuku: KARMA.shuku });
+  const topt = testOptions();
+  S = H.newLife(Object.assign({ shuku: KARMA.shuku }, topt || {}));
+  if (topt) S.test = true;
   if (!reborn) lifeNo++;
   renderPrev(reborn);
   ensureSim();
@@ -1295,6 +1341,8 @@ function renderRisk(){
 }
 $("btnYojo").onclick = (e) => { e.stopPropagation(); const before = S.hp, w = S.wealth; const l = H.yojo(S); if (l) { addRow(l); hud(); flash("dHp", S.hp - before); flash("dZai", S.wealth - w, true); lastWealth = S.wealth; } };
 function hud(r){
+  $("hWho").parentElement.querySelector(".test-badge") || (S && S.test && $("hWho").insertAdjacentHTML("afterend", "<span class='test-badge'>試し</span>"));
+  if (S && !S.test) { const b = $("hWho").parentElement.querySelector(".test-badge"); if (b) b.remove(); }
   const age = r && r.age != null ? r.age : S.age, year = r && r.year != null ? r.year : S.year;
   $("hAge").textContent = age + 1;
   $("hWareki").textContent = H.wareki(year);
@@ -1408,6 +1456,7 @@ function finish(){
   $("kOjoBox").innerHTML = "<b></b><br><span></span><span class='next'></span>";
   $("kOjoBox").querySelector("b").textContent = "往生判定：" + r.ojo.t;
   $("kOjoBox").querySelector("span").textContent = r.ojo.d;
+  if (!r._karma && S.test) r._karma = { shuku: KARMA.shuku, kudoku: 0 };
   if (!r._karma) {
     const nk = H.nextKarma(r.ojo.k, r.stats.toku);
     KARMA = { shuku: nk.shuku, kudoku: Math.min(300, (KARMA.kudoku || 0) + nk.kudoku), from: r.ojo.k };
@@ -1415,7 +1464,7 @@ function finish(){
     r._karma = nk;
   }
   const nk = r._karma, tot = KARMA.kudoku;
-  $("kOjoBox").querySelector(".next").textContent = "次の生へ：" + (
+  $("kOjoBox").querySelector(".next").textContent = S.test ? "次の生へ：試しモードの人生なので、宿世も功徳も持ち越しません。" : "次の生へ：" + (
     r.ojo.k === "gokuraku" ? "輪廻から抜けたので、宿世は持ち越しません。功徳 +" + nk.kudoku + " が回向され、次に生まれる誰かの「生まれ直し」に使えます（手持ち " + tot + "）。" :
     r.ojo.k === "jigoku" ? "次の生は、苦しい生まれに傾きます（宿世 " + nk.shuku + "）。功徳は回向されません（手持ち " + tot + "）。" :
     (nk.shuku > 0 ? "宿世 +" + nk.shuku + " を持ち越し、次の生は少し恵まれた生まれに傾きます。" : "宿世の持ち越しはありません。") + "功徳 +" + nk.kudoku + "（手持ち " + tot + "）。");
@@ -1436,8 +1485,8 @@ function renderInfant(r, sim){
   if (r.age >= 5) return;
   const share = sim ? Math.round(sim.under5 * 100) : null;
   const lives = loadBook().length;
-  $("kInfantT").textContent = (share ? "このゲームでは、生まれた子の" + share + "%が5歳を迎えられません。" : "このゲームでは、生まれた子のおよそ半数が5歳を迎えられません。") +
-    "研究の推計では、この時代の子のおよそ半数が5歳までに亡くなりました（Farris）。あなたの短い一生は、この時代では珍しいものではありませんでした。" +
+  $("kInfantT").textContent = (share ? "このゲームでは、生まれた子の" + share + "%が5歳を迎えられません。" : "このゲームでは、生まれた子の3人に1人ほどが5歳を迎えられません。") +
+    "研究の推計では、この時代の子の3人に1人以上が5歳までに亡くなりました（Farris）。あなたの短い一生は、この時代では珍しいものではありませんでした。" +
     (lives <= 3 ? "次の人生は、まったく違うものになるかもしれません。" : "");
 }
 $("btnAgainTop").onclick = () => startBirth(false);
