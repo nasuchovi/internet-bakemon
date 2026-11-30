@@ -1261,6 +1261,7 @@ const EVENTS = [
   { p: 0.05, when: (s) => s.st === "gyomin" && s.tier && s.tier.id === "poor" && s.st === s.birthStatus && s.age >= 15, fx: (s) => { adj(s, { w: -0.2 }); log(s, "人の舟に乗って漁に出ました。分け前は、舟の持ち主が決めます。", "n"); } },
   { p: 0.10, when: (s) => s.flags.jisai && s.married && s.spouseAlive && s.age >= 25, fx: (s) => { adj(s, { w: -0.3 * sc(s) }); log(s, pick(["元妻と次の妻のあいだで、正月の装束の格をめぐって揉めました。", "次の妻の家に通う夜が続き、元妻からの文が冷たくなりました。", "次の妻が、家の帳面と蔵の鍵をしっかり握っています。助かっています。"]), "n"); } },
   { p: 0.04, when: (s) => (s.st === "gozoku" || s.st === "kanjin") && s.region === "togoku" && s.year >= 940 && s.year <= 990 && s.age >= 15, src: "Wikipedia「平仮名」（山梨県のケカチ遺跡から、平仮名で和歌を刻んだ10世紀半ばの皿が出土。国司ら官人の赴任で地方にも伝わった）", fx: (s) => { adj(s, { sai: 1 }); log(s, "国司の館の宴で、仮名で和歌を書きつけた皿を見ました。都の文字が、東国にも届きはじめています。", "n"); } },
+  { p: 0.15, when: (s) => s.st === "kouzoku" && s.sex === "f" && s.year >= 1130 && s.age >= 3 && !s.flags.nyoinRyo, src: "Wikipedia「八条院暲子内親王」（1140年、4歳で父の鳥羽法皇から荘園を譲られ、母の美福門院からの相続とあわせて全国二百数十か所の八条院領となった）", fx: (s) => { s.flags.nyoinRyo = 1; s.wealth += 40 * sc(s) / 6; adj(s, { en: 6 }); log(s, "父の院から、院の御願寺の荘園をいくつも譲られました。全国の荘園から、年貢があなたの御所へ届きます。鳥羽院の皇女・八条院は、四歳で荘園を譲られ、のちに二百数十か所の荘園を持ちました。", "good"); } },
   // ---- 乳母と乳母子 ----
   { p: 0.12, when: (s) => s.menoto && s.age >= 3 && s.age < 13, src: "Wikipedia「乳母」（養い子にとって乳母の子は乳母子・乳兄弟と呼ばれ、格別な絆で結ばれた）", fx: (s) => { adj(s, { en: 0.5 }); log(s, pick(["乳母子の「" + menotoName(s) + "」と、庭の池で遊びました。乳母に見つかって、二人とも叱られました。", "乳母に抱かれて眠りました。母より、乳母の声のほうが耳になじんでいます。", "乳母子の「" + menotoName(s) + "」が、あなたの代わりに叱られてくれました。"]), "n"); } },
   { p: 0.08, when: (s) => s.menoto && s.menoto.alive && s.age >= 15 && s.age < 60, src: "Wikipedia「乳母」（院政期の院近臣には、乳母の縁故で取り立てられた者がいた）", fx: (s) => { adj(s, { en: 2 }); log(s, s.sex === "m" ? pick(["乳母子の「" + menotoName(s) + "」が、あなたの文使いから屋敷の差配まで、黙って引き受けてくれます。", "乳母子の「" + menotoName(s) + "」が、あなたの悪口を言った者の名前を、こっそり教えてくれました。"]) : pick(["乳母子の「" + menotoName(s) + "」が、通ってくる男の素性を調べてきてくれました。", "乳母子の「" + menotoName(s) + "」だけが、あなたの愚痴を最後まで聞いてくれます。"]), "n"); } },
@@ -1804,10 +1805,18 @@ function kinYear(s) {
         } else if (k.rel === "父" && s.st !== "genin" && s.st !== "so" && awayFromKin(s)) {
           log(s, "故郷の田と家は、" + (R() < 0.5 ? "兄弟" : "親類") + "が継ぎました。遠く離れて暮らすあなたには、知らせが届いただけです。", "n");
         } else if (k.rel === "父" && s.st !== "genin" && s.st !== "so") {
-          const gain = Math.max(0.5, sc(s) * rnd(1, 4));
+          // 娘も処分状で譲られた。平安後期からは娘への譲与が減っていく（Wikipedia「一期分」）
+          const late = s.year >= 1150, daughter = s.sex === "f";
+          const gain = Math.max(0.5, sc(s) * rnd(1, 4) * (daughter && late ? 0.5 : 1));
           s.wealth += gain;
-          if (isNoble(s) || s.st === "gozoku" || s.st === "kanjin") log(s, "父は処分状（譲状）を書き残していました。家財と田の一部を受け継ぎました。", "n", "Wikipedia「譲状」（10世紀初頭から作成された財産譲渡の証文）");
+          const upper = isNoble(s) || s.st === "gozoku" || s.st === "kanjin";
+          if (daughter && upper) log(s, late ? "父は処分状で、あなたにも家財と田を分けていました。ただ、兄弟たちよりは少なめでした。娘への譲りは、だんだん減っていく時代です。" : "父は処分状で、息子たちと同じように、あなたにも家財と田を分けていました。娘も譲られるのが当たり前の時代です。", "n", "Wikipedia「譲状」「一期分」（古くは後家や女子にも所領が分けられ、のちにそれがなくなっていく）");
+          else if (upper) log(s, "父は処分状（譲状）を書き残していました。家財と田の一部を受け継ぎました。", "n", "Wikipedia「譲状」（10世紀初頭から作成された財産譲渡の証文）");
           else log(s, "父の田と家財を受け継ぎました。", "n");
+        } else if (k.rel === "母" && s.st !== "genin" && s.st !== "so" && !awayFromKin(s) && (isNoble(s) || s.st === "gozoku" || s.st === "kanjin")) {
+          const gain = Math.max(0.3, sc(s) * rnd(0.5, 2));
+          s.wealth += gain;
+          log(s, "母も、自分の名義の田と家財を処分状で分けていました。" + (s.sex === "f" ? "母の屋敷は、娘のあなたが受け継ぎました。" : "その一部を受け継ぎました。"), "n", "Wikipedia「八条院暲子内親王」（母の美福門院から所領を相続した例）");
         }
       }
       if (k.rel === "祖父" && k.side === "母方" && isNoble(s) && s.age < 20) { adj(s, { en: -6 }); log(s, "外祖父は、あなたのいちばんの後ろ盾でした。", "bad", "Wikipedia「外戚」"); }
@@ -2408,6 +2417,7 @@ function family(s) {
     if (R() < 0.022 + (s.age > 45 ? 0.02 : 0)) {
       s.spouseAlive = false; s.flags.widowedAt = s.age; s.flags.lastLoss = "death"; s.flags.spouseDeaths = (s.flags.spouseDeaths || 0) + 1;
       log(s, (s.sex === "m" ? "妻" : "夫") + "の「" + spouseName(s) + "」が亡くなりました。", "bad"); adj(s, { hp: -3 });
+      if (s.sex === "f" && s.age >= 20 && ["kizoku", "kugyo", "kanjin", "gozoku", "bushi"].includes(s.st)) { s.wealth += sc(s) * rnd(1, 3); log(s, "後家として、夫の所領と家財の一部を受け継ぎました。", "n", "Wikipedia「一期分」（古くは後家や女子に所領が与えられた）"); }
       s.flags.funeral = { who: (s.sex === "m" ? "妻" : "夫") + "の「" + spouseName(s) + "」", kind: "spouse" };
     } else if (s.age < 45 && s.st !== "genin" && R() < 0.014) {
       s.spouseAlive = false; s.flags.widowedAt = s.age; s.flags.lastLoss = "divorce";
