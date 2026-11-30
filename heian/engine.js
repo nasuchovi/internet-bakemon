@@ -1562,7 +1562,7 @@ function gainKo(s, n) {
   n = Math.round(n * (s.flags.yakata ? 1.25 : 1));
   s.ko = (s.ko || 0) + n;
   const i = riseInfo(s);
-  if (i && i.need && s.ko >= i.need) { s.flags.risePending = 1; return "（武功 +" + n + "。働きが、上の者の耳に入ったようです）"; }
+  if (i && i.need && s.ko >= i.need) { if (s.flags.risePending) return "（武功 +" + n + "）"; s.flags.risePending = 1; return "（武功 +" + n + "。働きが、上の者の耳に入ったようです）"; }
   return i && i.need ? "（武功 +" + n + "。「" + i.next + "」まで、あと " + Math.max(0, Math.ceil(i.need - s.ko)) + "）" : "（武功 +" + n + "）";
 }
 // 取り立て：褒美を選ぶ
