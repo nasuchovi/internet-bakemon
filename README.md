@@ -13,11 +13,17 @@
   - `heian/tests/check.js` … 自動点検（`node heian/tests/check.js`。全身分で数千の人生を流し、例外・文の取り違え・出典の抜けなどを検出）
   - `heian/tests/browser.js` … ブラウザでの通し点検（Playwright が必要。`node heian/tests/browser.js`）
 
+- `kamakura/` … 570万分の1 ― 鎌倉時代に生まれたら（平安版と同じ仕組みで、鎌倉時代の身分・出来事・史実に作り替えたもの）
+  - `kamakura/engine.js`・`kamakura/index.html`・`kamakura/pixel.js`・`kamakura/tests/`（点検は `node kamakura/tests/check.js`・`node kamakura/tests/browser.js`）
+- `muromachi/` … 1000万分の1 ― 室町時代に生まれたら（南北朝から戦国、室町幕府の滅亡まで）
+  - `muromachi/engine.js`・`muromachi/index.html`・`muromachi/pixel.js`・`muromachi/tests/`（点検は `node muromachi/tests/check.js`・`node muromachi/tests/browser.js`）
+- 三つの時代は、効果音（`heian/sound.js`）と勧進帳（`heian/kanjin.js`）を共有する。功徳・宿世（`heian550_karma`）と結縁（`heian550_kechien`）も共有し、時代をまたいで輪廻できる。過去帳の綴りは時代ごとに別
+
 ## 公開のしかた（GitHub Pages）
 
 1. この内容を `main` ブランチに取り込む。
 2. リポジトリの Settings → Pages → Build and deployment で、Source を「Deploy from a branch」、Branch を `main`・`/(root)` にして保存する。
-3. 数分後、`https://nasuchovi.github.io/internet-bakemon/heian/` で遊べる。OGP（SNSのプレビュー）もこのURLに合わせてある。
+3. 数分後、`https://nasuchovi.github.io/internet-bakemon/heian/`・`/kamakura/`・`/muromachi/` で遊べる。OGP（SNSのプレビュー）もそれぞれのURLに合わせてある。
 
 ## 寄進（投げ銭）の設定
 

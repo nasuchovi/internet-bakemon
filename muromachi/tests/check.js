@@ -1,5 +1,5 @@
 /* =========================================================
-   550万分の1 ― 自動点検（node heian/tests/check.js）
+   1000万分の1 ― 室町版 自動点検（node muromachi/tests/check.js）
    全身分で数千の人生を自動で流し、次を確かめる。
    - 例外が出ないこと
    - 記録の文に undefined / NaN / 置換ミス（\1）などが混ざらないこと
@@ -49,10 +49,10 @@ function checkChoice(c, ctx) {
 const ALBUM_RULE = {
   "子との別れ": /子「[^」]*」が.*亡くな|子に先立たれました/,
   "連れ合いとの別れ": /(夫|妻|連れ合い).*(亡くな|死|先立)/,
-  "親との別れ": /(父|母)「[^」]*」が.*亡くな|親を見送りました/,
+  "親との別れ": /(父|母).*が.*亡くな|親を見送りました/,
   "はじめての子": /人目の子（/,
-  "結婚": /夫婦|三日夜餅|所帯|結婚|一緒に|入内|連れ合いができ/,
-  "最期": /により死去/
+  "結婚": /夫婦|所帯|嫁|結婚|請け出|連れ合いができ/,
+  "最期": /死去/
 };
 function checkAlbum(r, ctx) {
   const a = r.album || [];
@@ -111,7 +111,7 @@ function live(opt) {
 }
 
 const t0 = Date.now();
-const BIRTHS = ["nomin", "gyomin", "kyomin", "gozoku", "genin", "kanjin", "kizoku", "kugyo", "kouzoku", "fushu", "kugutsu"];
+const BIRTHS = ["hyakusho", "gyomin", "machishu", "bashaku", "kokujin", "genin", "geino", "shugo", "kuge", "kouzoku"];
 for (const st of BIRTHS) for (let i = 0; i < N_EACH; i++) live({ status: st });
 const ages = [];
 for (let i = 0; i < N_RANDOM; i++) { const s = live({}); if (s) ages.push(s.age); }
@@ -120,11 +120,12 @@ for (let i = 0; i < N_RANDOM; i++) { const s = live({}); if (s) ages.push(s.age)
 const mean = ages.reduce((a, b) => a + b, 0) / ages.length;
 const under5 = ages.filter(a => a < 5).length / ages.length;
 if (ages.length >= 1000) {
-  if (mean < 24 || mean > 31) bad("平均寿命", mean.toFixed(1) + "歳（想定24〜31）");
+  // 室町版：年齢別の死亡率は平安版と同じだが、飢饉（応永・寛正・天文）と戦乱の上乗せがあるため、平均は25歳前後になる
+  if (mean < 23 || mean > 30) bad("平均寿命", mean.toFixed(1) + "歳（想定23〜30）");
   if (under5 < 0.27 || under5 > 0.42) bad("5歳未満の死亡", (under5 * 100).toFixed(0) + "%（想定27〜42%）");
 }
 // 六道輪廻の持ち越し
-const share = (sh) => { let g = 0; for (let i = 0; i < 20000; i++) { const st = H.newLife({ shuku: sh }).birthStatus; if (st === "gozoku" || st === "kanjin" || st === "kizoku") g++; } return g / 20000; };
+const share = (sh) => { let g = 0; for (let i = 0; i < 20000; i++) { const st = H.newLife({ shuku: sh }).birthStatus; if (st === "kokujin" || st === "shugo" || st === "kuge") g++; } return g / 20000; };
 const up = share(70), base = share(0), down = share(-60);
 if (!(up > base && base > down)) bad("宿世の傾き", "恵まれた生まれの割合 +70:" + up + " 0:" + base + " -60:" + down);
 for (const k of ["gokuraku", "rinne", "jigoku"]) {

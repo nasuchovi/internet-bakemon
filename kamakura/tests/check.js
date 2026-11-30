@@ -1,5 +1,5 @@
 /* =========================================================
-   550万分の1 ― 自動点検（node heian/tests/check.js）
+   570万分の1 ― 自動点検（node kamakura/tests/check.js）
    全身分で数千の人生を自動で流し、次を確かめる。
    - 例外が出ないこと
    - 記録の文に undefined / NaN / 置換ミス（\1）などが混ざらないこと
@@ -51,7 +51,7 @@ const ALBUM_RULE = {
   "連れ合いとの別れ": /(夫|妻|連れ合い).*(亡くな|死|先立)/,
   "親との別れ": /(父|母)「[^」]*」が.*亡くな|親を見送りました/,
   "はじめての子": /人目の子（/,
-  "結婚": /夫婦|三日夜餅|所帯|結婚|一緒に|入内|連れ合いができ/,
+  "結婚": /夫婦|三日夜餅|所帯|結婚|一緒に|入内|嫁|連れ合いができ/,
   "最期": /により死去/
 };
 function checkAlbum(r, ctx) {
@@ -111,7 +111,7 @@ function live(opt) {
 }
 
 const t0 = Date.now();
-const BIRTHS = ["nomin", "gyomin", "kyomin", "gozoku", "genin", "kanjin", "kizoku", "kugyo", "kouzoku", "fushu", "kugutsu"];
+const BIRTHS = ["nomin", "gyomin", "kyomin", "gozoku", "gokenin", "genin", "kanjin", "kizoku", "kugyo", "kouzoku", "hinin", "kugutsu"];
 for (const st of BIRTHS) for (let i = 0; i < N_EACH; i++) live({ status: st });
 const ages = [];
 for (let i = 0; i < N_RANDOM; i++) { const s = live({}); if (s) ages.push(s.age); }
@@ -120,7 +120,7 @@ for (let i = 0; i < N_RANDOM; i++) { const s = live({}); if (s) ages.push(s.age)
 const mean = ages.reduce((a, b) => a + b, 0) / ages.length;
 const under5 = ages.filter(a => a < 5).length / ages.length;
 if (ages.length >= 1000) {
-  if (mean < 24 || mean > 31) bad("平均寿命", mean.toFixed(1) + "歳（想定24〜31）");
+  if (mean < 22 || mean > 30) bad("平均寿命", mean.toFixed(1) + "歳（想定22〜30。由比ヶ浜南遺跡の推計24.0歳と、平安版の生命表の調整のあいだ）");
   if (under5 < 0.27 || under5 > 0.42) bad("5歳未満の死亡", (under5 * 100).toFixed(0) + "%（想定27〜42%）");
 }
 // 六道輪廻の持ち越し

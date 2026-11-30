@@ -1,5 +1,5 @@
 /* =========================================================
-   550万分の1 ― ブラウザでの通し点検（node heian/tests/browser.js）
+   570万分の1 ― ブラウザでの通し点検（node kamakura/tests/browser.js）
    Playwright が必要。画面を一通り操作して、エラーと表示崩れを確かめる。
    - 表紙 → 生まれ → 一生（早送り）→ 振り返り → 過去帳 → 次の生まれ
    - 前の世（輪廻・地獄・極楽）の表示と、功徳による生まれ直し
@@ -45,8 +45,8 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
   ok(await wide(p) <= 320, "表紙が横にはみ出す");
 
   // 長生きしやすい生まれで一生を通す
-  for (const [st, ans] of [["kizoku", "#eaYes"], ["nomin", "#eaNo"], ["genin", "#eaYes"], ["fushu", "#eaYes"], ["kugutsu", "#eaNo"]]) {
-    await p.evaluate((x) => { if (!window._origNew) window._origNew = Heian.newLife; Heian.newLife = (o) => window._origNew(Object.assign({}, o, { status: x })); }, st);
+  for (const [st, ans] of [["kizoku", "#eaYes"], ["nomin", "#eaNo"], ["genin", "#eaYes"], ["gokenin", "#eaYes"], ["hinin", "#eaYes"], ["kugutsu", "#eaNo"]]) {
+    await p.evaluate((x) => { if (!window._origNew) window._origNew = Kamakura.newLife; Kamakura.newLife = (o) => window._origNew(Object.assign({}, o, { status: x })); }, st);
     if (await p.isVisible("#btnAgain")) await p.click("#btnAgain"); else await p.click("#btnBorn");
     await p.waitForTimeout(6500);
     ok(await wide(p) <= 320, st + "：生まれの画面が横にはみ出す");
@@ -65,7 +65,7 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
     ok(((await p.textContent("#kOjoBox")) || "").includes("次の生へ"), st + "：持ち越しの表示がない");
     ok(await wide(p) <= 320, st + "：過去帳が横にはみ出す");
   }
-  await p.evaluate(() => { Heian.newLife = window._origNew; });
+  await p.evaluate(() => { Kamakura.newLife = window._origNew; });
 
   // 前の世の表示（輪廻・地獄・極楽）と生まれ直し
   for (const from of ["rinne", "jigoku", "gokuraku"]) {
@@ -86,7 +86,7 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
   }
 
   // 財を使う（いつでも）
-  await p.evaluate(() => { const o = window._origNew || Heian.newLife; Heian.newLife = (x) => o(Object.assign({}, x, { status: "gozoku" })); });
+  await p.evaluate(() => { const o = window._origNew || Kamakura.newLife; Kamakura.newLife = (x) => o(Object.assign({}, x, { status: "gozoku" })); });
   await p.click("#btnAgain"); await p.waitForTimeout(6500);
   await p.evaluate(() => document.getElementById("btnLive").click());
   await p.click('.speed [data-sp="fast"]');
@@ -141,7 +141,7 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
   ok(await wide(p) <= 320, "寄進の画面が横にはみ出す");
   await p.click("#btnKishinBack"); await p.waitForTimeout(300);
   await p.evaluate(() => localStorage.setItem("heian550_kechien", "1"));
-  await p.evaluate(() => { const o = window._origNew || Heian.newLife; Heian.newLife = (x) => o(Object.assign({}, x, { status: "kizoku" })); });
+  await p.evaluate(() => { const o = window._origNew || Kamakura.newLife; Kamakura.newLife = (x) => o(Object.assign({}, x, { status: "kizoku" })); });
   await p.click("#btnAgain"); await p.waitForTimeout(6500);
   ok(await liveToDeath(p), "結縁後の一生が終わらない");
   if (await p.isVisible("#endAsk.show")) await p.click("#eaNo");
