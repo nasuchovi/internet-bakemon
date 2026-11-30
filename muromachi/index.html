@@ -196,6 +196,13 @@ button{font-family:inherit;color:inherit;}
 .hud-when b{color:var(--ink);font-weight:700;}
 .hud-who{font-size:13px;margin-top:4px;}
 .hud-who b{font-weight:800;}
+.hud-rise{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;width:100%;margin-top:6px;padding:6px 8px;background:var(--paper2);border:1px solid var(--rule);font:inherit;font-size:12.5px;color:var(--ink);text-align:left;cursor:pointer;}
+.hud-rise .rl{font-size:11px;color:var(--ink-soft);letter-spacing:.15em;}
+.hud-rise b{font-weight:800;}
+.hud-rise .nx{color:var(--ink-soft);}
+.hud-rise .tr{flex:1 1 80px;min-width:80px;height:6px;background:var(--rule);position:relative;}
+.hud-rise .fl{position:absolute;left:0;top:0;bottom:0;background:var(--kin);transition:width .4s;}
+.hud-rise small{font-size:11px;color:var(--ink-soft);}
 .hud-who .hud-name{font-size:15px;color:var(--ink);}
 .bars{display:grid;grid-template-columns:repeat(4,1fr) 1.25fr;gap:8px;margin-top:9px;align-items:end;}
 .bar .lb{font-size:11px;color:var(--ink-soft);display:flex;justify-content:space-between;letter-spacing:.05em;}
@@ -241,6 +248,8 @@ button{font-family:inherit;color:inherit;}
 .row.k-hist .t{background:var(--paper2);border-left:3px solid var(--kin);padding:6px 10px;font-size:13.5px;}
 .row .src{display:block;font-size:11px;color:var(--ink-soft);margin-top:2px;}
 .row.k-choice .t{color:var(--ai);font-weight:600;}
+.row.k-rise .t{border:1px solid var(--kin);background:var(--paper2);padding:6px 10px;font-weight:700;color:var(--ink);}
+.row.k-rise .t::before{content:"立身　";color:var(--kin);font-weight:800;letter-spacing:.1em;}
 .row.k-birth .t{font-weight:700;}
 .row.k-death .t{color:var(--shu);font-weight:800;font-size:16px;}
 
@@ -499,6 +508,7 @@ button{font-family:inherit;color:inherit;}
           <div class="hud-when"><b id="hWareki"></b>（<span id="hYear"></span>）<br><span id="hRegion"></span></div>
         </div>
         <div class="hud-who"><b id="hName" class="hud-name"></b>　身分：<b id="hWho"></b></div>
+        <button type="button" class="hud-rise" id="hRise" data-tip="rise" hidden><span class="rl">立場</span><b id="hRiseName"></b><span class="nx" id="hRiseNext"></span><span class="tr"><span class="fl" id="hRiseFill"></span></span><small id="hRiseNum"></small></button>
         <div class="bars">
           <button type="button" class="bar hp" data-tip="hp"><div class="lb"><span>体</span><span id="vHp"></span></div><div class="tr"><div class="fl" id="fHp"></div></div><span class="dv" id="dHp"></span></button>
           <button type="button" class="bar" data-tip="sai"><div class="lb"><span>才</span><span id="vSai"></span></div><div class="tr"><div class="fl" id="fSai"></div></div><span class="dv" id="dSai"></span></button>
@@ -634,9 +644,13 @@ button{font-family:inherit;color:inherit;}
         <h3>身分と村・町</h3>
         <ul>
           <li>惣村<span>宮座を中核とし、寄合で惣掟を定め、違反者には追放・財産没収・死罪などの自検断を行った。地下請（年貢の一括請負）、入会地、神田の共同耕作、用水の配分や道の普請。支配者や近隣の村に対しては一揆を結び、強訴や逃散を行った（Wikipedia「惣村」「逃散」）。</span></li>
+          <li>乙名と若衆<span>惣村の指導者には乙名・沙汰人があり、乙名になる前の若年者を若衆といった。乙名は年齢や経験が上位の者があたり、自主的に選ばれ、複数人で年貢・課役の徴収や用水の問題の調整にあたった。かつての名主層や多くの耕地を持つ有力者がなった（Wikipedia「惣村」）。ゲームでは、名主職を買い取るか、縁を積んで寄合で選ばれると「おとな」になります。</span></li>
+          <li>月行事<span>月単位の持ち回りの幹事役。戦国時代に入ると、京都や堺などの町衆の自治組織で、責任者を月行事で決める例が現れた（Wikipedia「月行事」）。</span></li>
           <li>宮座と頭屋<span>鎮守の祭祀を担う村の組織。若衆・中老・乙名の区分があり、乙名の長を一臈と呼んだ。頭屋（当屋）は家順やくじで決めた。「宮座」という語自体は近世以後のもののため、ゲームの文では「祭りの座」と呼んでいる（Wikipedia「宮座」「頭役」）。</span></li>
           <li>名主と作人<span>14世紀中期以降、畿内・西国では惣村、東国・九州では郷村が成長し、名主は乙名などの指導的な立場を務めた。名主職は売買され、売券に「先祖相伝の地」「要用あるにより」などと記された（Wikipedia「名主」）。</span></li>
           <li>地侍・国人<span>地侍は、名主などの有力百姓が守護大名や国人と主従関係を結んで侍身分を得たもの（Wikipedia「地侍」）。国人は在地の領主で、国人一揆を結んで守護に対抗することもあり、のちに戦国大名の家臣団に組み込まれたり、自ら戦国大名になったりした（Wikipedia「国人」）。</span></li>
+          <li>被官・惣領・寄親と寄子<span>被官は、守護に従属する国人の地位を指し、国人領主も庶家・土豪・地侍・有力百姓を被官としていた（Wikipedia「被官」）。南北朝時代から室町時代にかけて惣領の嫡長子単独相続が進み、庶子は惣領の被官と変わらない立場になった（Wikipedia「惣領制」）。室町時代には地侍が有力武士と寄親・寄子の関係を結び、守護大名や戦国大名は有力武士を寄親として家臣団に取り込み、寄子に与える所領（寄子給）を与えることもあった（Wikipedia「寄親・寄子」）。戦国時代、国人は城持ちの独立領主として存在し、やがて大部分が戦国大名の家臣団に組み込まれた（Wikipedia「国人」）。</span></li>
+          <li>若党と給人<span>若党は『貞丈雑記』に「わかき侍ども」とあるように、本来は若い郎党を指した（Wikipedia「武家奉公人」）。給人は、室町時代から江戸時代初頭には領地を持つ武士を指し、戦国時代には知行地を持たず俸禄を受ける武士は下級とみなされた（Wikipedia「給人」）。</span></li>
           <li>守護大名と守護代<span>有力守護は幕府に出仕するため在京し、領国には守護代を置いた。東国の守護は鎌倉に出仕した（在倉制）。応仁の乱前後から国人の独立志向が強まった（Wikipedia「守護大名」「守護代」）。</span></li>
           <li>下剋上<span>「下剋上する成出者」と二条河原の落書に詠われ、公家は武家に、将軍は管領に、守護は守護代にと、下位の者に実権を奪われる状況を指した（Wikipedia「下剋上」）。</span></li>
           <li>下人<span>私的隷属民。売買・譲渡・相続の対象で、耕作・雑務・馬引きのほか合戦にも駆り出された。戦国時代には、夫が刑罰を受けたとき妻子が下人とされることもあった。1587年にマニラに来た日本人は、息子は父の、娘は母の身分を継ぐと語った。下人は武士身分でないため、戦場で首を取っても手柄にならなかった（Wikipedia「下人」）。</span></li>
@@ -707,6 +721,12 @@ button{font-family:inherit;color:inherit;}
           <li>土一揆<span>正長の土一揆（1428年。『大乗院日記目録』、柳生の徳政碑文。Wikipedia「正長の土一揆」）、嘉吉の徳政一揆（1441年。Wikipedia「嘉吉の徳政一揆」）。</span></li>
           <li>嘉吉の乱<span>1441年、赤松満祐が将軍足利義教を自邸で殺害し、播磨で討たれた（Wikipedia「嘉吉の乱」）。</span></li>
           <li>応仁の乱と足軽<span>1467〜1477年（Wikipedia「応仁の乱」）。1468年に足軽大将の骨皮道賢が討ち死にし稲荷社が焼けた。一条兼良『樵談治要』は「この度初めて出で来たれる足軽は超過したる悪党なり」と書き、『真如堂縁起絵巻』には建材を略奪する足軽が描かれる（Wikipedia「足軽」）。</span></li>
+          <li>軍忠状と感状<span>軍忠状は、参陣や軍功を証する文書。軍忠の事実と、同じ場で戦った者の名を証人として書き、統括者が花押と「一見了」「承了」などを書き添えて効力が生じた。負傷や戦死も手柄とされた。多くの軍忠状からは、戦闘の規模が小さく死傷者が少なかったことが分かる（Wikipedia「軍忠状」）。感状は主君などが武勲を称えて与えた文書で、戦国時代には武人の力量の裏付けとして重視され、とくに再仕官のときに重要だった（Wikipedia「感状」）。</span></li>
+          <li>首と一番槍<span>首実検は、討ち取った首の身元を大将が確かめて論功行賞の判定材料とした作業で、追撃戦で得た首（追い首）は手柄にならなかった（Wikipedia「首実検」）。一番槍は主に戦国時代の語で、恩賞の対象となったが、判別には軍目付や同僚の証言が必須だった（Wikipedia「一番槍」）。先駆けは、合戦で他の者より先に敵の中に攻め入ること（Wikipedia「先駆け」）。</span></li>
+          <li>足軽の働きと足軽大将<span>足軽は南北朝・室町期にも市中への放火や敵陣の撹乱を担い、活躍の場は土一揆・国一揆にも広まった。戦国時代後期には足軽大将の家禄が200〜500石ほどになり、中級の武士として認められた（Wikipedia「足軽」）。骨皮道賢は侍所所司代の多賀高忠のもとで盗賊の追捕をしていた者で、応仁の乱では東軍の足軽大将として約300人を率いて放火や後方攪乱を担当し、稲荷山の陣を囲まれると女装して逃れようとして露顕し、討たれた。禅僧の日記に見える活躍は6日間だけ（Wikipedia「骨皮道賢」）。</span></li>
+          <li>野伏と悪党<span>野伏は、山野で落ち武者狩りなどを行った武装した民衆で、大半は農民だったと考えられている。戦の際に守護などが領内から徴発した農民も野伏と呼んだ（Wikipedia「野伏 (日本史)」）。南北朝の動乱が長期化すると、武功による恩賞を目当てに全国を転戦する武士が現れた（Wikipedia「悪党」）。</span></li>
+          <li>土一揆と一向一揆<span>土一揆はしだいに毎年のように起き、鎮圧にあたった守護配下の武士の中には一揆側に寝返る者も現れた（Wikipedia「土一揆」）。一向一揆は1466〜1582年ごろ各地で起きた本願寺門徒の一揆の総称（Wikipedia「一向一揆」）。</span></li>
+          <li>胴丸と城番<span>胴丸は、もとは徒歩の下級武士が用いた鎧で、室町時代には上級武士の着料としても定着した（Wikipedia「胴丸」）。城番は、戦国時代から城の守衛にあたった兵（Wikipedia「城番」）。</span></li>
           <li>山城国一揆<span>1485年、南山城の国人や農民が宇治の平等院で評定し、国中掟法を定め、三十六人衆が8年間自治を行った（Wikipedia「山城国一揆」）。</span></li>
           <li>加賀の一向一揆<span>1488年に富樫政親を高尾城で滅ぼし、1580年まで「百姓の持ちたる国」と呼ばれた（Wikipedia「加賀一向一揆」）。石山合戦（1570〜1580年。Wikipedia「石山合戦」）。</span></li>
           <li>明応の政変<span>1493年、細川政元が将軍足利義材を廃した。義材は幽閉され、側近の葉室光忠は殺された（Wikipedia「明応の政変」）。</span></li>
@@ -747,13 +767,14 @@ button{font-family:inherit;color:inherit;}
           <li>庶民と地侍の家計は「働き手の数×1人あたりの稼ぎ − 食べる口の数」で計算しています。</li>
           <li>武士・足軽の死にやすさ（私闘・待ち伏せ・戦）は、身分ごとの死亡率を示す史料がないため、ゲーム上の割り切りです。応仁の乱のあとは、村にも戦の兵が通る年が増えるようにしています。</li>
           <li>体（体力）が0になると、その年のうちに死にます。</li>
+          <li>立身の段（若党・地侍・国人領主・重臣、足軽・足軽大将、百姓・おとな、町衆・店持ち・月行事）と、武功の数・段の境目・取り立ての褒美・小競り合いの起きやすさ・討たれる確率は、ゲーム上の設定です。言葉と身分の関係は上の典拠によりますが、だれがどれだけの働きで取り立てられたかを数で示す史料はありません。</li>
           <li>能力の効き方、財の使い道の値段と効き目は、ゲーム上の設定です。</li>
           <li>徳は生きているあいだの損得には効かず、死後の往生判定と次の生まれにだけ効きます。一向宗の門徒は往生しやすくしています（阿弥陀仏にまかせる、という教えにちなむゲーム上の設定）。</li>
           <li>死後の「振り返り」は、一生のうちの節目を、ゲームが自動で選んで並べたものです。</li>
           <li>辞世の歌は、このゲームのための創作です。</li>
           <li>効果音は平安版と共通で、ブラウザの機能で合成したものです。ドット絵はこのゲームのための描き下ろしの想像図です。</li>
           <li>説話や日記の逸話は、その時代の空気を伝える「典拠」として示しています。実際に誰の身にも起きたことを保証するものではありません。</li>
-          <li>確かめられなかったため入れなかったもの：都までの旅の日数、関所の具体的な数、土倉の利率、宮座の席次の実例、庶民の女性の実名の実例、身分ごとの人口比の数字、室町時代の生命表。</li>
+          <li>確かめられなかったため入れなかったもの：都までの旅の日数、関所の具体的な数、土倉の利率、宮座の席次の実例、庶民の女性の実名の実例、身分ごとの人口比の数字、室町時代の生命表。立身の段として、ほかに「小百姓」「足軽の小頭・足軽頭」「町年寄」も考えましたが、室町時代の用例を確かめられなかった（足軽頭・小頭・町年寄は江戸時代の記述しか見つからなかった）ため使っていません。</li>
         </ul>
       </div>
       <button class="btn sub" id="btnSrcBack">戻る</button>
@@ -1249,6 +1270,7 @@ function tick(){
   setScene(r);
   if (r.dead) HeianSound.play("death");
   else if (logs.some(l => /人目の子（/.test(l.t))) HeianSound.play("child");
+  else if (logs.some(l => l.k === "rise")) HeianSound.play("rise");
   else if (logs.some(l => l.k === "good" && /叙され|昇り|公卿の仲間入り|国を手に入れ|一人前の侍|侍の身分|元服し|名乗りました|家督を継ぎ|住持に/.test(l.t))) HeianSound.play("good");
   if (r.dead) { setTimeout(askEnding, 1400); return; }
   schedule(yearDelay(logs));
@@ -1343,6 +1365,7 @@ const TIPS = {
   en: ["縁", "人とのつながりと評判。結婚の話、出世、政変や下剋上の成否に効くほか、飢饉・重い病・借銭のときに、親類や近所の人、講の仲間が助けてくれる見込みにも効きます。60を超えると上がりにくくなります。"],
   toku: ["徳", "積んだ功徳。生きているあいだの損得には効きません。効くのは死後です。往生判定（極楽・輪廻・地獄）と、次の生まれ（六道輪廻）を左右します。寄進や念仏、看病で上がり、銭貸しや乱妨取りで下がります。"],
   zai: ["財（貫）", "家の蓄え。銭に換算したゲーム上の単位です。マイナスは借銭で、利息がかさみます。借りが膨らむと飢えて体が弱り、欠落や身売りに追い込まれます。徳政が出れば、帳消しになることもあります。"],
+  rise: ["立場", "今の立場と、次の段までの道のり。侍（若党・地侍・国人）と足軽は、小競り合いや城の番で武功を立てると、取り立ての話が来て、褒美（知行・胴丸と馬・城館など）を選べます。先駆けするほど武功は大きく、討たれやすくもなります。百姓は財で名主職を買うか寄合で選ばれて村のおとなに、さらに地侍に。町衆は店を構えて、町の月行事に。"],
   risk: ["今年の危うさ", "これから始まる一年に、どれくらい命の危険があるかの目安です。幼さ・老い・体の弱り・疫病・飢饉・戦乱・お産・危険な仕事が重なるほど高くなります。過ごし方を変えたり、養生したりして備えられます。"]
 };
 let tipOpen = null;
@@ -1353,6 +1376,7 @@ document.querySelectorAll("[data-tip]").forEach(b => b.addEventListener("click",
   const extra = k === "risk" && S ? (() => { const rk = H.riskOf(S); return "<br>いまの主な原因：" + (rk.reasons.length ? rk.reasons.join("・") : "特になし"); })() : "";
   t.innerHTML = "<b></b><span></span>" + extra;
   t.querySelector("b").textContent = TIPS[k][0]; t.querySelector("span").textContent = TIPS[k][1];
+  if (k === "rise" && b.dataset.how) { t.appendChild(document.createElement("br")); t.appendChild(document.createTextNode("次の段へ：" + b.dataset.how)); }
   t.hidden = false; tipOpen = k;
 }));
 document.addEventListener("click", () => { if (tipOpen) { $("tip").hidden = true; tipOpen = null; } });
@@ -1398,11 +1422,25 @@ function hud(r){
   renderPlans();
   renderSpendBar();
   renderRisk();
+  renderRise();
   const z = $("vZai");
   z.innerHTML = H.fmtW(S.wealth) + "<small>貫</small>";
   z.classList.toggle("neg", S.wealth < 0);
 }
 function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+// 立場と、次の段までの道のり（目の前の目標）
+function renderRise(){
+  const i = S && H.riseInfo ? H.riseInfo(S) : null, box = $("hRise");
+  box.hidden = !i;
+  if (!i) return;
+  const money = i.metric === "財";
+  $("hRiseName").textContent = i.name;
+  $("hRiseNext").textContent = i.next ? "→ 次は「" + i.next + "」" : "（これより上の段はない）";
+  box.querySelector(".tr").hidden = !i.need;
+  $("hRiseFill").style.width = (i.need ? clamp(i.cur / i.need * 100, 0, 100) : 100) + "%";
+  $("hRiseNum").textContent = i.need ? i.metric + " " + (money ? H.fmtW(i.cur) : i.cur) + "／" + (money ? H.fmtW(i.need) : i.need) : (i.metric ? i.metric + " " + (money ? H.fmtW(i.cur) : i.cur) : "");
+  box.dataset.how = i.how || "";
+}
 
 /* ---------- 選択 ---------- */
 const KIND = { plan: "過ごし方を選ぶ", spend: "財の使い道", branch: "人生の分岐点", event: "出来事" };
@@ -1442,6 +1480,8 @@ function recordText(s, r){
   if (s.rank >= 14 && s.st !== "so") return ["公卿の名簿に名が載りました。", "毎年の官職と位階が、几帳面に記録されています。家領の年貢の額は、記録されていません。"];
   if (s.st === "shugo" || (s.st === "kuge" && s.sex === "m")) return ["誰かの日記に、ときどき名前が出てきます。", "「某、来たる。太刀一腰を持参」とだけ。"];
   if (s.flags.doboshu) return ["阿弥号だけが、将軍家の記録に残りました。", "本当の名は、誰も書き留めませんでした。"];
+  if (s.flags.gunchu) return ["軍忠状が" + (s.flags.gunchu > 1 ? s.flags.gunchu + "通" : "一通") + "、どこかの家の文書の中に残ったかもしれません。", "大将の花押と「一見了」。あなたの手柄を、あなた自身が書いた紙です。"];
+  if (s.flags.kanjo) return ["主君の感状が、子孫の家に伝わったかもしれません。", "仕官先を探す子孫が、何度も人に見せることになります。"];
   if (s.flags.yamashiro || s.flags.kaga || (s.flags.ikki || 0) >= 1) return ["一揆の記録の「土民」の中に、あなたもいます。", "名前は、書かれていません。"];
   if (s.st === "genin" || s.birthStatus === "genin") return ["譲状の一行に、名が残ったかもしれません。", "田何反、牛何頭、下人何人。その「何人」のうちのひとりです。"];
   return ["なし", "あなたのことを記した史料は、一枚も残っていません。この時代の、ほとんどの人と同じです。"];
@@ -1469,7 +1509,7 @@ function finish(){
   $("kCause").innerHTML = "<b class='cause'></b><span class='d'></span>";
   $("kCause").querySelector("b").textContent = r.cause;
   $("kCause").querySelector(".d").textContent = r.causeDesc;
-  $("kRank").textContent = r.finalLabel;
+  $("kRank").textContent = r.finalLabel + (r.war ? "　（戦" + r.war.fights + "度・首" + r.war.kubi + "・武功" + r.war.ko + (r.war.kanjo ? "・感状" + r.war.kanjo : "") + "）" : "");
   $("kZai").textContent = (r.wealth < 0 ? "借財 " : "") + H.fmtW(r.wealth) + " 貫" + (r.wealth < 0 ? "（遺族が引き継ぎます）" : "");
   $("kSpouse").textContent = r.married ? r.married + "人" + (r.married > 1 ? "（再婚" + (r.married - 1) + "回）" : "") : "生涯ひとり";
   $("kKids").innerHTML = "";
