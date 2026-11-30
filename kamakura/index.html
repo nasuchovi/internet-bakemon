@@ -170,6 +170,9 @@ button{font-family:inherit;color:inherit;}
 .test-grid label{display:flex;flex-direction:column;font-size:11.5px;color:var(--ink-soft);gap:2px;min-width:0;}
 .test-grid select,.test-grid input{font:inherit;font-size:14px;padding:4px;border:1px solid var(--rule);background:var(--paper);width:100%;min-width:0;box-sizing:border-box;}
 .test-badge{display:inline-block;font-size:10.5px;font-weight:800;color:var(--paper);background:var(--ai);padding:1px 6px;margin-left:6px;letter-spacing:.1em;vertical-align:middle;}
+.eras{margin-top:22px;padding-top:14px;border-top:1px solid var(--rule);}
+.eras .btn{display:block;text-align:center;text-decoration:none;}
+.eras .cap{font-size:12px;color:var(--ink-soft);text-align:center;letter-spacing:.15em;margin-bottom:6px;}
 .infant-box{margin:10px 0 4px;padding:12px 14px;background:var(--paper2);border-left:3px solid var(--shu);font-size:14px;line-height:1.8;}
 .infant-box .btn{margin-top:10px;}
 .ojo-box .next{display:block;margin-top:8px;padding-top:8px;border-top:1px dashed var(--rule);font-size:13px;}
@@ -437,6 +440,12 @@ button{font-family:inherit;color:inherit;}
       <button class="btn sub" id="btnBook1">過去帳の綴り・図鑑</button>
       <button class="btn sub" id="btnKishin1">寄進（投げ銭）と特典</button>
       <button class="btn link" id="btnSrc1">出典と注記</button>
+      <nav class="eras" aria-label="ほかの時代">
+        <p class="cap">― ほかの時代に生まれる ―</p>
+        <a class="btn sub" href="../heian/">平安時代に生まれたら</a>
+        <a class="btn sub" href="../muromachi/">室町時代に生まれたら</a>
+        <p class="note">功徳と前の世の行い（宿世）は、時代をまたいで引き継がれます。</p>
+      </nav>
     </div>
   </section>
 
@@ -651,7 +660,7 @@ button{font-family:inherit;color:inherit;}
         <ul>
           <li>名主・作人<span>名主は名田の経営を請け負い、年貢・公事・夫役の責務を担った。東国の名主には御家人となり地頭に補任される者もいた（Wikipedia「名主」「作人」）。</span></li>
           <li>年貢と代銭納<span>年貢のほか公事・地子などの貢納があり、鎌倉中期以後には年貢を銭で納める代銭納も見られた（Wikipedia「年貢」「代銭納」）。</span></li>
-          <li>宋銭<span>鎌倉時代に流通が加速し、嘉禄2年（1226）に幕府、その4年後に朝廷が使用を認めた。仁治3年（1242）には西園寺公経の貿易船が10万貫の銭を持ち帰った（Wikipedia「宋銭」）。</span></li>
+          <li>宋銭<span>鎌倉時代に流通が加速し、嘉禄2年（1226）に幕府、その4年後に朝廷が使用を認めた。仁治3年（1242）には西園寺公経の貿易船が10万貫の銭を持ち帰ったという風説が記録に残る（Wikipedia「宋銭」）。</span></li>
           <li>借上・割符・問丸<span>借上は平安後期〜南北朝の金融業者（Wikipedia「借上 (中世)」）。割符は鎌倉時代には年貢を運ぶ手間を省くために使われた（Wikipedia「割符」）。問丸は港で年貢米の運送・倉庫を担った（Wikipedia「問丸」）。</span></li>
           <li>出挙<span>中世にも有力百姓らによる私出挙が続き、鎌倉期ごろから銭の出挙（利銭出挙）も行われた（Wikipedia「出挙」）。</span></li>
           <li>定期市・見世棚<span>月に三度の三斎市（八の日なら8・18・28日）（Wikipedia「定期市」）。家の端に棚を設けて売る見世棚（Wikipedia「見世棚」）。</span></li>
@@ -686,11 +695,11 @@ button{font-family:inherit;color:inherit;}
           <li>霜月騒動・平禅門の乱<span>弘安8年11月17日（1285）、平頼綱が安達泰盛を討ち、一族500余名が殺された。筑前では岩門合戦（Wikipedia「霜月騒動」）。正応6年4月22日（1293）、北条貞時が頼綱を討った（Wikipedia「平禅門の乱」）。</span></li>
           <li>正中の変・元弘の乱<span>元亨4年9月19日（1324）（Wikipedia「正中の変」）。元弘の乱（1331〜1333）で後醍醐天皇は隠岐へ、日野資朝は処刑（Wikipedia「元弘の乱」）。</span></li>
           <li>鎌倉幕府の滅亡<span>元弘3年5月18〜22日（1333）、新田義貞の軍勢が鎌倉に攻め込み、北条高時ら870余人（『太平記』）が東勝寺で自害（Wikipedia「鎌倉の戦い」「東勝寺合戦」）。</span></li>
-          <li>建武の新政から南北朝へ<span>建武の新政と二条河原の落書（Wikipedia「建武の新政」「二条河原の落書」）。中先代の乱（建武2年＝1335年7〜8月）（Wikipedia「中先代の乱」）。湊川の戦い（1336年5月25日）（Wikipedia「湊川の戦い」）。後醍醐天皇は吉野に南朝を開いた（Wikipedia「南北朝時代 (日本)」）。足利尊氏は1338年に征夷大将軍（Wikipedia「足利尊氏」）。観応の擾乱（1350〜1352）（Wikipedia「観応の擾乱」）。</span></li>
+          <li>建武の新政から南北朝へ<span>建武の新政と二条河原の落書（建武元年＝1334年8月成立、翌年とする説もある）（Wikipedia「建武の新政」「二条河原の落書」）。中先代の乱（建武2年＝1335年7〜8月）（Wikipedia「中先代の乱」）。湊川の戦い（1336年5月25日）（Wikipedia「湊川の戦い」）。後醍醐天皇は吉野に南朝を開いた（Wikipedia「南北朝時代 (日本)」）。足利尊氏は1338年に征夷大将軍（Wikipedia「足利尊氏」）。観応の擾乱（1350〜1352）（Wikipedia「観応の擾乱」）。</span></li>
         </ul>
         <h3>仏教と寺</h3>
         <ul>
-          <li>法然と親鸞<span>法然は1175年に専修念仏を説いた。承元元年（1207）の念仏停止で4名が死罪、法然は讃岐へ、親鸞は越後へ流された（Wikipedia「法然」「親鸞」）。</span></li>
+          <li>法然と親鸞<span>法然は1175年に専修念仏を説いた。承元元年（1207）の念仏停止で4名が死罪、法然は土佐への配流が讃岐に改められ、親鸞は越後へ流された（Wikipedia「承元の法難」「法然」「親鸞」）。</span></li>
           <li>栄西と道元<span>栄西は1191年に宋から帰国、茶の種を持ち帰ったと伝わる。建保2年（1214）に二日酔いの源実朝へ茶を献じた（Wikipedia「栄西」）。道元は1223年に博多から南宋へ渡り1227年帰国、1244年に越前に寺を開いた（Wikipedia「道元」）。</span></li>
           <li>日蓮<span>建長5年（1253）鎌倉で布教、文応元年（1260）7月16日に『立正安国論』、文永8年（1271）龍ノ口ののち佐渡へ（Wikipedia「日蓮」）。</span></li>
           <li>一遍と時衆<span>文永11年（1274）に遊行を始め、熊野で「信不信を選ばず、浄不浄を嫌わず」札を配れとの夢告を受けた。弘安2年（1279）信濃国佐久郡で踊り念仏を始め、弘安5年（1282）に鎌倉入りを拒まれた（Wikipedia「一遍」）。阿弥陀仏号の例に、勧進聖の往阿弥陀仏、仏師快慶（安阿弥陀仏）がいる（Wikipedia「和賀江島」「東大寺」）。</span></li>
@@ -704,7 +713,7 @@ button{font-family:inherit;color:inherit;}
           <li>『吾妻鏡』<span>1180〜1266年の幕府の記録。正安2年（1300）ごろ成立、記録の抜けている年がある（Wikipedia「吾妻鏡」）。</span></li>
           <li>『方丈記』『海道記』『十六夜日記』<span>『海道記』（1223）は4月4日に京を出て17日に鎌倉に着く（Wikipedia「海道記」）。『十六夜日記』は阿仏尼が播磨国細川荘の争いを鎌倉に訴えた旅の記（Wikipedia「十六夜日記」）。</span></li>
           <li>『沙石集』『宇治拾遺物語』『平家物語』<span>『沙石集』は無住、弘安6年（1283）成立（Wikipedia「沙石集」）。『宇治拾遺物語』は鎌倉前期の説話集で「こぶとりじいさん」の話を収める（Wikipedia「宇治拾遺物語」）。『平家物語』は盲目の僧・生仏が語り手になったとする伝えがある（Wikipedia「平家物語」）。</span></li>
-          <li>そのほか<span>『日本霊異記』（狐を妻とする話、乞食の僧を打った者の報い）、『今昔物語集』（平茸の話）、『枕草子』、『栄花物語』（田植えの囃子）、『延喜式』臨時祭式（触穢）。双六は賭け事にも使われた（Wikipedia「双六」）。</span></li>
+          <li>そのほか<span>『日本霊異記』（狐を妻とする話、乞食の僧を打った者の報い）、『今昔物語集』（平茸の話）、『枕草子』、『栄花物語』（田植えの風景に描かれた田楽。Wikipedia「田楽」）、『延喜式』臨時祭式（触穢）。双六は賭け事にも使われた（Wikipedia「双六」）。</span></li>
         </ul>
         <h3>飢饉・疫病・災害</h3>
         <ul>
@@ -1116,7 +1125,9 @@ function renderPrev(reborn){
     gokuraku: ["極楽へ往生した人", "前の世の人は極楽に往生し、輪廻から抜けました。あなたは、まったく別の誰かです。生まれの傾きはありません。"]
   }[k.from] || ["", ""];
   $("bPrev").textContent = T[0];
-  $("bPrevD").textContent = (reborn ? "功徳を振り向けて、生まれ直しました。" : "") + T[1];
+  const ERA_NM = { heian: "平安", kamakura: "鎌倉", muromachi: "室町" }, ERA_ORD = ["heian", "kamakura", "muromachi"];
+  const other = k.era && k.era !== "kamakura" && ERA_NM[k.era] ? "前の世は、" + ERA_NM[k.era] + "の世を生きた人でした。" + (ERA_ORD.indexOf(k.era) > ERA_ORD.indexOf("kamakura") ? "時は戻りましたが、輪廻に時の順はありません。" : "") : "";
+  $("bPrevD").textContent = (reborn ? "功徳を振り向けて、生まれ直しました。" : "") + other + T[1];
 }
 // 功徳を振り向けて生まれ直す（回向）
 function renderRebirth(){
@@ -1494,7 +1505,7 @@ function finish(){
   if (!r._karma && S.test) r._karma = { shuku: KARMA.shuku, kudoku: 0 };
   if (!r._karma) {
     const nk = H.nextKarma(r.ojo.k, r.stats.toku);
-    KARMA = { shuku: nk.shuku, kudoku: Math.min(300, (KARMA.kudoku || 0) + nk.kudoku), from: r.ojo.k };
+    KARMA = { shuku: nk.shuku, kudoku: Math.min(300, (KARMA.kudoku || 0) + nk.kudoku), from: r.ojo.k, era: "kamakura" };
     saveKarma(KARMA);
     r._karma = nk;
   }
