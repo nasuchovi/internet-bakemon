@@ -185,15 +185,15 @@ function rankIncome(r) {
 
 /* ---------------- 年齢別の基礎死亡率（年あたり） ---------------- */
 function baseHazard(a) {
-  if (a === 0) return 0.26;
-  if (a < 5) return 0.09;
-  if (a < 15) return 0.005;
-  if (a < 30) return 0.0045;
-  if (a < 40) return 0.006;
-  if (a < 50) return 0.011;
-  if (a < 60) return 0.026;
-  if (a < 70) return 0.06;
-  if (a < 80) return 0.13;
+  if (a === 0) return 0.16;
+  if (a < 5) return 0.058;
+  if (a < 15) return 0.007;
+  if (a < 30) return 0.0095;
+  if (a < 40) return 0.015;
+  if (a < 50) return 0.024;
+  if (a < 60) return 0.046;
+  if (a < 70) return 0.085;
+  if (a < 80) return 0.16;
   return 0.28;
 }
 function naturalCause(s) {
