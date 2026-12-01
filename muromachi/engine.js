@@ -1122,32 +1122,36 @@ const CAREER_MUL = { coming: [1, 1], heir: [1.3, 1.2], mid: [1.6, 1.4] }; // [�
 function careerRisk(s, id, ctx) {
   const r = CAREER_RISK[id] || {}, free = ctx === "coming" && r.comingFree, M = CAREER_MUL[ctx] || [1, 1];
   const cost = free ? 0 : Math.round((r.cost || 0) * sc(s) * M[0] * 10) / 10, fail = free ? 0 : clamp((r.fail || 0) * M[1], 0, 0.5);
+  // 庶民の道は、財が足りなければ親類や請人から借りて進める（翌年に二割増しで返す）
+  const loan = cost > 0 && isCommoner(s) && s.st !== "furo" ? 1 : 0;
   const tags = [];
-  if (cost > 0) tags.push("財 " + fmtW(cost));
+  if (cost > 0) tags.push("財 " + fmtW(cost) + (loan && s.wealth < cost ? "・足りない分は借りる" : ""));
   if (fail > 0) tags.push("しくじることもある");
   if (r.risk) tags.push(r.risk);
   if (r.irrev) tags.push("後戻りできない");
-  return { r, cost, fail, tag: tags.length ? "（" + tags.join("・") + "）" : "" };
+  return { r, cost, fail, loan, tag: tags.length ? "（" + tags.join("・") + "）" : "" };
 }
 // 選べる道から n 個（時代や土地に限られる道を先に、残りはその都度入れかえて）
 function careerOpts(s, n, ctx) {
   const all = careerPaths(s, ctx);
   const list = shuffle(all.filter(p => p.rare)).concat(shuffle(all.filter(p => !p.rare))).slice(0, n);
-  return list.map(p => { const k = careerRisk(s, p.id, ctx); return { label: p.label, desc: p.desc + k.tag, src: p.src, career: p.id, cost: k.cost, fail: k.fail, disabled: k.cost > 0 && s.wealth < k.cost, reason: "財が足りない（" + (k.r.what || "支度") + "に " + fmtW(k.cost) + "）", apply: (st) => careerApply(st, p, ctx, k) }; });
+  return list.map(p => { const k = careerRisk(s, p.id, ctx); return { label: p.label, desc: p.desc + k.tag, src: p.src, career: p.id, cost: k.cost, fail: k.fail, disabled: k.cost > 0 && !k.loan && s.wealth < k.cost, reason: "財が足りない（" + (k.r.what || "支度") + "に " + fmtW(k.cost) + "）", apply: (st) => careerApply(st, p, ctx, k) }; });
 }
 // 道を選んだあと：身分や職が変わったら、段の積もりを入り口から数え直し、過ごし方は翌年に選び直す
 function careerApply(st, p, ctx, k) {
   const st0 = st.st, j0 = st.flags.job;
   if (ctx === "coming") st.flags.coming = 1;
   k = k || careerRisk(st, p.id, ctx);
-  if (k.cost > 0) st.wealth -= k.cost;
-  let lines;
+  let lines, owe = 0;
+  if (k.cost > 0) { const have = Math.max(0, st.wealth); if (k.loan && have < k.cost) { owe = Math.round((k.cost - have) * 1.2 * 10) / 10; st.wealth -= have; st.flags.borrowDebt = (st.flags.borrowDebt || 0) + owe; } else st.wealth -= k.cost; }
+  const oweT = owe > 0 ? "支度の銭の足りない分は、親類から借りました。来年、" + fmtW(owe) + " 貫にして返します。" : "";
   if (k.fail > 0 && R() < k.fail) {
     st.flags.careerNg = (st.flags.careerNg || 0) + 1; st.flags._k = "bad"; if (k.r.src) st.flags._src = k.r.src;
     lines = (k.r.ng ? k.r.ng(st, k.cost) : ["しくじりました。"]).slice();
     if (k.cost > 0 && !k.r.noBack) lines[lines.length - 1] += "（" + (k.r.what || "支度") + "に使った " + fmtW(k.cost) + " 貫は戻りません）";
+    if (oweT) lines.push(oweT);
     if (st.st === st0) return lines;
-  } else lines = p.apply(st) || [];
+  } else { lines = (p.apply(st) || []).slice(); if (oweT) lines.push(oweT); }
   if (st.st !== st0 || st.flags.job !== j0 || ["niwa", "hokoshu", "kado", "zaikoku", "jijo"].includes(p.id)) {
     if (st.st !== st0 && st.flags.jobSt !== st.st) { delete st.flags.job; delete st.flags.jobSt; }
     if (st.st !== st0) { st.flags.koOff = st.ko || 0; if (st.plan && !plansFor(st).some(x => x.id === st.plan.id)) st.plan = null; }
@@ -1404,7 +1408,7 @@ function riseInfo(s) {
     if (i >= 3 || (i === 2 && f.jushinNo)) return { name: bushiName(s, i), next: null, metric: "功", cur };
     if (i === 1 && !f.chigyo) return { name: bushiName(s, 1), next: "給人（知行取り）", metric: "功", cur, need: JIZA_STEP[0], how: "小競り合いの武功と、主家への奉公（使者・普請・年貢の催促・被官の務め）で功を積む" };
     if (i === 1 && !f.daikan) return { name: bushiName(s, 1), next: "主家の代官", metric: "功", cur, need: JIZA_STEP[1], how: "小競り合いの武功と、主家への奉公で功を積む。代官になると主家の所領を預かる" };
-    return { name: bushiName(s, i) + (i === 1 && f.daikan ? "・代官" : ""), next: bushiName(s, i + 1, true), metric: "功", cur, need: RISE_BUSHI[i], how: "小競り合いや城の番で手柄を立て、主家への奉公を重ねる。先駆けするほど武功は大きい" };
+    return { name: bushiName(s, i) + (i === 1 && f.daikan ? "・代官" : ""), next: bushiName(s, i + 1, true), metric: "功", cur, need: RISE_BUSHI[i], how: "小競り合いや城の番で手柄を立て、主家への奉公を重ねる。先駆けするほど武功は大きい。取り立てには安堵状の礼銭も要り、話が立ち消えになることもある" };
   }
   if (s.st === "ashigaru") {
     const i = f.ashiTaisho ? 1 : 0, cur = koCur(s);
@@ -1417,7 +1421,9 @@ function riseInfo(s) {
     if (s.sex === "m" && s.year >= 1400 && !f.riseAsked) return { name: "村のおとな（乙名）", next: "地侍", metric: "財", cur: Math.max(0, s.wealth), need: WS.jiza, how: "財が貯まると、国人から被官にならないかと誘いが来る" };
     return { name: "村のおとな（乙名）", next: null };
   }
-  return riseInfo2(s);
+  const r2 = riseInfo2(s);
+  if (r2 && r2.next && r2.key && REI[r2.key] && r2.how) { const c = reiCost(s, r2.key); if (c > 0) r2.how += "。届いたときに、" + REI[r2.key].what + "（財 " + fmtW(c) + "ほど）も要る。積んでも通らないことがある"; }
+  return r2;
 }
 // 武功を得る。次の段に届いたら、翌年に取り立ての話が来る
 function gainKo(s, n) {
@@ -1608,8 +1614,10 @@ function riseYear(s) {
   if (!i || !i.rp || !i.need) return;
   const pid = s.plan && s.plan.id;
   // 過ごし方で狙った者ほど早い。ただ漫然と務めているだけでは、なかなか積もらない（運の振れ幅も大きい）
-  let g = (i.base == null ? 1 : i.base) * 0.5 + (i.boost && i.boost.includes(pid) ? 2.5 : 0) + s.en / 300 + s.sai / 400;
-  g *= (i.mult || 1) * rnd(0.6, 1.4);
+  const keep = RISE_KEEP.includes(i.key);
+  let g = keep ? (i.base == null ? 1 : i.base) + (i.boost && i.boost.includes(pid) ? 2.5 : 0) + s.en / 200 + s.sai / 250
+    : (i.base == null ? 1 : i.base) * 0.5 + (i.boost && i.boost.includes(pid) ? 2.5 : 0) + s.en / 300 + s.sai / 400;
+  g *= (i.mult || 1) * (keep ? rnd(0.8, 1.2) : rnd(0.6, 1.4));
   s.rp = (s.rp || 0) + g;
   if (rpCur(s) >= i.need && !s.flags.risePending) s.flags.risePending = 1;
 }
@@ -1618,7 +1626,9 @@ function riseTitle(st, t) { st.flags.riseT = t; }
 // 財で上がる段の境目と、そのときの出費（釣り合いの調整で引き上げた）
 const WS = { otona: 14, jiza: 24, shop: 7, doso: 35, dosoNeed: 55, uma: 7, toiya: 22, toiyaNeed: 35, fune: 8, yujoya: 6, yujoyaNeed: 14 };
 const RISE_NEED = 2; // 「〜の功」の段の境目の倍率（釣り合いの調整で引き上げた）
-function rpStep(s, name, next, need, metric, how, extra) { return Object.assign({ name, next, metric, cur: rpCur(s), need: Math.round(need * RISE_NEED), how, rp: true }, extra || {}); }
+// 流れ者の落ち着き先と下人の解き放ちは、出世ではなく暮らしの立て直しなので、もとのままの速さ（死にやすさを変えないため）
+const RISE_KEEP = ["furo", "genin"];
+function rpStep(s, name, next, need, metric, how, extra) { const keep = extra && RISE_KEEP.includes(extra.key); return Object.assign({ name, next, metric, cur: rpCur(s), need: keep ? need : Math.round(need * RISE_NEED), how, rp: true }, extra || {}); }
 
 // ---- 公家：叙爵 → 昇殿（殿上人）→ 蔵人頭 → 参議（公卿）→ 中納言 → 大納言 →（摂家・清華家のみ）大臣 ----
 const KUGE_STEP = ["叙爵", "殿上人", "蔵人頭", "参議", "中納言", "大納言", "大臣"];
@@ -1675,7 +1685,7 @@ function wifeInfo(s) {
   if (f.goken) return { name: f.goken === "kouken" ? "後家（家督を継いだ子の後見）" : "後家（一期分の所領を預かる）", next: null };
   if (s.married && !s.spouseAlive && f.lastLoss === "death") return { name: "後家", next: f.gokeDone ? (s.age < 45 ? "再縁" : null) : "後家として家を預かる", how: f.gokeDone ? "縁が厚いほど、次の縁談が来やすい" : "夫を亡くした武家や公家の妻は、後家として夫の家の所領の一部を一期分（一代限り）として預かることがあった" };
   if (s.married && s.spouseAlive) {
-    if (!f.oku) return rpStep(s, h + "の正室", "奥を取り仕切る", 14, "家の切り盛り", "過ごし方「家の切り盛りをする」「奥向きを取り仕切る」を選ぶほど積もる", { boost: ["bf_ie"], key: "wife" });
+    if (!f.oku) return rpStep(s, h + "の正室", "奥を取り仕切る", 18, "家の切り盛り", "過ごし方「家の切り盛りをする」「奥向きを取り仕切る」を選ぶほど積もる", { boost: ["bf_ie"], key: "wife" });
     return { name: h + "の正室（奥を取り仕切る）", next: "後家として家を預かる", how: "夫に先立たれたとき、跡を継ぐ子がいれば、後見として家の文書を出すこともある。今川氏親の正室・寿桂尼は、夫の死後、幼い当主に代わって自分の印判で今川家の文書を出した" };
   }
   if (!s.married) return { name: h + "の娘" + (f.jijo ? "（侍女）" : ""), next: h + "の正室", how: "縁談は家と家とで決まる。過ごし方「縁談を待つ」を選び、縁を厚くしておくと話が来やすい" };
@@ -1804,7 +1814,7 @@ function riseBranch(s) {
     if (i && i.rp && i.need && rpCur(s) >= i.need) { rpReset(s); return chRiseRp(s, i); }
   }
   if (!i || !i.need) return null;
-  if (i.metric === "財" && s.wealth >= i.need && (f.wAskY || -99) <= s.year - 3 && R() < 0.6) { const b = chRiseW(s); if (b) { f.wAskY = s.year; return b; } }
+  if (i.metric === "財" && s.wealth >= i.need && (f.wAskY || -99) <= s.year - 3 && R() < 0.4) { const b = chRiseW(s); if (b) { f.wAskY = s.year; return b; } }
   if (i.metric === "縁" && s.en >= i.need && R() < 0.2) {
     if (i.next === "会合衆") return chEgo(s);
     if (i.next === "町の合議に加わる大商人") return chGodo(s);
@@ -1838,7 +1848,7 @@ function reiWrap(s, b, i) {
     return Object.assign({}, o, { desc: o.desc + "（" + R0.what + " " + fmtW(cost) + (R0.fail > 0 ? "・通らないこともある）" : "）"), disabled: s.wealth < cost, reason: "財が足りない（" + R0.what + "に " + fmtW(cost) + "）",
       apply: (st) => {
         st.wealth -= cost;
-        if (R0.fail > 0 && R() < failP) { back(st, 0.5); st.flags._k = "bad"; if (R0.src) st.flags._src = R0.src; st.flags.reiNg = (st.flags.reiNg || 0) + 1; return [R0.ng + "（" + R0.what + " " + fmtW(cost) + " は戻りません）"]; }
+        if (R0.fail > 0 && R() < failP) { back(st, 0.5); st.flags._k = "bad"; if (R0.src) st.flags._src = R0.src; st.flags.reiNg = (st.flags.reiNg || 0) + 1; return [R0.ng + "（" + R0.what + " " + fmtW(cost) + " 貫は戻りません）"]; }
         return f0(st);
       } });
   });
@@ -3216,7 +3226,7 @@ const isYoshinori = (y) => y >= 1429 && y <= 1441;
 function scR(s) { return Math.max(sc(s), (STATUS[s.birthStatus] && STATUS[s.birthStatus].sc) || 1); }
 function richRel(s) { return (Math.max(0, s.wealth) + Math.max(0, s.loans || 0)) / scR(s); }
 // 見栄・付き合い・扶養：財/規模がこの境を超えた分の MIE_R を、毎年。境は生まれたときの蓄えより上にしてある
-const MIE_T = { kouzoku: 24, kuge: 18, shugo: 16, kokujin: 10, so: 8 }, MIE_R = 0.04;
+const MIE_T = { kouzoku: 24, kuge: 18, shugo: 16, kokujin: 10, hyakusho: 12, gyomin: 12, so: 8 }, MIE_R = 0.04;
 function mieT(s) { return Math.max(MIE_T[s.st] || 8, MIE_T[s.birthStatus] || 8); }
 function mieWhat(s) {
   const m = s.sex === "m";
@@ -3237,14 +3247,15 @@ function mieWhat(s) {
 function mieYear(s) {
   if (s.age < 15 || s.st === "genin" || s.wealth <= 0) return;
   const over = richRel(s) - mieT(s);
-  if (over <= 0) return;
+  if (over <= 0) { if ((s.flags.mieAcc || 0) < 0.5 * scR(s)) { s.flags.mieY = null; s.flags.mieAcc = 0; } return; }
   const zaikyo = s.st === "shugo" && s.region === "kyo" && s.year < 1493;
   // 超えた分が大きいほど割合も上がる（累進）
   // 出家した者は、寺の修理と檀那との付き合いだけ（累進にしない）
   const d = Math.min(s.wealth, s.st === "so" ? 0.02 * over * scR(s) : MIE_R * (zaikyo ? 1.3 : 1) * over * (1 + over / (2 * mieT(s))) * scR(s));
   s.wealth -= d; s.flags.mieAcc = (s.flags.mieAcc || 0) + d;
   if (s.flags.mieY == null) s.flags.mieY = s.year;
-  if (s.year - s.flags.mieY >= 5 && s.flags.mieAcc >= 0.5 * scR(s)) {
+  if (s.year - s.flags.mieY >= 10 && s.flags.mieAcc < 0.5 * scR(s)) { s.flags.mieAcc = 0; s.flags.mieY = s.year; }
+  else if (s.year - s.flags.mieY >= 5 && s.flags.mieAcc >= 0.5 * scR(s)) {
     const n = s.year - s.flags.mieY;
     log(s, (s.flags.mieTold ? "" : "財が増えると、出ていく先も増えます。") + "この" + kanjiNum(n) + "年で、" + mieWhat(s) + "に、およそ " + fmtW(s.flags.mieAcc) + " 貫が消えていきました。" + (zaikyo ? "在京の暮らしは、とにかく物入りです。" : ""), "n", zaikyo ? SRC_ZAIKYO : undefined);
     s.flags.mieTold = 1; s.flags.mieAcc = 0; s.flags.mieY = s.year;
@@ -3257,7 +3268,7 @@ function lossKinds(s) {
   L.push({ t: kyo ? "隣の町から出た火が、屋敷と蔵にまで回りました。京は、よく燃える町です。" : "夜中に火が出て、家と蔵が焼けました。蔵の中身ごとです。" });
   if (!kyo) L.push({ t: "夜討ちの盗賊が、蔵を破りました。蓄えのある家は、遠くからでも分かるものです。", src: "Wikipedia「有徳人」（中世、富裕層は有徳人と呼ばれ、その富裕ぶりは人々の注目を集めた）" });
   L.push({ t: (s.children.some(c => c.alive && c.sex === "m" && y - c.y >= 18) ? "息子" : "一族の者") + "が借銭で首が回らなくなり、肩代わりを泣きつかれました。断れば、一族の縁が切れます。" });
-  if ((s.loans || 0) > 0 || ["machishu", "bashaku"].includes(s.st) || (s.st === "hyakusho" && s.flags.otona)) L.push({ loans: 1, t: "銭や米を貸していた家々が、そろって村を逃げ出しました。証文は残りましたが、返す者がいません。" });
+  if ((s.loans || 0) > 0 || ["machishu", "bashaku"].includes(s.st) || (s.st === "hyakusho" && s.flags.otona)) L.push({ loans: 1, t: "銭や米を貸していた家々が、そろって" + (isRural(s) ? "村を逃げ出しました" : "町から姿を消しました") + "。証文は残りましたが、返す者がいません。" });
   if (buke || s.st === "kuge") L.push({ t: (s.st === "kuge" ? "武家" : "主家") + "に、あなたを讒言する者がありました。申し開きを通すために、奉行人たちへ礼銭を配り歩きました。", src: SRC_REI });
   if (noble) L.push({ t: "家領の年貢を請け負わせていた代官が、取り立てた年貢を持ったまま行方をくらましました。", src: SRC_SHUGOUKE });
   if (kinaiish && y >= 1428 && y <= 1500 && ((s.loans || 0) > 0 || tierId(s) === "doso" || s.flags.doso || s.flags.toiya || tierId(s) === "toiya")) L.push({ loans: 1, t: "徳政を叫ぶ土一揆が押し寄せ、蔵の質物と証文を奪っていきました。土一揆は、毎年のように来ます。", src: "Wikipedia「土一揆」（しだいに毎年のように起きた。土倉や寺院は自ら兵を雇って防ぐほかなかった）" });
@@ -3989,7 +4000,7 @@ function shortenRepeats(s, logs) {
     s.seenT[l.t] = n + 1;
     if (!n) continue;
     const first = l.t.split("。")[0];
-    if (!first || /^(また|今年も|今年もまた)/.test(first) || first.length < 4) continue;
+    if (!first || /^(また|今年も|今年もまた|この|財が増える)/.test(first) || first.length < 4) continue;
     l.t = (n >= 2 ? "今年もまた、" : "また、") + first + "。";
     l.src = undefined;
   }
@@ -4736,6 +4747,8 @@ const api = {
   heirCandidates, makeHandoff, INHERIT_FROM, ERA_ID, houseNameOf, ieViaRec, lineageKids, careerPaths, JOBS,
   tierById, BIRTH_KEYS, spendOptions, spend, setKanjin, nextKarma, REBIRTH_COST, newLife, advance, choose, summary, simulate, autoLife, wareki: warekiFull, REGION, STATUS, RANKS,
   riseInfo, curLabel, fmtW, kanjiNum, isMilestone, planOptions, setPlan, myName, renameSelf, kinAtHome, kinName, tierId,
+  // 釣り合いの調整の点検用（tests/check.js）
+  _bal: { careerOpts, careerRisk, CAREER_RISK, mieYear, lossYear, utokuYear, fallYear, balanceBranch, balanceYear, richRel, mieT, reiCost, REI, TOKUSEI_Y, chRiseRp, prepareYear },
   PATHS: PATHS.map(p => ({ id: p.id, label: p.label })),
   histMeta: (i) => { const h = HIST[i]; if (!h || !h.t || h.k !== "hist") return null; return { y: Array.isArray(h.y) ? h.y[0] : h.y }; },
   HIST_IDS: HIST.map((h, i) => h.t && h.k === "hist" ? i : -1).filter(i => i >= 0),
