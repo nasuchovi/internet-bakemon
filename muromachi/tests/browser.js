@@ -6,6 +6,7 @@
    - 過去帳の綴り・図鑑、出典の画面
    - 幅320pxで横にはみ出さないこと
    - 家を継ぐ：過去帳の「家を継ぐ」→家督の画面→跡取りの一生、家の綴り、表紙の案内、次の時代のページへの受け渡し
+   - 孫が継ぐ：過去帳の孫のボタン→家督の画面（祖父・祖母）、綴りの「家」の家系図（継がなかった代・跡取りの印）を幅320pxで
 ========================================================= */
 "use strict";
 const path = require("path");
@@ -209,7 +210,8 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
   await p.click("#btnBook2"); await p.waitForTimeout(300);
   await p.click("#tabIe"); await p.waitForTimeout(200);
   ok(await p.isVisible("#paneIe .ie-tree"), "家を継ぐ：綴りの「家」の欄が出ない");
-  ok(((await p.textContent("#paneIe")) || "").includes("第2代"), "家を継ぐ：家の綴りに第2代が出ない");
+  ok(/第2代|第二代/.test((await p.textContent("#paneIe")) || ""), "家を継ぐ：家の綴りに第2代が出ない");
+  ok(await p.isVisible("#paneIe .kz"), "家を継ぐ：綴りの「家」の欄に家系図が出ない");
   ok(await wide(p) <= 320, "家を継ぐ：家の綴りが横にはみ出す");
   await p.click("#tabLives"); await p.click("#btnBookBack"); await p.waitForTimeout(300);
   // 家が絶えたとき・試しモード
@@ -227,6 +229,44 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
   ok(await wide(p) <= 320, "家を継ぐ：表紙の案内が横にはみ出す");
   await p.click("#btnIeGo"); await p.waitForTimeout(3600);
   ok(await p.isVisible("#screen-heir.active"), "家を継ぐ：表紙から家督の画面に進めない");
+  // 孫が継ぐ（docs/ie.md 8・9）：過去帳で孫を選ぶ → 家督の画面に祖父母 → 綴りの家系図に「継がなかった代」と跡取りの印
+  await p.evaluate(() => { Ie.clearLineage(); Ie.clearHandoff(); });
+  const gotG = await p.evaluate((G) => {
+    const E = window[G];
+    for (let i = 0; i < 8000; i++) {
+      const s = E.autoLife({ status: E.BIRTH_KEYS[i % (E.BIRTH_KEYS.length - 1)] }), c = E.heirCandidates(s, Ie);
+      if (c.some(x => x.grand && x.to === ERA)) { S = s; RES = null; finish(); return true; }
+    }
+    return false;
+  }, G);
+  ok(gotG, "孫が継ぐ：孫のいる一生が作れない");
+  if (gotG) {
+    await p.waitForTimeout(500);
+    const btns = await p.$$("#kIeList .btn");
+    let gb = null;
+    for (const b of btns) if (/（数え[^）]*(孫|外孫)・/.test((await b.textContent()) || "")) { gb = b; break; }
+    ok(!!gb, "孫が継ぐ：過去帳に孫のボタンが出ない");
+    ok(await wide(p) <= 320, "孫が継ぐ：過去帳の「家を継ぐ」の欄が横にはみ出す");
+    if (gb) {
+      await gb.click();
+      await p.waitForTimeout(3600);
+      ok(await p.isVisible("#screen-heir.active"), "孫が継ぐ：家督の画面が出ない");
+      ok(/祖父|祖母/.test((await p.textContent("#ihPrev")) || ""), "孫が継ぐ：家督の画面に祖父・祖母と出ない");
+      ok(((await p.textContent("#ihHouse")) || "").includes("第三代"), "孫が継ぐ：家督の画面が第三代にならない");
+      ok(!/undefined|NaN/.test((await p.textContent("#screen-heir")) || ""), "孫が継ぐ：家督の画面に undefined が混ざる");
+      ok(await wide(p) <= 320, "孫が継ぐ：家督の画面が横にはみ出す");
+      const lin2 = await p.evaluate(() => Ie.loadLineage().map(r => ({ gen: r.gen, played: r.played, heir: r.heir, kids: (r.kids || []).length })));
+      ok(lin2.length === 2 && lin2[0].gen === 1 && lin2[0].heir && lin2[0].heir.gi != null && lin2[1].gen === 2 && lin2[1].played === false, "孫が継ぐ：家の綴りに継がなかった代と跡取りの印が残らない（" + JSON.stringify(lin2) + "）");
+      await p.evaluate(() => show("death"));
+      await p.click("#btnBook2"); await p.waitForTimeout(300);
+      await p.click("#tabIe"); await p.waitForTimeout(200);
+      const kz = (await p.textContent("#paneIe")) || "";
+      ok(kz.includes("継がなかった代") && kz.includes("跡取り"), "孫が継ぐ：家系図に継がなかった代・跡取りの印が出ない");
+      ok(await wide(p) <= 320, "孫が継ぐ：家系図が横にはみ出す");
+      if (process.env.KZ_SHOT) await p.screenshot({ path: process.env.KZ_SHOT, fullPage: true });
+      await p.click("#tabLives"); await p.click("#btnBookBack"); await p.waitForTimeout(300);
+    }
+  }
   // 次の時代へ（その版のページへ移り、そこで家督の画面が出る）
   if (NEXT) {
     ok(await deathWith(NEXT, NEXT === "kamakura" ? 1150 : 1290, false), "家を継ぐ：次の時代へ移る跡取りが作れない");

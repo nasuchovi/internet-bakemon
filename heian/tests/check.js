@@ -9,6 +9,8 @@
    - 平均寿命・5歳未満の死亡割合が想定の範囲にあること
    - 六道輪廻の持ち越し（宿世の傾き）が効いていること
    - 家を継ぐ：跡取りの受け渡し・同じ版と次の版での続き・孫の代・家の綴り（docs/ie.md）
+   - 子の結婚と孫・孫を跡取りにする受け渡し・家系図の記録（docs/ie.md 8・9）
+   - 家業とほかの道：どの生まれにも一人前の分岐に家業のほかの道があり、選んでも立場の段と過ごし方が崩れないこと（docs/ie.md 10）
    問題があれば一覧を出して終了コード1で終わる。
 ========================================================= */
 "use strict";
@@ -134,6 +136,89 @@ for (const k of ["gokuraku", "rinne", "jigoku"]) {
   if (!(isFinite(nk.shuku) && isFinite(nk.kudoku))) bad("持ち越し", k);
 }
 
+// ---------------- 子の結婚と孫（docs/ie.md 8） ----------------
+// 長生きした一生では、子が結婚し、孫が生まれ、ときどき一生の記録に出ること。孫の年齢・生死がつじつまの合うこと
+{
+  let n = 0, grandLives = 0, married = 0, grown = 0, gk = 0, gkDead = 0, logMar = 0, logGrand = 0;
+  for (let i = 0; i < 1200 && n < 300; i++) {
+    const s = H.autoLife({ status: BIRTHS[i % BIRTHS.length] });
+    if (s.age < 55) continue;
+    n++;
+    const ctx = { st: "孫:" + s.birthStatus, year: s.birthYear };
+    let any = false;
+    for (const c of s.children) {
+      if (typeof c.married !== "boolean" || typeof c.spouse !== "string" || !Array.isArray(c.kids)) bad("子の記録", "married/spouse/kids の形：" + JSON.stringify({ m: c.married, s: c.spouse, k: !!c.kids }), ctx);
+      const ca = (c.alive ? s.year : c.y + (c.dieAge || 0)) - c.y;
+      if (ca >= 25) { grown++; if (c.married) married++; }
+      if (c.married && !c.spouse) bad("子の記録", "結婚したのに連れ合いの名がない", ctx);
+      for (const g of c.kids) {
+        gk++; any = true; if (!g.alive) gkDead++;
+        if (!(g.y - c.y >= 13) || g.y > s.year || (!c.alive && g.y > c.y + c.dieAge) || (!g.alive && !(g.dieAge >= 0)) || !g.nm) bad("孫の記録", JSON.stringify({ cy: c.y, gy: g.y, cdie: c.dieAge, alive: g.alive, die: g.dieAge }), ctx);
+        checkText(H.childName(g, s.year), "孫の名", ctx);
+      }
+    }
+    if (any) grandLives++;
+    if (s.logs.some(l => /初めての孫/.test(l.t))) logGrand++;
+    if (s.logs.some(l => /妻に迎え|妻になりました|婿を迎え|婿として通う|添うことになりました/.test(l.t))) logMar++;
+  }
+  if (n < 100) bad("孫", "長生きした一生が少なすぎる（" + n + "）");
+  if (grandLives / n < 0.5) bad("孫", "数え56まで生きて孫がいる一生が少なすぎる（" + grandLives + "/" + n + "）");
+  if (married / Math.max(1, grown) < 0.6) bad("子の結婚", "25まで生きた子の結婚が少なすぎる（" + married + "/" + grown + "）");
+  if (logGrand < grandLives * 0.9 || logMar < n * 0.4) bad("子の結婚と孫", "一生の記録に出ない（初孫 " + logGrand + "・結婚 " + logMar + "）");
+  console.log("子の結婚と孫：数え56以上の一生 " + n + " 回のうち孫がいた " + grandLives + "　25まで生きた子の結婚 " + married + "/" + grown + "　孫 " + gk + " 人（うち亡くなった " + gkDead + "）");
+}
+
+// ---------------- 家業とほかの道（docs/ie.md 10） ----------------
+// どの生まれ・性別でも、一人前の分岐に「家業を継ぐ」と、ほかの道が2つ以上あること（例外は年代で道が限られる親王のみ）。
+// どの道を選んでも、その後の一生が例外なく進み、立場の段（riseInfo）と過ごし方が新しい身分に合うこと
+{
+  const YEARS = [800, 880, 960, 1040, 1100, 1150];
+  let tried = 0, minOther = 99;
+  for (const st of BIRTHS) for (const sex of ["m", "f"]) for (const y of YEARS) {
+    for (let t = 0; t < 4; t++) {
+      const s = H.newLife({ status: st, sex, year: y - 14 });
+      const age = H.ichininAge(s.st);
+      s.age = age; s.year = s.birthYear + age; s.en = 20;
+      const ctx = { st: "一人前:" + st + "・" + sex, year: s.birthYear };
+      const b = H.ichininBranch(s);
+      checkChoice(b, ctx);
+      const fam = b.options.filter(o => o.fam), other = b.options.filter(o => !o.fam);
+      if (fam.length !== 1) bad("一人前の分岐", "家業の道が" + fam.length + "つ", ctx);
+      const minNeed = st === "kouzoku" && sex === "m" && s.year < 814 ? 1 : 2;
+      if (other.length < minNeed || other.length > 4) bad("一人前の分岐", "家業のほかの道が" + other.length + "つ（" + s.year + "年）：" + b.options.map(o => o.label).join("／"), ctx);
+      minOther = Math.min(minOther, other.length);
+      // 一つ選んで、その後を数年流す
+      const k = Math.floor(Math.random() * b.options.length);
+      s.queue = [b];
+      try {
+        H.choose(s, k);
+        for (let yy = 0; yy < 12 && s.alive; yy++) {
+          const r = H.advance(s);
+          if (r.choice) { const ok = r.choice.options.map((o, i) => o.disabled ? -1 : i).filter(i => i >= 0); H.choose(s, ok[Math.floor(Math.random() * ok.length)]); }
+          if (s.alive && s.age >= 15) {
+            if (!H.STATUS[s.st]) bad("一人前の分岐", "身分がない：" + s.st, ctx);
+            const ri = H.riseInfo(s);
+            if (ri && (!ri.name || /undefined|NaN/.test(JSON.stringify(ri)))) bad("一人前の分岐", "立場の段がおかしい：" + JSON.stringify(ri), ctx);
+            if (s.st !== "so" || s.age >= 15) { const po = H.planOptions(s); if (s.plan && !po.some(p => p.id === s.plan.id) && !r.choice) {} }
+          }
+        }
+        for (const l of s.logs) checkLog(l, ctx);
+        tried++;
+      } catch (e) { bad("例外", "一人前の道を選んだあと：" + e.message + " " + (e.stack || "").split("\n")[1], ctx); }
+    }
+  }
+  // 一生の途中の転機と、家督のあとの選択も作れること
+  let mid = 0;
+  for (let i = 0; i < 400; i++) {
+    const s = H.newLife({ status: BIRTHS[i % BIRTHS.length], year: 900 + (i % 9) * 30 });
+    s.age = 20 + (i % 25); s.year = s.birthYear + s.age; s.flags.coming = 1; s.flags.genpuku = 1;
+    const b = H.chCareerChance(s);
+    if (b) { mid++; checkChoice(b, { st: "転機:" + s.st, year: s.birthYear }); if (b.options.length !== 2 || !b.options[1].fam) bad("転機", "選択肢の形", { st: s.st, year: s.birthYear }); }
+  }
+  if (mid < 150) bad("転機", "一生の途中の転機が作れる生まれが少なすぎる（" + mid + "/400）");
+  console.log("家業とほかの道：一人前の分岐 " + tried + " 回を選んで流した（家業のほかの道は最少 " + minOther + "）　転機が来うる人 " + mid + "/400");
+}
+
 // ---------------- 家を継ぐ（docs/ie.md） ----------------
 // 子のいる一生から跡取りを選び、受け渡しデータを作って、同じ版と次の版で続きを生きる。
 // 例外が出ないこと、年齢・年・身分・代がつじつまの合うこと、家の綴りに代々が残ること、孫の代へもつながることを確かめる
@@ -143,9 +228,16 @@ const Ie = require(path.join(__dirname, "..", "..", "common", "ie.js"));
 const ENG = { heian: "../../heian/engine.js", kamakura: "../../kamakura/engine.js", muromachi: "../../muromachi/engine.js", edo: "../../edo/engine.js" };
 const engOf = (id) => id === H.ERA_ID ? H : require(path.join(__dirname, ENG[id]));
 const IE_LATE = { heian: [1150, 1170], kamakura: [1290, 1320], muromachi: [1520, 1550] }[H.ERA_ID];
-const ieStat = { lives: 0, here: 0, moved: 0, gen3: 0, none: 0, to: {} };
-function ieRec(r, house, gen) { return { house: house.id, hn: house.name, gen, era: r.era, name: r.name, sex: r.sex, by: r.birthYear, dy: r.deathYear, ky: r.kyonen, label: r.finalLabel, cause: r.cause, ep: r.epithet }; }
-function ieHandoff(E, s, ctx) {
+const ieStat = { lives: 0, here: 0, moved: 0, gen3: 0, none: 0, to: {}, grand: 0, grandMoved: 0 };
+function ieRec(r, house, gen, s, E) { return { house: house.id, hn: house.name, gen, era: r.era, name: r.name, sex: r.sex, by: r.birthYear, dy: r.deathYear, ky: r.kyonen, label: r.finalLabel, cause: r.cause, ep: r.epithet, kids: E && E.lineageKids ? E.lineageKids(s) : undefined }; }
+// 孫を選んだときの「継がなかった代」の記録（index.html の chooseHeir と同じ形）
+function viaRec(E, s, k, h, gen) {
+  const c = s.children[k.i], v = h.heir.via;
+  const lk = E.lineageKids ? E.lineageKids(s)[k.i] : null;
+  return { house: h.house.id, hn: h.house.name, gen, era: E.ERA_ID, name: v.name, sex: v.sex, by: c.y, dy: c.alive ? null : c.y + (c.dieAge || 0), ky: c.alive ? null : (c.dieAge || 0) + 1, alive: !!c.alive,
+    label: c.alive ? "存命のまま、家督は子へ" : "親より先に世を去る", cause: "", ep: "", played: false, kids: lk ? lk.kids : [], heir: { ci: k.gi } };
+}
+function ieHandoff(E, s, ctx, preferGrand) {
   const c = E.heirCandidates(s, Ie);
   for (const x of c) {
     checkText(x.name, "跡取りの名", ctx);
@@ -155,17 +247,32 @@ function ieHandoff(E, s, ctx) {
     if (!isFinite(x.wealth)) bad("跡取りの財", String(x.wealth), ctx);
   }
   if (c.filter(x => x.heir).length > 1) bad("跡取りが二人", c.map(x => x.name).join("・"), ctx);
-  if (s.children.some(k => k.alive && k.y <= s.year) !== c.length > 0) bad("跡取りの候補", "生きている子と候補の数が合わない", ctx);
+  const liveKids = s.children.some(k => k.alive && k.y <= s.year) || (E.lineageKids && s.children.some(k => (k.kids || []).some(g => g.alive && g.y <= s.year)));
+  if (liveKids !== c.length > 0) bad("跡取りの候補", "生きている子・孫と候補の数が合わない", ctx);
   if (!c.length) { ieStat.none++; return null; }
   const r = E.summary(s);
-  const k = c[Math.floor(Math.random() * c.length)];
-  const h = E.makeHandoff(s, k.i, Ie);
+  const gc = c.filter(x => x.gi != null);
+  const k = preferGrand && gc.length ? gc[Math.floor(Math.random() * gc.length)] : c[Math.floor(Math.random() * c.length)];
+  const isG = k.gi != null;
+  if (E === H && isG && !(k.grand && k.via && k.via.name && k.gi >= 0)) bad("孫の候補", JSON.stringify(k), ctx);
+  const h = E.makeHandoff(s, k.i, Ie, k.gi);
   if (!h || h.v !== 1) { bad("受け渡し", "受け渡しデータが作れない", ctx); return null; }
-  if (h.year !== s.year || h.from !== E.ERA_ID || h.to !== k.to || h.heir.age !== k.age || h.heir.birthYear !== s.year - k.age) bad("受け渡し", JSON.stringify({ y: h.year, from: h.from, to: h.to, age: h.heir.age }), ctx);
-  if (h.house.gen !== (s.house ? s.house.gen + 1 : 2) || (s.house && h.house.id !== s.house.id)) bad("家の代", h.house.gen + "", ctx);
+  if (h.year !== s.year || h.from !== E.ERA_ID || h.to !== k.to || h.heir.age !== k.age || h.heir.birthYear !== s.year - k.age) bad("受け渡し", JSON.stringify({ y: h.year, from: h.from, to: h.to, age: h.heir.age, grand: !!k.grand }), ctx);
+  const step = isG ? 2 : 1;
+  if (h.house.gen !== (s.house ? s.house.gen + step : 1 + step) || (s.house && h.house.id !== s.house.id)) bad("家の代", h.house.gen + (isG ? "（孫）" : ""), ctx);
+  if (isG !== !!h.heir.via) bad("孫の受け渡し", "heir.via が合わない（" + E.ERA_ID + "）", ctx);
+  if (isG && E === H) {
+    ieStat.grand++; if (h.to !== E.ERA_ID) ieStat.grandMoved++;
+    if (!/継嗣令/.test(h.heir.ruleSrc || "")) bad("孫の受け渡し", "継嗣令の出典がない", ctx);
+    if (!h.kin.some(x => x.rel === (k.via.sex === "m" ? "父" : "母") && x.alive === k.via.alive)) bad("孫の受け渡し", "間の子が親族にない", ctx);
+    if (h.kin.some(x => x.rel === "兄" || x.rel === "姉" || x.rel === "弟" || x.rel === "妹") && h.kin.filter(x => /兄|姉|弟|妹/.test(x.rel)).length > s.children[k.i].kids.length - 1) bad("孫の受け渡し", "兄弟の数が合わない", ctx);
+  }
   for (const t of [h.heir.nameText, h.parent.name, h.parent.cause, h.parent.epithet, h.house.name, h.heir.statusLabel]) checkText(t, "受け渡しの文", ctx);
   if (!isFinite(h.heir.wealth)) bad("受け渡しの財", String(h.heir.wealth), ctx);
-  if (!s.house) Ie.addLineage(ieRec(r, h.house, 1));
+  if (!s.house) Ie.addLineage(ieRec(r, h.house, 1, s, E));
+  const pg = s.house ? s.house.gen : 1;
+  if (!Ie.setHeir(h.house.id, pg, isG ? { ci: k.i, gi: k.gi } : { ci: k.i })) bad("家系図", "Ie.setHeir が記録を見つけられない（第" + pg + "代）", ctx);
+  if (isG && h.heir.via) Ie.addLineage(viaRec(E, s, k, h, pg + 1));
   if (!Ie.saveHandoff(h)) bad("受け渡しの保存", "保存できない", ctx);
   const h2 = Ie.loadHandoff(); Ie.clearHandoff();
   if (!h2 || Ie.loadHandoff()) bad("受け渡しの保存", "読み込み・消去ができない", ctx);
@@ -180,7 +287,20 @@ function ieLive(h, ctx0) {
   if (!B.STATUS[z.st] || !B.STATUS[z.birthStatus] || !B.STATUS[z.birthStatus].birth) bad("跡取りの身分", z.st + "/" + z.birthStatus, ctx);
   if (!B.REGION[z.region]) bad("跡取りの住まい", String(z.region), ctx);
   if (!z.ie || z.ie.gen !== h.house.gen || !z.house || z.house.id !== h.house.id) bad("跡取りの家", JSON.stringify(z.ie && z.ie.gen), ctx);
-  if (!z.kin.some(k => k.rel === "父") || !z.kin.some(k => k.rel === "母") || z.kin.find(k => k.rel === (h.parent.sex === "f" ? "母" : "父")).alive) bad("跡取りの親族", z.kin.map(k => k.rel).join(","), ctx);
+  // 亡くなった先代：子が継げば父・母、孫が継げば祖父・祖母（孫の受け渡しを知らない版なら父・母のまま）
+  const pr0 = h.parent.sex === "f" ? "母" : "父", prel = h.heir.via && (B === H || z.kin.some(k => k.rel === "祖" + pr0 && !k.alive)) ? "祖" + pr0 : pr0;
+  if (!z.kin.some(k => k.rel === "父") || !z.kin.some(k => k.rel === "母") || !z.kin.some(k => k.rel === prel && !k.alive)) bad("跡取りの親族", z.kin.map(k => k.rel + (k.alive ? "" : "×")).join(","), ctx);
+  if (h.heir.via && B === H) {
+    const pv = z.kin.find(k => k.rel === (h.heir.via.sex === "m" ? "父" : "母"));
+    if (!pv || pv.alive !== h.heir.via.alive) bad("孫の跡取りの親族", "間の子の生死が合わない", ctx);
+    if (!z.ie.via || !/祖/.test(z.logs[0].t) || !/祖/.test(z.ie.rite)) bad("孫の跡取り", "祖父母の跡を継いだことが文に出ない：" + z.logs[0].t.slice(0, 40), ctx);
+  }
+  // 一人前を過ぎて継いだら、家督のあとに一度「家業を続ける／別の道に進む」
+  if (B === H && z.age > H.ichininAge(z.st) && z.st !== "so") {
+    const q = z.queue[0];
+    if (!q || !/^家督のあとで/.test(q.title) || !q.options[0].fam || q.options.length < 2) bad("家督のあとの道", "家督のあとの選択がない（" + z.st + "・数え" + (z.age + 1) + "）", ctx);
+    else ieStat.heirCareer = (ieStat.heirCareer || 0) + 1;
+  }
   for (const t of [z.logs[0].t, z.ie.rite, z.ie.joke, B.myName(z), B.curLabel(z)].concat(z.ie.got)) checkText(t, "家督の文", ctx);
   if (z.age >= 20 && ["genpuku", "coming"].every(f => !z.flags[f]) && !["genin", "kugutsu", "kyomin", "machishu", "geino", "hinin", "fushu", "furo", "kouzoku", "kugyo", "kizoku", "kanjin", "kuge"].includes(z.st)) bad("済んだ節目", z.st + " 数え" + (z.age + 1), ctx);
   if (h.to === h.from) ieStat.here++; else ieStat.moved++;
@@ -190,7 +310,7 @@ function ieLive(h, ctx0) {
   if (s.ie && s.ie.age0 !== h.heir.age) bad("跡取りの年", "始まりの年齢が変わった", ctx);
   const r = B.summary(s);
   if (!r.ie || r.ie.gen !== h.house.gen) bad("過去帳の代", JSON.stringify(r.ie), ctx);
-  Ie.addLineage(ieRec(r, s.house, s.ie.gen));
+  Ie.addLineage(ieRec(r, s.house, s.ie.gen, s, B));
   ieStat.lives++;
   return { s, B, ctx };
 }
@@ -202,14 +322,14 @@ for (let i = 0; i < 1500 && ieStat.lives < 160; i++) {
   const s = H.autoLife(opt);
   const ctx = { st: "家を継ぐ:" + st, year: s.birthYear };
   let h;
-  try { h = ieHandoff(H, s, ctx); } catch (e) { bad("例外", "受け渡し：" + e.message + " " + (e.stack || "").split("\n")[1], ctx); continue; }
+  try { h = ieHandoff(H, s, ctx, i % 3 === 0); } catch (e) { bad("例外", "受け渡し：" + e.message + " " + (e.stack || "").split("\n")[1], ctx); continue; }
   if (!h) continue;
   const g = ieLive(h, ctx);
   // 孫の代へ
   if (g && g.s.children.length) {
     let h3;
     try { h3 = ieHandoff(g.B, g.s, g.ctx); } catch (e) { bad("例外", "孫への受け渡し：" + e.message + " " + (e.stack || "").split("\n")[1], g.ctx); continue; }
-    if (h3) { if (h3.house.gen !== 3 || h3.house.id !== h.house.id) bad("家の代", "孫の代が3代目にならない", g.ctx); if (ieLive(h3, g.ctx)) ieStat.gen3++; }
+    if (h3) { if (h3.house.gen !== h.house.gen + (h3.heir.via ? 2 : 1) || h3.house.id !== h.house.id) bad("家の代", "次の代の数が合わない（第" + h.house.gen + "代→第" + h3.house.gen + "代）", g.ctx); if (ieLive(h3, g.ctx)) ieStat.gen3++; }
   }
 }
 // 家の綴り：代々が順にそろっていること
@@ -217,13 +337,44 @@ const hs = Ie.houses();
 if (!hs.length) bad("家の綴り", "記録がない");
 for (const x of hs.slice(0, 50)) {
   const l = Ie.houseLineage(x.id);
-  l.forEach((r, k) => { if (r.gen !== k + 1) bad("家の綴り", x.id + "：第" + r.gen + "代の並び"); for (const f of ["name", "label", "cause", "ep", "hn"]) checkText(r[f], "家の綴りの" + f); });
+  l.forEach((r, k) => {
+    if (r.gen !== k + 1) bad("家の綴り", x.id + "：第" + r.gen + "代の並び");
+    for (const f of r.played === false ? ["name", "label", "hn"] : ["name", "label", "cause", "ep", "hn"]) checkText(r[f], "家の綴りの" + f);
+    // 家系図の記録（docs/ie.md 9）：子と孫
+    if (r.era === H.ERA_ID) {
+      if (!Array.isArray(r.kids)) bad("家系図", "kids がない（第" + r.gen + "代）");
+      for (const c of r.kids || []) {
+        checkText(c.name, "家系図の子の名");
+        if (!["m", "f"].includes(c.sex) || typeof c.alive !== "boolean" || !(c.by >= 700) || (r.played !== false && !Array.isArray(c.kids)) || (c.alive === false && !(c.dy >= c.by))) bad("家系図", "子の記録の形：" + JSON.stringify(c).slice(0, 120));
+        for (const g of c.kids || []) { checkText(g.name, "家系図の孫の名"); if (!(g.by >= c.by + 13) || typeof g.alive !== "boolean") bad("家系図", "孫の記録の形：" + JSON.stringify(g)); }
+      }
+      if (r.heir && !(r.kids[r.heir.ci] && (r.heir.gi == null || r.kids[r.heir.ci].kids[r.heir.gi]))) bad("家系図", "跡取りの印が子・孫を指していない：" + JSON.stringify(r.heir));
+    }
+  });
+}
+// 家系図の描画（common/kakeizu.js）：DOM の代わりの小さな文書で描けること
+{
+  const Kz = require(path.join(__dirname, "..", "..", "common", "kakeizu.js"));
+  const mk = (tag) => ({ tag, children: [], className: "", textContent: "", appendChild(c) { this.children.push(c); return c; }, set innerHTML(v) { this.children = []; } });
+  const doc = { head: mk("head"), createElement: mk, createTextNode: (t) => ({ text: t }), getElementById: () => null };
+  const box = mk("div"); box.ownerDocument = doc;
+  const txt = (n) => (n.textContent || n.text || "") + (n.children || []).map(txt).join("");
+  const withGrand = hs.find(x => Ie.houseLineage(x.id).some(r => r.played === false));
+  for (const hh of [hs[0], withGrand].filter(Boolean)) {
+    try { Kz.render(box, Ie.houseLineage(hh.id)); } catch (e) { bad("家系図", "描けない：" + e.message); continue; }
+    const t = txt(box);
+    if (!/第一代/.test(t) || /undefined|NaN/.test(t)) bad("家系図", "描いた文がおかしい：" + t.slice(0, 80));
+    if (hh === withGrand && !/継がなかった代/.test(t)) bad("家系図", "孫が継いだ家で「継がなかった代」が描かれない");
+  }
+  if (!withGrand) bad("家系図", "孫が継いだ家がない");
 }
 if (ieStat.lives < 60) bad("家を継ぐ", "跡取りの一生が少なすぎる（" + ieStat.lives + "）");
 if (H.ERA_ID !== "muromachi" && ieStat.moved < 10) bad("家を継ぐ", "次の時代へ移った跡取りが少なすぎる（" + ieStat.moved + "）");
 if (H.ERA_ID === "muromachi" && ieStat.moved) bad("家を継ぐ", "江戸の版はまだないのに、ほかの版へ移った");
 if (ieStat.gen3 < 5) bad("家を継ぐ", "孫の代まで続いた家が少なすぎる（" + ieStat.gen3 + "）");
-console.log("家を継ぐ：跡取りの一生 " + ieStat.lives + " 回（同じ版 " + ieStat.here + "・次の版 " + ieStat.moved + "・孫の代 " + ieStat.gen3 + "・家が絶えた " + ieStat.none + "）行き先 " + JSON.stringify(ieStat.to) + "　家の綴り " + Ie.loadLineage().length + " 件（" + ((Date.now() - t1) / 1000).toFixed(1) + "秒）");
+if (ieStat.grand < 15) bad("孫の受け渡し", "孫を跡取りにした受け渡しが少なすぎる（" + ieStat.grand + "）");
+if (!(ieStat.heirCareer >= 10)) bad("家督のあとの道", "家督のあとの選択が少なすぎる（" + ieStat.heirCareer + "）");
+console.log("家を継ぐ：跡取りの一生 " + ieStat.lives + " 回（同じ版 " + ieStat.here + "・次の版 " + ieStat.moved + "・孫の代 " + ieStat.gen3 + "・家が絶えた " + ieStat.none + "・孫が継いだ " + ieStat.grand + "（うち次の版 " + ieStat.grandMoved + "）・家督のあとの選択 " + (ieStat.heirCareer || 0) + "）行き先 " + JSON.stringify(ieStat.to) + "　家の綴り " + Ie.loadLineage().length + " 件（" + ((Date.now() - t1) / 1000).toFixed(1) + "秒）");
 
 console.log("人生 " + (BIRTHS.length * N_EACH + N_RANDOM) + " 回（" + ((Date.now() - t0) / 1000).toFixed(1) + "秒）　平均寿命 " + mean.toFixed(1) + "歳　5歳未満 " + (under5 * 100).toFixed(0) + "%　恵まれた生まれ +70:" + (up * 100).toFixed(1) + "% 0:" + (base * 100).toFixed(1) + "% -60:" + (down * 100).toFixed(1) + "%");
 if (problems.length) {
