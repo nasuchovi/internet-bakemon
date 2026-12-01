@@ -27,7 +27,7 @@ async function liveToDeath(p, cont) {
     if (await p.isVisible("#endAsk.show") || await p.isVisible("#screen-death.active")) return true;
     if (await p.isVisible("#choiceBg.show")) {
       const o = await p.$$("#cOpts .opt:not([disabled])");
-      if (o.length) await o[Math.floor(Math.random() * o.length)].click();
+      if (o.length) await o[Math.floor(Math.random() * o.length)].click({ timeout: 3000 }).catch(() => null); // 選んだ直後に次の選択へ描き替わると、ボタンが外れていることがある
     }
     await p.waitForTimeout(25);
   }
