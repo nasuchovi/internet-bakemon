@@ -1692,7 +1692,7 @@ function riseOfficial(s) {
   const name = RANKS[r] + (t.length ? "・" + t.join("・") : ""), cur = Math.floor((f.ro || 0) * 10);
   if (f.exile > 0) return { name: name + "（配流の身）", next: null };
   if (r >= cap) return { name, next: null, metric: "労", cur };
-  let how = "出仕に励み、摂関家に取り入り、漢詩文を磨くほど労が早く積もる。縁と才も効く";
+  let how = "出仕に励み、摂関家に取り入り、漢詩文を磨くほど労が早く積もる。縁と才も効く。除目には運もあり、労が満ちる前に上がることも多い";
   if (f.kurodo6 && r < 9) how = "六位蔵人を四年ほど務め上げると、叙爵（従五位下）される";
   else if (s.birthStatus === "kanjin" && r >= 8) how = "五位の壁。労はほとんど積もらない。" + (s.year >= 900 ? "六位蔵人を務め上げるか、" : "") + (s.year >= 960 ? "成功（「財を使う」）で越える道もある" : "家柄の差は大きい");
   else if (s.birthStatus === "kizoku" && r >= 12) how = "家柄の壁。労はなかなか積もらない。摂関家とのつながりと、五位蔵人の働きがものを言う";
@@ -1706,7 +1706,7 @@ function riseKouzoku(s) {
   if (m && f.togu) return { name: "皇太子", next: "帝", how: "帝の譲位を待つ。後ろ盾を失えば、廃されることもある" };
   let lab = curLabel(s);
   if (!m && f.saio > 0) lab = f.saioKind === "ise" ? "伊勢の斎宮" : "賀茂の斎院";
-  const name = lab + "（" + HON[hon] + "）";
+  const name = lab + (lab.includes("（") ? "・" + HON[hon] : "（" + HON[hon] + "）");
   if (hon >= 4) return { name, next: null };
   return { name, next: HON[hon + 1], metric: "労", cur: Math.floor((f.hro || 0) * 10), need: 10, how: "儀式に連なり、縁を深めるほど叙品が近づく。品が上がるほど品封（収入）が増える" };
 }
@@ -2083,7 +2083,7 @@ function riseYear(s) {
   honPromote(s);
   if (f.nyobo && s.st !== "so") f.oboe = (f.oboe || 0) + 1 + s.sai / 60 + s.en / 90 + (e.nyobo ? 0.5 : 0);
   if (s.st === "genin") f.goboe = (f.goboe || 0) + (s.plan && s.plan.id === "g_serve" ? 1.5 : 0.4) + s.en / 80;
-  if (f.kisaki && !s.kokumo && s.age < 45 && (s.st === "kugyo" || s.st === "kouzoku") && R() < (f.rikko ? 0.03 : 0.012)) { s.kokumo = true; adj(s, { en: 30 }); riseLog(s, "産んだ皇子が即位しました。あなたは国母（天皇の母）です。"); }
+  if (f.kisaki && !s.kokumo && s.age < 45 && (s.st === "kugyo" || s.st === "kouzoku") && R() < (f.rikko ? 0.02 : 0.006)) { s.kokumo = true; adj(s, { en: 30 }); riseLog(s, "産んだ皇子が即位しました。あなたは国母（天皇の母）です。"); }
   if (f.menotoK && f.nyobo && !f.sanmi && R() < 0.05) { f.sanmi = 1; adj(s, { en: 8 }); riseLog(s, "乳母として育てた皇子が即位し、その乳母として従三位に叙されました。紫式部の娘・大弐三位も、後冷泉天皇の乳母として、天皇の即位とともに従三位に叙されています（1054年）。", "Wikipedia「大弐三位」（1025年に親仁親王の乳母。天喜2年＝1054年、後冷泉天皇の即位とともに従三位）"); }
   if (s.st === "so" && s.sex === "m") monkSectLog(s);
   if (s.st === "so" && (s.sex !== "m" || f.nyudo || (!f.jukai && !f.shami && !f.shido)) && !f.ojoMark && s.toku >= ojoNeed(s)) { f.ojoMark = 1; log(s, "寺の老僧に、「このまま念仏を続ければ、極楽往生も望めましょう」と言われました。", "good"); }
@@ -3227,9 +3227,10 @@ function promote(s) {
   if (s.birthStatus === "kizoku" && s.rank >= 12) p *= 0.15;
   if (s.rank >= 14) p *= 0.45;
   if (s.rank >= cap) p = 0;
-  // 労：毎年の見込み（p）が積もり、満ちた年の除目で位が上がる
-  s.flags.ro = (s.flags.ro || 0) + clamp(p, 0, 0.6) * rnd(0.6, 1.4);
-  if (s.flags.ro >= 1) {
+  // 除目は運しだい（p）。そのうえ毎年の働きが「労」として積もり、満ちれば次の除目で必ず位が上がる
+  p = clamp(p, 0, 0.6);
+  s.flags.ro = (s.flags.ro || 0) + p * 0.5 * rnd(0.6, 1.4);
+  if (s.flags.ro >= 1 || R() < p) {
     s.flags.ro = 0;
     s.rank++;
     if (s.rank === 9) riseLog(s, "ついに従五位下に叙されました（叙爵）。ここからが「貴族」です。殿上への道が開けました。", "Wikipedia「叙位」（従五位下への叙位は特に重んじられ、叙爵と称した）");
