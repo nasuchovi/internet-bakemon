@@ -44,7 +44,12 @@ const ERAS = [
 ];
 const KN = ["","一","二","三","四","五","六","七","八","九"];
 function kanjiNum(n) {
+  n = Math.floor(n);
   if (n < 10) return KN[n];
+  if (n >= 100) { // 百・千の位まで（例：百九、千二百）
+    const th = Math.floor(n / 1000), h = Math.floor(n % 1000 / 100), r = n % 100;
+    return (th ? (th === 1 ? "" : KN[th]) + "千" : "") + (h ? (h === 1 ? "" : KN[h]) + "百" : "") + (r ? kanjiNum(r) : "");
+  }
   const t = Math.floor(n / 10), o = n % 10;
   return (t === 1 ? "" : KN[t]) + "十" + KN[o];
 }
