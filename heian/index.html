@@ -200,7 +200,7 @@ button{font-family:inherit;color:inherit;}
 .hud-rise .fl{position:absolute;left:0;top:0;bottom:0;background:var(--kin);transition:width .4s;}
 .hud-rise small{font-size:11px;color:var(--ink-soft);}
 .row.k-rise .t{border:1px solid var(--kin);background:var(--paper2);padding:6px 10px;font-weight:700;color:var(--ink);}
-.row.k-rise .t::before{content:"取り立て　";color:var(--kin);font-weight:800;letter-spacing:.1em;}
+.row.k-rise .t::before{content:attr(data-rl) "　";color:var(--kin);font-weight:800;letter-spacing:.1em;}
 .hud-who b{font-weight:800;}
 .hud-who .hud-name{font-size:15px;color:var(--ink);}
 .bars{display:grid;grid-template-columns:repeat(4,1fr) 1.25fr;gap:8px;margin-top:9px;align-items:end;}
@@ -407,6 +407,33 @@ button{font-family:inherit;color:inherit;}
   .screen.active,.row,.choice,.ojo-stamp{animation:none !important;}
   .bl{transition:none;}
 }
+
+/* ---- 一生の画面を詰める（スマホで一生の記録が見えるように） ---- */
+.hud{padding:8px 12px 6px;}
+.scene-wrap{margin-bottom:6px;}
+.scene{height:min(112px,30vw);aspect-ratio:auto;object-fit:cover;object-position:center 72%;}
+.hud-age{font-size:21px;}
+.hud-top{gap:4px;}
+.hud-when{font-size:11.5px;line-height:1.35;}
+.hud-who{font-size:12.5px;margin-top:2px;}
+.hud-who .hud-name{font-size:14px;}
+.hud-rise{flex-wrap:wrap;margin-top:4px;padding:3px 8px;font-size:12px;gap:1px 6px;}
+.hud-rise .nx,.hud-rise small{white-space:nowrap;}
+.hud-rise .tr{flex:1 1 36px;min-width:30px;}
+.bars{margin-top:6px;}
+.risk-row{margin-top:5px;}
+.ctrl{padding:6px 10px calc(6px + env(safe-area-inset-bottom));}
+.plan-bar{padding:5px 8px 6px;}
+.spend-row{margin-bottom:4px;padding-bottom:4px;}
+.plan-now{margin-bottom:0;cursor:pointer;display:flex;align-items:baseline;gap:6px;}
+#planNow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;}
+.plan-now small{display:none;}
+.plan-bar.open .plan-now small{display:inline;}
+.plan-bar.open #planNow{white-space:normal;}
+.plan-now::after{content:"▾ 変える";font-size:11px;color:var(--ink-soft);white-space:nowrap;}
+.plan-bar.open .plan-now::after{content:"▴ 閉じる";}
+.chips{display:none;margin-top:6px;}
+.plan-bar.open .chips{display:flex;}
 </style>
 </head>
 <body>
@@ -684,6 +711,27 @@ button{font-family:inherit;color:inherit;}
           <li>奴婢について<span>律令の良賤制は9世紀末〜10世紀初頭ごろに実態を失い、以後も隷属的な人々は残った（諸研究の整理による）。</span></li>
           <li>大宰府鴻臚館<span>10世紀には唐・呉越の商人が来航した（承平5年＝935年の呉越の蒋承勲など）。永承2年（1047）の放火の記録を最後に鴻臚館は再建されず、交易の拠点は博多へ移ったと推定される（福岡市の発掘調査報告）。</span></li>
           <li>検非違使の「放免」<span>前科者から選ばれ、犯人の捜索・追捕にあたった下部（倉本一宏の解説）。</span></li>
+        </ul>
+        <h3>立場の段（立身）</h3>
+        <ul>
+          <li>位階と労<span>毎年正月の叙位のほか、成選の文書に代わって「十年労帳」などが叙位の場に登場した。従五位下への叙位は特に重んじられ、叙爵・栄爵と呼ばれた（Wikipedia「叙位」）。ゲームの「労」は、除目までに積もる働きを数値にしたもので、満ちると位が上がります。</span></li>
+          <li>品位<span>親王・内親王の位階は一品から四品で、品位のない親王は無品と称した。品位に応じて品田・品封を賜った（Wikipedia「品位 (位階)」）。</span></li>
+          <li>女房と内侍司<span>平安時代半ば以降、内侍司が事実上唯一の後宮官司となった。典侍（ないしのすけ）は大納言・中納言を中心に公卿の娘が多く選ばれ、掌侍（ないしのじょう）がその下に置かれた（Wikipedia「内侍司」）。中級貴族（受領階級）の娘の出仕が多く、道長の時代には大臣・公卿の家の娘が上臈女房として出仕した例もある（Wikipedia「女房」）。</span></li>
+          <li>乳母から三位へ<span>紫式部の娘・大弐三位（藤原賢子）は1017年ごろ彰子に出仕し、1025年に親仁親王（後冷泉天皇）の乳母となり、1054年の即位とともに従三位に叙された（Wikipedia「大弐三位」「乳母」）。</span></li>
+          <li>女御と后<span>女御の位は皇后・中宮に次ぎ、平安時代中期以降は、皇后は女御から昇進する慣例が確立した（Wikipedia「女御」）。</span></li>
+          <li>北の方<span>寝殿の北の対で、正室である北の方が家政の諸事万端を決裁した。婿取婚のため、邸宅はもともと正室の実家のものだった（Wikipedia「北の方」）。</span></li>
+          <li>京の市人と保刀禰<span>延暦13年（794）に東市・西市が新京へ移され、市の廛舎が造営された。市人は市司が作る市人籍帳に登録された商業専従者で、市籍人とも呼ばれた（Wikipedia「平安京」）。京では保の行政や警察を行う保刀禰という役職があった（Wikipedia「刀禰」）。</span></li>
+          <li>宿の長者と今様の師<span>『吾妻鏡』建久元年10月29日条によれば、源義朝は東国と京都の往復の際に青墓宿の長者・大炊の家に泊まった（Wikipedia「青墓宿」）。乙前は青墓宿を拠点とした傀儡師目井の養女で、保元3年（1158）に後白河院と師弟の縁を結んだ（Wikipedia「乙前」）。</span></li>
+          <li>開発領主・在庁官人・郡司<span>開発した田地は国衙の公験で認められ、寄進先から荘官に任じられることも多かった（Wikipedia「開発領主」）。郡司は旧国造などの地方豪族が世襲的に任じられた任期のない終身官で、大領・少領が郡領と呼ばれた（Wikipedia「郡司」）。</span></li>
+          <li>家刀自<span>8世紀に、富豪層で家内を管理統率する女性が家刀自と呼ばれた（Wikipedia「家刀自」。武田佐知子「刀自」『日本古代史大辞典』による）。ゲームでは、地方豪族の家の妻の段として平安時代を通じてこの呼び名を使っています。</span></li>
+          <li>御厨の神人・供御人・販女<span>平安時代中期以降、寺社の御厨に漁民などの生産者が神人として属した（Wikipedia「御厨」）。神人になることで国司や荘園領主の支配に対抗した（Wikipedia「神人」）。後三条天皇の親政で御厨が蔵人所の所管となると、その住民が供御人と呼ばれ、関銭・津料を免除されて諸国を往来できた（Wikipedia「供御人」）。行商する女性を総称して販女・鬻女・販婦と呼んだ（Wikipedia「物売り」）。</span></li>
+          <li>夷俘長<span>812年、朝廷は国司に命じて俘囚の中から優れた者を夷俘長に選ばせ、俘囚社会の刑罰権を与えた（Wikipedia「俘囚」）。</span></li>
+          <li>下人の解放<span>奴婢などは、高齢化や主人の温情などを理由に解放される場合があった（Wikipedia「良賤法」）。</span></li>
+          <li>沙弥・受戒・宗<span>具足戒をまだ受けていない見習いの僧を沙弥という（Wikipedia「僧」）。戒牒は受戒した僧尼に国家機関が交付した公験（Wikipedia「戒牒」）。延暦25年（806）に天台宗の開宗が許され（Wikipedia「延暦寺」）、高野山は弘仁7年（816）、東寺は弘仁14年（823）に空海へ下賜された（Wikipedia「高野山」「東寺」）。</span></li>
+          <li>阿闍梨・已講・僧綱<span>伝法灌頂を受けた伝法阿闍梨のほか、皇族・摂家の子弟が若くして許された一身阿闍梨があった（Wikipedia「阿闍梨」）。已講は南都三会の講師を勤め上げた僧の称号（Wikipedia「已講」）。僧綱は僧正・僧都・律師で、819年の定員は僧正1・大僧都1・少僧都1・律師4（Wikipedia「僧綱」）。ゲームでは、阿闍梨・已講・験者になった僧が声望を積んで僧綱に推されるとしていますが、阿闍梨から僧綱への道筋は割り切りです。</span></li>
+          <li>宗ごとの出来事<span>正暦4年（993）の円仁派・円珍派の衝突と、円珍派の園城寺への移住（Wikipedia「園城寺」）。覚鑁の大伝法院建立（1132年）と密厳院の焼き討ち（1140年、Wikipedia「覚鑁」）。南都焼討（治承4年12月28日、Wikipedia「南都焼討」）と、重源の東大寺大勧進職（1181年、Wikipedia「勧進」）。空海の入定（835年）と弘法大師の諡号（921年、Wikipedia「空海」）。</span></li>
+          <li>聖と修験<span>空也は在俗の修行者として諸国を巡って道や橋を造り、938年から京の東市などで念仏を勧めて市聖・阿弥陀聖と呼ばれ、948年に比叡山で受戒した（Wikipedia「空也」）。良忍の融通念仏（1117年、Wikipedia「良忍」）、法然の専修念仏（1175年、Wikipedia「法然」）。修験道の実践者は修験者・山伏と呼ばれ、真言系の当山派は聖宝に、天台系の本山派は増誉に端を発する（Wikipedia「修験道」「聖宝」）。増誉は1090年に白河上皇の熊野参詣の先達を務め、最初の熊野三山検校となった（Wikipedia「増誉」「熊野詣」）。</span></li>
+          <li>確かめられなかったもの<span>平安時代の尼が位に上る道、後家が家と田を差配する権限（中世の後家相続の研究はある）、女性の田堵、平安京の職人の位、宿の女長者は、裏付けを確かめられなかったため段にしていません。「主人に信頼された下人」「家の女主（あるじ）」「名の知れた歌い手」などは、史料上の呼び名ではなく、ゲーム上の言い方です。</span></li>
         </ul>
         <h3>政変</h3>
         <ul>
@@ -1290,6 +1338,7 @@ function addRow(l, target){
   box._lastAge = l.age;
   const a = document.createElement("span"); a.className = "a"; a.textContent = first ? "数え" + (l.age + 1) : "";
   const t = document.createElement("span"); t.className = "t"; t.textContent = l.t;
+  if (l.k === "rise") t.dataset.rl = l.rl || "取り立て";
   if (l.src) { const s = document.createElement("span"); s.className = "src"; s.textContent = "― " + l.src; t.appendChild(s); }
   row.append(a, t);
   box.appendChild(row);
@@ -1302,8 +1351,12 @@ function addRow(l, target){
 /* ---------- 財を使う（いつでも） ---------- */
 function renderSpendBar(){
   const opts = S && S.alive ? H.spendOptions(S) : [];
-  $("spendRow").hidden = !opts.length;
-  if (!opts.length) return;
+  const y = S && S.alive ? H.yojoInfo(S) : null;
+  $("spendRow").hidden = !opts.length && !y;
+  if (!opts.length && !y) return;
+  $("btnSpend").textContent = opts.length ? "財を使う" : (y.done ? "今年は休んだ" : "体を休める");
+  $("btnSpend").disabled = !opts.length && !y.can;
+  if (!opts.length) { $("spendW").textContent = H.fmtW(S.wealth) + " 石"; return; }
   $("spendW").textContent = H.fmtW(S.wealth) + " 石";
   const can = opts.filter(o => !o.disabled);
   $("btnSpend").classList.toggle("glow", can.some(o => o.cost >= 2 * (H.STATUS[S.st].sc || 1)));
@@ -1319,7 +1372,19 @@ function openSpend(){
 function renderSpendSheet(){
   $("spLead").textContent = "手元の財は " + H.fmtW(S.wealth) + " 石ほど。同じ使い道は、一年に一度までです。";
   const box = $("spOpts"); box.innerHTML = "";
-  H.spendOptions(S).forEach(o => {
+  const y = H.yojoInfo(S);
+  if (y) {
+    const b = document.createElement("button");
+    b.className = "opt"; b.type = "button";
+    b.innerHTML = "<b></b><span></span>";
+    b.querySelector("b").textContent = y.label + (/養生/.test(y.label) ? "" : "（養生）");
+    const d = "体↑ 一年に一度" + (y.cost ? "（財 " + H.fmtW(y.cost) + "）" : "");
+    b.querySelector("span").textContent = y.can ? d : (y.done ? "今年はもう済ませた　" : "財が足りない　") + d;
+    if (!y.can) b.disabled = true;
+    b.onclick = () => { const before = S.hp, w = S.wealth; const l = H.yojo(S); if (l) { addRow(l); hud(); flash("dHp", S.hp - before); flash("dZai", S.wealth - w, true); lastWealth = S.wealth; } renderSpendSheet(); };
+    box.appendChild(b);
+  }
+  H.spendOptions(S).filter(o => !(y && o.label === "薬草を煎じて飲む")).forEach(o => { // 養生と重なる使い道は出さない
     const b = document.createElement("button");
     b.className = "opt"; b.type = "button";
     b.innerHTML = "<b></b><span></span>";
@@ -1338,9 +1403,14 @@ function closeSpend(){
   $("spendBg").classList.remove("show");
   if (spendResume) { paused = false; setPauseIcon(); schedule(400); }
 }
-$("btnSpend").onclick = openSpend;
+$("btnSpend").onclick = () => {
+  if (S && S.alive && !H.spendOptions(S).length) { const y = H.yojoInfo(S); if (y && y.can) { const before = S.hp; const l = H.yojo(S); if (l) { addRow(l); hud(); flash("dHp", S.hp - before); } } return; }
+  openSpend();
+};
 $("btnSpendClose").onclick = closeSpend;
 $("spendBg").addEventListener("click", (e) => { if (e.target === $("spendBg")) closeSpend(); });
+// 過ごし方のボタンは畳んでおき、「変える」で開く（画面を一生の記録に譲るため）
+document.querySelector(".plan-now").addEventListener("click", () => $("planBar").classList.toggle("open"));
 function renderPlans(){
   const bar = $("planBar");
   const opts = S && S.alive ? H.planOptions(S) : [];
@@ -1360,7 +1430,7 @@ function renderPlans(){
     const b = document.createElement("button");
     b.type = "button"; b.textContent = o.short; b.title = o.label + "：" + H.planHint(o.eff);
     b.setAttribute("aria-pressed", o.id === cur ? "true" : "false");
-    b.onclick = () => { const l = H.setPlan(S, o.id); if (l) addRow(l); renderPlans(); };
+    b.onclick = () => { const l = H.setPlan(S, o.id); if (l) addRow(l); $("planBar").classList.remove("open"); renderPlans(); };
     box.appendChild(b);
   });
 }
@@ -1370,7 +1440,7 @@ const TIPS = {
   en: ["縁", "人とのつながりと評判。結婚の話、出世、受領の口、政変の結果に効くほか、飢饉・重い病・借財のときに、親類や近所の人が助けてくれる見込みにも効きます。60を超えると上がりにくくなります。"],
   toku: ["徳", "積んだ功徳。生きているあいだの損得には効きません。効くのは死後です。往生判定（極楽・輪廻・地獄）と、次の生まれ（六道輪廻）を左右します。寄進や寺通い、看病で上がり、私出挙や群盗で下がります。"],
   zai: ["財（石）", "家の蓄え。米の量に換算したゲーム上の単位です。マイナスは出挙の借り（利息は年3割）。借りが膨らむと飢えて体が弱り、逃亡や身売りに追い込まれます。"],
-  rise: ["立場", "今の立場と、次の段までの道のり。武士は小競り合いや追捕で武功を立てると、取り立ての話が来ます。先駆けするほど武功は大きく、討たれやすくもなります。百姓は財が貯まると、田堵として田を請け負ったり、富豪の輩として名を上げたりできます。"],
+  rise: ["立場", "今の立場と、次の段までの道のり。段は生まれによって違い、次の段に届くと、取り立てや昇進の話が来ます。武士は武功、官人は除目までに積もる「労」、女房は主人の「覚え」、親王・内親王は品位、僧は受戒ののち阿闍梨・已講から僧綱へ、庶民は財・才・縁で段を上がります。押すと、次の段への道のりが出ます。"],
   risk: ["今年の危うさ", "これから始まる一年に、どれくらい命の危険があるかの目安です。幼さ・老い・体の弱り・疫病・飢饉・戦乱・お産・危険な仕事が重なるほど高くなります。過ごし方を変えたり、養生したりして備えられますが、避けきれない死もあります。"]
 };
 let tipOpen = null;
@@ -1381,6 +1451,7 @@ document.querySelectorAll("[data-tip]").forEach(b => b.addEventListener("click",
   const extra = k === "risk" && S ? (() => { const rk = H.riskOf(S); return "<br>いまの主な原因：" + (rk.reasons.length ? rk.reasons.join("・") : "特になし"); })() : "";
   t.innerHTML = "<b></b><span></span>" + extra;
   t.querySelector("b").textContent = TIPS[k][0]; t.querySelector("span").textContent = TIPS[k][1];
+  if (k === "rise" && S && H.riseInfo) { const ri = H.riseInfo(S); if (ri && (ri.how || ri.next)) { const d = document.createElement("span"); d.style.display = "block"; d.style.marginTop = "4px"; d.textContent = (ri.next ? "次の段「" + ri.next + "」へ：" : "") + (ri.how || ""); t.appendChild(d); } }
   t.hidden = false; tipOpen = k;
 }));
 document.addEventListener("click", () => { if (tipOpen) { $("tip").hidden = true; tipOpen = null; } });
@@ -1404,7 +1475,7 @@ function renderRisk(){
   $("riskLabel").textContent = rk.label;
   $("riskWhy").textContent = rk.reasons.length ? "（" + rk.reasons.slice(0, 3).join("・") + "）" : "";
   const y = H.yojoInfo(S), yb = $("btnYojo");
-  yb.hidden = !y;
+  yb.hidden = true; // 養生は「財を使う」にまとめた
   if (y) { yb.textContent = y.done ? "今年は養生済み" : "養生する" + (y.cost ? "（財 " + H.fmtW(y.cost) + "）" : ""); yb.disabled = !y.can; yb.title = y.label; }
 }
 $("btnYojo").onclick = (e) => { e.stopPropagation(); const before = S.hp, w = S.wealth; const l = H.yojo(S); if (l) { addRow(l); hud(); flash("dHp", S.hp - before); flash("dZai", S.wealth - w, true); lastWealth = S.wealth; } };

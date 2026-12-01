@@ -201,7 +201,7 @@ button{font-family:inherit;color:inherit;}
 .hud-rise .fl{position:absolute;left:0;top:0;bottom:0;background:var(--kin);transition:width .4s;}
 .hud-rise small{font-size:11px;color:var(--ink-soft);}
 .row.k-rise .t{border:1px solid var(--kin);background:var(--paper2);padding:6px 10px;font-weight:700;color:var(--ink);}
-.row.k-rise .t::before{content:"取り立て　";color:var(--kin);font-weight:800;letter-spacing:.1em;}
+.row.k-rise .t::before{content:attr(data-pre) "　";color:var(--kin);font-weight:800;letter-spacing:.1em;}
 .hud-who b{font-weight:800;}
 .hud-who .hud-name{font-size:15px;color:var(--ink);}
 .bars{display:grid;grid-template-columns:repeat(4,1fr) 1.25fr;gap:8px;margin-top:9px;align-items:end;}
@@ -408,6 +408,33 @@ button{font-family:inherit;color:inherit;}
   .screen.active,.row,.choice,.ojo-stamp{animation:none !important;}
   .bl{transition:none;}
 }
+
+/* ---- 一生の画面を詰める（スマホで一生の記録が見えるように） ---- */
+.hud{padding:8px 12px 6px;}
+.scene-wrap{margin-bottom:6px;}
+.scene{height:min(112px,30vw);aspect-ratio:auto;object-fit:cover;object-position:center 72%;}
+.hud-age{font-size:21px;}
+.hud-top{gap:4px;}
+.hud-when{font-size:11.5px;line-height:1.35;}
+.hud-who{font-size:12.5px;margin-top:2px;}
+.hud-who .hud-name{font-size:14px;}
+.hud-rise{flex-wrap:wrap;margin-top:4px;padding:3px 8px;font-size:12px;gap:1px 6px;}
+.hud-rise .nx,.hud-rise small{white-space:nowrap;}
+.hud-rise .tr{flex:1 1 36px;min-width:30px;}
+.bars{margin-top:6px;}
+.risk-row{margin-top:5px;}
+.ctrl{padding:6px 10px calc(6px + env(safe-area-inset-bottom));}
+.plan-bar{padding:5px 8px 6px;}
+.spend-row{margin-bottom:4px;padding-bottom:4px;}
+.plan-now{margin-bottom:0;cursor:pointer;display:flex;align-items:baseline;gap:6px;}
+#planNow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;}
+.plan-now small{display:none;}
+.plan-bar.open .plan-now small{display:inline;}
+.plan-bar.open #planNow{white-space:normal;}
+.plan-now::after{content:"▾ 変える";font-size:11px;color:var(--ink-soft);white-space:nowrap;}
+.plan-bar.open .plan-now::after{content:"▴ 閉じる";}
+.chips{display:none;margin-top:6px;}
+.plan-bar.open .chips{display:flex;}
 </style>
 </head>
 <body>
@@ -674,6 +701,7 @@ button{font-family:inherit;color:inherit;}
           <li>守護・守護代と検断<span>御成敗式目は守護の職務を、大番役の催促と謀反人・殺害人の検断に限った（Wikipedia「守護」「大犯三箇条」）。夜討・強盗・山賊・海賊の検断が加わるのは南北朝時代以降とされる（Wikipedia「大犯三箇条」）。検断沙汰は殺人・傷害・窃盗・強盗・謀叛などの裁きで、東国は侍所、西国は六波羅探題の検断奉行が担った（Wikipedia「検断沙汰」）。守護は鎌倉や京に詰めることが多く、家臣の中から守護代を立てた。守護が国内の地頭などを被官にしようとする動きもあった（Wikipedia「守護代」「守護」）。</span></li>
           <li>悪党の召し捕りと両使<span>13世紀後半以降、悪党は畿内・東北・九州などで活発になり、幕府は13世紀末から鎮圧に取り組んだ。1290年代前半には、朝廷の違勅綸旨・院宣を受けた幕府が御家人2人を使節（両使）に任じて召し捕らせる手続きができた。南北朝の動乱が長期化すると、恩賞を目当てに全国を転戦する武士も現れた（Wikipedia「悪党」）。</span></li>
           <li>地頭と荘園領主の争い<span>地頭は年貢を押領することも多く、領主との紛争は訴訟だけでは解決できず、判決も実効性を持たないことが多かった（Wikipedia「下地中分」）。地頭の居館は堀内などと呼ばれ、周りに佃などの直営地を持った（Wikipedia「地頭」）。</span></li>
+          <li>武家の女の所領と後家<span>惣領制では女子にも所領が分けられた（Wikipedia「惣領制」）。一期分は一生に限って知行を認めた所領で、古くは後家や女子の所領が対象だった（Wikipedia「一期分」）。地頭職は女性でも補任・相続でき、源頼朝は鎌田政清の娘に尾張国篠木庄などの地頭職を与えた（『吾妻鏡』建久5年10月25日条、Wikipedia「地頭」）。御成敗式目は第18条で女子に譲った所領の悔い返し、第24条で後家の再嫁を定める（Wikipedia「御成敗式目」）。北条義時の死後の家督問題は、本来は後家の伊賀の方が中心となって解決すべきものだったとされる（Wikipedia「北条政子」）。</span></li>
         </ul>
         <h3>荘園と村と町</h3>
         <ul>
@@ -691,6 +719,11 @@ button{font-family:inherit;color:inherit;}
           <li>鎌倉の町<span>三方を山に囲まれ、極楽寺坂・大仏・化粧坂・亀ヶ谷坂・巨福呂坂・朝夷奈・名越の切通しが出入り口（Wikipedia「鎌倉七口」）。由比ヶ浜は遠浅で艀が必要だったため、貞永元年（1232）に勧進聖の往阿弥陀仏が和賀江島を築いた（Wikipedia「和賀江島」）。</span></li>
           <li>非人<span>罪人・世捨て人・乞食・ハンセン病の人など多様な人々を含み、物乞いのほか、清掃・葬送・刑吏などにも従事した（Wikipedia「非人」）。</span></li>
           <li>遊女・白拍子<span>中世の遊女は傀儡女・白拍子・傾城などと呼ばれた（Wikipedia「遊女」）。白拍子は水干に立烏帽子、白鞘巻をさした男装で今様を歌い舞った。男の白拍子もいた（Wikipedia「白拍子」）。静は文治2年（1186）4月8日、鶴岡八幡宮社前で舞った（Wikipedia「静御前」）。</span></li>
+          <li>宿の長者・傀儡・亀菊<span>『吾妻鏡』建久元年10月29日条に、上洛途中の源頼朝が美濃の青墓宿に泊まり、宿の長者・大炊兼遠とその娘を召したことが見える（Wikipedia「青墓宿」）。傀儡子は平安期には各地を渡り歩いたが、中世以降は土着したり神社の散所民になったりした（Wikipedia「傀儡子」）。白拍子の亀菊は後鳥羽上皇から摂津国の荘園を与えられた（Wikipedia「亀菊」）。</span></li>
+          <li>番匠と大工職<span>鎌倉時代に組織に属さない番匠が増えて競争が激しくなり、13〜14世紀に作事の請負権をつかさどる大工職が成立した。大工は引頭・棟梁以下の番匠を統率し、雇い主に補任された（Wikipedia「番匠」）。</span></li>
+          <li>借上と販女<span>借上は鎌倉時代に存在感を増し、『庭訓往来』は「泊々借上、湊々替銭、浦々問丸」と記す。御家人が所領や武具を担保に借りて返せなくなる例があり、幕府は1239年以後、借上を代官にすることや御家人の土地を手に入れることを禁じた。『病草紙』には女性の借上も描かれる（Wikipedia「借上 (中世)」）。行商する女性を総称して販女と呼び（Wikipedia「販女」）、鎌倉時代には桂から来る鮎売りの女（Wikipedia「桂女」）、大原の薪売りの女（Wikipedia「大原女」）がいた。</span></li>
+          <li>浦の刀禰<span>刀禰は港や浦の長の名としても使われ、津刀禰は船から通行料を取り、安房には浦刀禰がいた（Wikipedia「刀禰」）。</span></li>
+          <li>非人の宿と長吏<span>鎌倉時代中期の奈良坂・清水坂両宿の争論から、興福寺・清水寺の支配下で末宿ごとに長吏が統率し、本宿には長吏・長吏の下座・長吏法師（小法師）・若小法師という階層と、一﨟・二﨟という﨟次があったことが分かる（Wikipedia「長吏 (賎民)」）。非人は葬送地の管理権や施行を受ける権利も持った（Wikipedia「非人」）。日蓮の書には、嘉禄3年（1227）の法然墓所の破却を延暦寺が祇園社の犬神人に命じたとある（Wikipedia「犬神人」）。</span></li>
         </ul>
         <h3>公家と皇族</h3>
         <ul>
@@ -701,6 +734,11 @@ button{font-family:inherit;color:inherit;}
           <li>親王将軍と法親王<span>宗尊親王は皇族で初めての征夷大将軍（1252〜1266）（Wikipedia「宗尊親王」）。出家ののち親王宣下を受けた皇子を法親王という（Wikipedia「法親王」）。</span></li>
           <li>院の武士<span>承久の乱の前、院御所に北面・西面の武士や大番役の在京の武士が集まった（Wikipedia「承久の乱」）。</span></li>
           <li>新古今和歌集・明月記・百人一首<span>『新古今和歌集』は後鳥羽院の勅命で、元久2年（1205）に竟宴（Wikipedia「新古今和歌集」）。『明月記』は藤原定家の日記（1180〜1235）（Wikipedia「明月記」）。小倉百人一首は、御家人で歌人の宇都宮蓮生の求めで定家が作った色紙にもとづく（Wikipedia「小倉百人一首」）。</span></li>
+          <li>位階と労・叙爵・殿上人<span>官人の勤務とその期間を「労」（特定の官職での勤務期間を年労）といい、叙位の材料とされた（Wikipedia「労」）。六位から従五位下に上がることを特に叙爵と呼んだ（Wikipedia「叙爵」）。殿上人は清涼殿の殿上の間に昇ることを許された者（Wikipedia「殿上人」）。五位蔵人は勅旨や上奏を取り次ぐ秘書の役で、六位蔵人などには正月の叙位で叙爵の枠があった（Wikipedia「蔵人」）。公卿は大臣・納言・参議と従三位以上の者で、参議にならない三位以上を非参議と呼んだ（Wikipedia「公卿」）。</span></li>
+          <li>官務と局務<span>五位の左大史（大夫史）が史の上首＝官務として太政官の文書を預かり、算道の小槻氏が世襲した（Wikipedia「官務」）。大夫外記の筆頭を局務と呼び、鎌倉時代以後は清原氏・中原氏が大外記を世襲した。大夫外記は叙爵ののち受領に任じられた（Wikipedia「外記」）。</span></li>
+          <li>親王の品位<span>親王・内親王の位は一品から四品までで、叙されていない親王は無品。品位に応じて品田・品封が与えられた（Wikipedia「品位 (位階)」）。</span></li>
+          <li>女房と内侍司<span>院政期には女房にも実家の家格による序列が浸透し、鎌倉時代から南北朝前期には女院が同時に10名以上いた時期もあった（Wikipedia「女房」）。内侍司の典侍は大納言・中納言を中心に公卿の娘が多く選ばれ、掌侍はふつう「内侍」と呼ばれて、帝に近侍して奏請・伝宣を担い、行幸では剣璽を捧げ持った。尚侍は平安後期から鎌倉時代ごろには任命されなくなった（Wikipedia「内侍司」）。</span></li>
+          <li>准后と女院<span>准后（准三宮）は10世紀後半以降、内親王に多く宣下され、女院になる前段階として宣下されることもあった（Wikipedia「准三后」）。女院は上皇にならって院庁を置いた。鎌倉時代には皇女が所領相続の前奏として院号を受ける例が多く、一時に十数人の女院がいた（Wikipedia「女院」）。</span></li>
         </ul>
         <h3>政変と戦乱</h3>
         <ul>
@@ -725,7 +763,14 @@ button{font-family:inherit;color:inherit;}
           <li>叡尊と忍性<span>叡尊は非人に斎戒を授け、文永6年（1269）般若寺で非人・癩者を救済、弘安7年（1284）宇治川の網代を破却し、弘安9年（1286）に宇治橋を修造した（Wikipedia「叡尊」）。忍性は1267年に極楽寺に入り、桑ヶ谷の病屋で20年に46800人を治療したといい、1298年には馬病舎も建てた（Wikipedia「忍性」）。北山十八間戸は1243年（Wikipedia「北山十八間戸」）。</span></li>
           <li>東大寺の再建と鎌倉大仏・禅寺<span>重源の勧進で文治元年（1185）大仏開眼、建久6年（1195）大仏殿落慶、建仁3年（1203）金剛力士像（Wikipedia「東大寺」）。鎌倉大仏は1252年鋳造開始とされる（Wikipedia「鎌倉大仏」）。建長寺は1253年、蘭渓道隆・北条時頼（Wikipedia「建長寺」）。</span></li>
           <li>熊野詣<span>後鳥羽上皇の熊野詣（Wikipedia「法然」「熊野詣」）。</span></li>
-          <li>僧綱<span>律師・僧都・僧正（Wikipedia「僧綱」）。</span></li>
+          <li>僧綱と学侶・阿闍梨<span>律師・僧都・僧正に、法橋・法眼・法印の僧位が与えられた（Wikipedia「僧綱」）。学侶は学問・祈祷に専念する僧で、のちに公家や武家の出身者が占めて阿闍梨などの高位を独占し、身分の低い堂衆・行人は排除された（Wikipedia「学侶」）。阿闍梨は真言・天台で修法を行う僧などに与えられた職位（Wikipedia「阿闍梨」）。</span></li>
+          <li>鎌倉仏教と宗派の分岐<span>平安末期から鎌倉時代に、法然・親鸞・栄西・道元・日蓮・一遍らの教えが広まり、旧仏教の側でも戒律の復興が起こった（Wikipedia「鎌倉仏教」）。ゲームでは出家の翌年に門を選ぶ。選べる年と地域は、各宗派の開祖たちの活動の年から決めている。</span></li>
+          <li>念仏の門流<span>法然の死後、門流は西山義・鎮西義などに分かれた（Wikipedia「浄土宗」）。嘉禄3年（1227）、延暦寺の衆徒が法然の廟所を破壊し、門弟が遺骸を嵯峨へ移した（Wikipedia「嘉禄の法難」）。良忠は地頭の椎名氏の外護を受けて下総などで教化した（Wikipedia「良忠」）。中世の文献では、師となる僧を「知識」、弟子を「門徒」と呼んだ（Wikipedia「門徒」）。親鸞は1214年から東国で約20年、常陸の稲田などの草庵を拠点に布教し、62、3歳のころ帰京、1256年に東国で異義を説いた子の善鸞を義絶した（Wikipedia「親鸞」）。浄土真宗では僧侶にも肉食妻帯が許された（Wikipedia「浄土真宗」）。下野国高田の如来堂を中心に高田門徒が形成された（Wikipedia「真仏」）。</span></li>
+          <li>禅の寺<span>栄西は1200年に鎌倉の寿福寺、1202年に京の建仁寺を開いた（Wikipedia「寿福寺」「建仁寺」）。円覚寺は1282年、北条時宗が無学祖元を開山に開いた（Wikipedia「円覚寺」）。道元は1247〜1249年ごろ北条時頼らに招かれて鎌倉で半年間教化した（Wikipedia「道元」）。首座は制中の修行僧を統率する役で、住持の資格の条件の一つ（Wikipedia「首座」）。住持は宋代の禅宗の呼び名から広まった（Wikipedia「住持」）。1299年に北条貞時が浄智寺を五山とするよう命じたのが日本最古と伝わる（Wikipedia「五山」）。瑩山紹瑾は加賀・能登で寺を次々に開いた（Wikipedia「瑩山紹瑾」）。</span></li>
+          <li>時衆<span>一遍は1289年、摂津兵庫津の観音堂で没し、15年半の遊行を終えた（Wikipedia「一遍」）。一遍の死後、時衆はいったん消滅し、他阿（真教）が再結成して当麻などに道場を開き、「時衆制誡」「道場制文」を定めて教団化・定住化を進めた（Wikipedia「時宗」）。</span></li>
+          <li>日蓮の法難と門下<span>文応元年（1260）8月27日の夜に松葉ヶ谷の草庵が念仏者に襲撃され、1261年に伊豆へ配流、1271年に捕縛されて佐渡へ流された（Wikipedia「日蓮」）。龍ノ口で斬首されかけたとされるが、創作とする説もある（Wikipedia「龍ノ口法難」）。1264年の小松原法難では弟子の鏡忍房と信者の工藤吉隆が討たれた（Wikipedia「小松原法難」）。1279年、駿河の熱原郷で農民信徒20人が捕らえられ鎌倉で尋問を受けた。地頭の南条時光は母の後家尼とともに信仰を継いだ（Wikipedia「日興」）。日像は1294年に京で辻説法を始め、1307年に諸大寺から朝廷に訴えられた（Wikipedia「日像」）。</span></li>
+          <li>律と尼<span>叡尊は1236年に東大寺で自誓受戒し、1240年に額安寺西宿で非人に斎戒を授け、1262年に北条時頼に招かれて鎌倉で戒を授けた。西大寺の末寺は一時1500を超えた（Wikipedia「叡尊」）。忍性は1252年に関東へ下り、1264年に鎌倉雪ノ下で非人3000人を救済した（Wikipedia「忍性」）。比丘は具足戒を守る出家の男性（Wikipedia「比丘」）。夫と死別した女性などが姿だけ尼となる風習が広まり、叡尊は1249年に法華寺に尼戒壇を設けた（Wikipedia「尼」）。1285年に覚山尼が東慶寺を開いたと伝える（Wikipedia「東慶寺」）。無外如大は無学祖元に学び、景愛寺の開山となった（Wikipedia「無外如大」「景愛寺」）。</span></li>
+          <li>強訴と異国降伏の祈祷<span>僧兵は覆面をして声色を変えて評定し、神木や神輿を担いで要求を通そうとした。鎌倉時代にも延暦寺・興福寺の強訴がたびたびあった（Wikipedia「強訴」）。元寇のころ、寺社の祈祷は日本の神の力を強めると信じられていた（Wikipedia「元寇」）。</span></li>
         </ul>
         <h3>記録・文学・説話</h3>
         <ul>
@@ -769,6 +814,7 @@ button{font-family:inherit;color:inherit;}
           <li>能力の効き方は、ゲーム上の割り切りです。才は職人・商い・田の工夫・地頭の経営の稼ぎや、貸し倒れの見極め、養生の効きに効きます。縁は、困ったときに親類や一族が助けてくれる見込みに効きます。</li>
           <li>徳は生きているあいだの損得には効かず、死後の往生判定と次の生まれにだけ効きます。</li>
           <li>財の使い道の値段と効き目は、ゲーム上の設定です。</li>
+          <li>立場の段のうち、公家・皇族・武家の女・町の民・漁民・遊女と傀儡・非人・下人・僧尼の段は、目安の数値と、段の区切りの一部（「庵を結ぶ尼」「草庵を結ぶ念仏僧」「辻に立つ法華の僧」「道場を預かる時衆」「女子分の所領を持つ娘」など）がゲーム上の設定です。下人の解き放ち、見世棚から借上へ、舟持ちから浦の刀禰へ、宿に居ついて長者へといった順路も、史料にある身分や役目をつないだゲーム上の道筋です。</li>
           <li>辞世の歌は、このゲームのための創作です。</li>
           <li>効果音は、音声ファイルを使わずブラウザの機能で合成したものです。</li>
           <li>ドット絵（板葺の武家の館、鎌倉の切通し、浜など）は、このゲームのための描き下ろしの想像図です。公家の男性の服の色は平安版と同じく位色にもとづいています。</li>
@@ -999,7 +1045,7 @@ function renderBook(){
   const odds = (p) => "およそ" + fmtInt(Math.round(1 / p)) + "人に1人";
   // たどった道
   const seenP = new Set(); b.forEach(x => (x.paths || []).forEach(i => seenP.add(i)));
-  const RARE_PATHS = ["kugyo", "kisaki", "kokumo", "shogun", "exile", "juryo", "nyobo", "nisso", "sogo", "jojito", "kamabugyo", "saimen", "onsho", "newgokenin", "tokusei", "moko", "keigo", "banyaku", "kando", "botsu", "shichi"];
+  const RARE_PATHS = ["kugyo", "kisaki", "kokumo", "shogun", "exile", "juryo", "nyobo", "nisso", "sogo", "jojito", "kamabugyo", "saimen", "onsho", "newgokenin", "tokusei", "moko", "keigo", "banyaku", "kando", "botsu", "shichi", "nyoin", "naishi", "hon", "tenjo", "chori", "choja", "tone", "daiku", "kashi", "saitai", "jushoku"];
   const commonP = H.PATHS.filter(x => !RARE_PATHS.includes(x.id)), rareP = H.PATHS.filter(x => RARE_PATHS.includes(x.id));
   // 往生
   const oj = { "極楽往生": 0, "六道輪廻": 0, "地獄行き": 0 }; b.forEach(x => { if (x.ojo in oj) oj[x.ojo]++; });
@@ -1286,6 +1332,7 @@ function addRow(l, target){
   box._lastAge = l.age;
   const a = document.createElement("span"); a.className = "a"; a.textContent = first ? "数え" + (l.age + 1) : "";
   const t = document.createElement("span"); t.className = "t"; t.textContent = l.t;
+  if (l.k === "rise") t.dataset.pre = l.pre || "取り立て";
   if (l.src) { const s = document.createElement("span"); s.className = "src"; s.textContent = "― " + l.src; t.appendChild(s); }
   row.append(a, t);
   box.appendChild(row);
@@ -1298,8 +1345,12 @@ function addRow(l, target){
 /* ---------- 財を使う（いつでも） ---------- */
 function renderSpendBar(){
   const opts = S && S.alive ? H.spendOptions(S) : [];
-  $("spendRow").hidden = !opts.length;
-  if (!opts.length) return;
+  const y = S && S.alive ? H.yojoInfo(S) : null;
+  $("spendRow").hidden = !opts.length && !y;
+  if (!opts.length && !y) return;
+  $("btnSpend").textContent = opts.length ? "財を使う" : (y.done ? "今年は休んだ" : "体を休める");
+  $("btnSpend").disabled = !opts.length && !y.can;
+  if (!opts.length) { $("spendW").textContent = H.fmtW(S.wealth) + " 石"; return; }
   $("spendW").textContent = H.fmtW(S.wealth) + " 石";
   const can = opts.filter(o => !o.disabled);
   $("btnSpend").classList.toggle("glow", can.some(o => o.cost >= 2 * (H.STATUS[S.st].sc || 1)));
@@ -1315,7 +1366,19 @@ function openSpend(){
 function renderSpendSheet(){
   $("spLead").textContent = "手元の財は " + H.fmtW(S.wealth) + " 石ほど。同じ使い道は、一年に一度までです。";
   const box = $("spOpts"); box.innerHTML = "";
-  H.spendOptions(S).forEach(o => {
+  const y = H.yojoInfo(S);
+  if (y) {
+    const b = document.createElement("button");
+    b.className = "opt"; b.type = "button";
+    b.innerHTML = "<b></b><span></span>";
+    b.querySelector("b").textContent = y.label + (/養生/.test(y.label) ? "" : "（養生）");
+    const d = "体↑ 一年に一度" + (y.cost ? "（財 " + H.fmtW(y.cost) + "）" : "");
+    b.querySelector("span").textContent = y.can ? d : (y.done ? "今年はもう済ませた　" : "財が足りない　") + d;
+    if (!y.can) b.disabled = true;
+    b.onclick = () => { const before = S.hp, w = S.wealth; const l = H.yojo(S); if (l) { addRow(l); hud(); flash("dHp", S.hp - before); flash("dZai", S.wealth - w, true); lastWealth = S.wealth; } renderSpendSheet(); };
+    box.appendChild(b);
+  }
+  H.spendOptions(S).filter(o => !(y && o.label === "薬草を煎じて飲む")).forEach(o => { // 養生と重なる使い道は出さない
     const b = document.createElement("button");
     b.className = "opt"; b.type = "button";
     b.innerHTML = "<b></b><span></span>";
@@ -1334,9 +1397,14 @@ function closeSpend(){
   $("spendBg").classList.remove("show");
   if (spendResume) { paused = false; setPauseIcon(); schedule(400); }
 }
-$("btnSpend").onclick = openSpend;
+$("btnSpend").onclick = () => {
+  if (S && S.alive && !H.spendOptions(S).length) { const y = H.yojoInfo(S); if (y && y.can) { const before = S.hp; const l = H.yojo(S); if (l) { addRow(l); hud(); flash("dHp", S.hp - before); } } return; }
+  openSpend();
+};
 $("btnSpendClose").onclick = closeSpend;
 $("spendBg").addEventListener("click", (e) => { if (e.target === $("spendBg")) closeSpend(); });
+// 過ごし方のボタンは畳んでおき、「変える」で開く（画面を一生の記録に譲るため）
+document.querySelector(".plan-now").addEventListener("click", () => $("planBar").classList.toggle("open"));
 function renderPlans(){
   const bar = $("planBar");
   const opts = S && S.alive ? H.planOptions(S) : [];
@@ -1356,7 +1424,7 @@ function renderPlans(){
     const b = document.createElement("button");
     b.type = "button"; b.textContent = o.short; b.title = o.label + "：" + H.planHint(o.eff);
     b.setAttribute("aria-pressed", o.id === cur ? "true" : "false");
-    b.onclick = () => { const l = H.setPlan(S, o.id); if (l) addRow(l); renderPlans(); };
+    b.onclick = () => { const l = H.setPlan(S, o.id); if (l) addRow(l); $("planBar").classList.remove("open"); renderPlans(); };
     box.appendChild(b);
   });
 }
@@ -1366,7 +1434,7 @@ const TIPS = {
   en: ["縁", "人とのつながりと評判。結婚の話、出世、受領の口、政変の結果に効くほか、飢饉・重い病・借財のときに、親類や近所の人が助けてくれる見込みにも効きます。60を超えると上がりにくくなります。"],
   toku: ["徳", "積んだ功徳。生きているあいだの損得には効きません。効くのは死後です。往生判定（極楽・輪廻・地獄）と、次の生まれ（六道輪廻）を左右します。寄進や寺通い、看病で上がり、私出挙や群盗で下がります。"],
   zai: ["財（石）", "家の蓄え。米の量に換算したゲーム上の単位です。マイナスは借り（出挙や借上からの借り。利息がかさみます）。借りが膨らむと飢えて体が弱り、逃げるか身を売るかに追い込まれます。"],
-  rise: ["立場", "今の立場と、次の段までの道のり。武家の男は、小競り合いや追捕、合戦で武功を立てると、取り立てや恩賞の話が来ます（郎従 → 非御家人の武士 → 御家人 → 新恩の地頭 → 守護代）。武功は段ごとに数え直します。先駆けするほど武功は大きく、討たれやすくもなります。百姓は財を貯めて田を買い、名主をめざせます。"],
+  rise: ["立場", "今の立場と、次の段までの道のり。目安に届くと、取り立てや昇進の話が来て、褒美や身の振り方を選べます。武家の男は武功で（郎従 → 非御家人の武士 → 御家人 → 新恩の地頭 → 守護代）、公家と官人の男は勤めの「労」で位階を、親王は品位を上がります。公家の娘は宮仕え（女房 → 掌侍 → 典侍）、皇女は准后・女院、武家の娘は女子分の所領・女地頭・後家の差配。百姓は田を買って名主へ、町の民は見世棚・借上や番匠・大工、漁民は舟持ち・浦の刀禰、遊女や傀儡は宿の長者、非人は宿の﨟次から長吏、下人は解き放ちをめざせます。僧や尼は、出家の翌年に選ぶ宗派ごとに段が違います。"],
   risk: ["今年の危うさ", "これから始まる一年に、どれくらい命の危険があるかの目安です。幼さ・老い・体の弱り・疫病・飢饉・戦乱・お産・危険な仕事が重なるほど高くなります。過ごし方を変えたり、養生したりして備えられますが、避けきれない死もあります。"]
 };
 let tipOpen = null;
@@ -1402,7 +1470,7 @@ function renderRisk(){
   $("riskLabel").textContent = rk.label;
   $("riskWhy").textContent = rk.reasons.length ? "（" + rk.reasons.slice(0, 3).join("・") + "）" : "";
   const y = H.yojoInfo(S), yb = $("btnYojo");
-  yb.hidden = !y;
+  yb.hidden = true; // 養生は「財を使う」にまとめた
   if (y) { yb.textContent = y.done ? "今年は養生済み" : "養生する" + (y.cost ? "（財 " + H.fmtW(y.cost) + "）" : ""); yb.disabled = !y.can; yb.title = y.label; }
 }
 $("btnYojo").onclick = (e) => { e.stopPropagation(); const before = S.hp, w = S.wealth; const l = H.yojo(S); if (l) { addRow(l); hud(); flash("dHp", S.hp - before); flash("dZai", S.wealth - w, true); lastWealth = S.wealth; } };

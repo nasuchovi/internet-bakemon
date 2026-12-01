@@ -410,6 +410,33 @@ button{font-family:inherit;color:inherit;}
   .screen.active,.row,.choice,.ojo-stamp{animation:none !important;}
   .bl{transition:none;}
 }
+
+/* ---- 一生の画面を詰める（スマホで一生の記録が見えるように） ---- */
+.hud{padding:8px 12px 6px;}
+.scene-wrap{margin-bottom:6px;}
+.scene{height:min(112px,30vw);aspect-ratio:auto;object-fit:cover;object-position:center 72%;}
+.hud-age{font-size:21px;}
+.hud-top{gap:4px;}
+.hud-when{font-size:11.5px;line-height:1.35;}
+.hud-who{font-size:12.5px;margin-top:2px;}
+.hud-who .hud-name{font-size:14px;}
+.hud-rise{flex-wrap:wrap;margin-top:4px;padding:3px 8px;font-size:12px;gap:1px 6px;}
+.hud-rise .nx,.hud-rise small{white-space:nowrap;}
+.hud-rise .tr{flex:1 1 36px;min-width:30px;}
+.bars{margin-top:6px;}
+.risk-row{margin-top:5px;}
+.ctrl{padding:6px 10px calc(6px + env(safe-area-inset-bottom));}
+.plan-bar{padding:5px 8px 6px;}
+.spend-row{margin-bottom:4px;padding-bottom:4px;}
+.plan-now{margin-bottom:0;cursor:pointer;display:flex;align-items:baseline;gap:6px;}
+#planNow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;}
+.plan-now small{display:none;}
+.plan-bar.open .plan-now small{display:inline;}
+.plan-bar.open #planNow{white-space:normal;}
+.plan-now::after{content:"▾ 変える";font-size:11px;color:var(--ink-soft);white-space:nowrap;}
+.plan-bar.open .plan-now::after{content:"▴ 閉じる";}
+.chips{display:none;margin-top:6px;}
+.plan-bar.open .chips{display:flex;}
 </style>
 </head>
 <body>
@@ -649,6 +676,7 @@ button{font-family:inherit;color:inherit;}
           <li>宮座と頭屋<span>鎮守の祭祀を担う村の組織。若衆・中老・乙名の区分があり、乙名の長を一臈と呼んだ。頭屋（当屋）は家順やくじで決めた。「宮座」という語自体は近世以後のもののため、ゲームの文では「祭りの座」と呼んでいる（Wikipedia「宮座」「頭役」）。</span></li>
           <li>名主と作人<span>14世紀中期以降、畿内・西国では惣村、東国・九州では郷村が成長し、名主は乙名などの指導的な立場を務めた。名主職は売買され、売券に「先祖相伝の地」「要用あるにより」などと記された（Wikipedia「名主」）。</span></li>
           <li>地侍・国人<span>地侍は、名主などの有力百姓が守護大名や国人と主従関係を結んで侍身分を得たもの（Wikipedia「地侍」）。国人は在地の領主で、国人一揆を結んで守護に対抗することもあり、のちに戦国大名の家臣団に組み込まれたり、自ら戦国大名になったりした（Wikipedia「国人」）。</span></li>
+          <li>給人と代官、奉公の功<span>代官は、君主・領主に代わって任地の事務を司る者で、中世以降の武家政権の役職の一つになった（Wikipedia「代官」）。給人は室町時代から江戸初頭にかけての、領地を持つ武士（Wikipedia「給人」）。普請は、もとは人々が力を合わせて作業に従事することを指し、のちに城などの工事も指すようになった（Wikipedia「普請」）。ゲームでは、地侍の段を「給人 → 主家の代官 → 国人領主」と刻み、合戦の武功と主家への奉公（使者・普請・年貢の催促・饗応・被官の務め）をあわせて「功」として数えている。段の名と必要な功の数はゲーム上の設定。</span></li>
           <li>被官・惣領・寄親と寄子<span>被官は、守護に従属する国人の地位を指し、国人領主も庶家・土豪・地侍・有力百姓を被官としていた（Wikipedia「被官」）。南北朝時代から室町時代にかけて惣領の嫡長子単独相続が進み、庶子は惣領の被官と変わらない立場になった（Wikipedia「惣領制」）。室町時代には地侍が有力武士と寄親・寄子の関係を結び、守護大名や戦国大名は有力武士を寄親として家臣団に取り込み、寄子に与える所領（寄子給）を与えることもあった（Wikipedia「寄親・寄子」）。戦国時代、国人は城持ちの独立領主として存在し、やがて大部分が戦国大名の家臣団に組み込まれた（Wikipedia「国人」）。</span></li>
           <li>若党と給人<span>若党は『貞丈雑記』に「わかき侍ども」とあるように、本来は若い郎党を指した（Wikipedia「武家奉公人」）。給人は、室町時代から江戸時代初頭には領地を持つ武士を指し、戦国時代には知行地を持たず俸禄を受ける武士は下級とみなされた（Wikipedia「給人」）。</span></li>
           <li>守護大名と守護代<span>有力守護は幕府に出仕するため在京し、領国には守護代を置いた。東国の守護は鎌倉に出仕した（在倉制）。応仁の乱前後から国人の独立志向が強まった（Wikipedia「守護大名」「守護代」）。</span></li>
@@ -744,6 +772,24 @@ button{font-family:inherit;color:inherit;}
           <li>疫病<span>応永への改元は疱瘡の流行による（Wikipedia「元号一覧 (日本)」）。1428年には三日病が流行した（Wikipedia「正長の土一揆」）。「痘瘡」の語は室町時代が初出、伊達政宗の失明は天然痘によるとされる（Wikipedia「天然痘」）。梅毒は日本では1512年に初めて文献に現れる（Wikipedia「梅毒」）。</span></li>
           <li>地震と津波<span>正平地震（1361年。Wikipedia「正平地震」）、明応地震（1498年。浜名湖が今切で海とつながり、鎌倉にも津波が及んだ。Wikipedia「明応地震」）。</span></li>
         </ul>
+        <h3>立身の段（公家・皇族・守護家・女性・町と芸能・僧）</h3>
+        <ul>
+          <li>公家の官職<span>殿上人は清涼殿の殿上間に昇ること（昇殿）を許された四位・五位の者（Wikipedia「殿上人」）。羽林家は近衛少将・中将を兼ね、参議から中納言、最高は大納言まで進む武官の家柄（Wikipedia「羽林家」）。名家は侍従や弁官（蔵人・蔵人頭を兼任）などの文官職を経て中納言・大納言に進む（Wikipedia「名家 (公家)」）。蔵人頭は定員2名で、蔵人と殿上人を指揮し、勅旨や上奏の伝達、天皇身辺の世話を取り仕切り、殿上の首席で「貫首」とも呼ばれ、三位や参議に任じられると離任した（Wikipedia「蔵人頭」）。公卿は大臣・大納言・中納言・参議と従三位以上の者（Wikipedia「公卿」）。大臣になれるのは清華家（大臣・大将を兼ねて太政大臣まで）と摂家（Wikipedia「清華家」「摂家」）。</span></li>
+          <li>公家の家業<span>飛鳥井家の雅親は将軍足利義政・義尚や公家・諸大名に和歌・蹴鞠を伝授した（Wikipedia「飛鳥井家」）。山科家は内蔵頭を独占し、装束・衣紋を家業とした（Wikipedia「山科家」）。</span></li>
+          <li>内裏の女房<span>天皇に仕える上の女房の筆頭は典侍（事実上の女官長）で、掌侍がこれに次ぐ（Wikipedia「女房」）。掌侍の第一臈を勾当内侍といい、御所の長橋に居室があったことから長橋局とも呼んだ（Wikipedia「掌侍」）。『お湯殿の上の日記』は御所の女官が当番制で書き継いだ日記で、文明9年（1477年）の分から伝わる（Wikipedia「お湯殿の上の日記」）。</span></li>
+          <li>品位と式部卿<span>品位は親王・内親王の位階で、一品から四品まであり、叙されていない親王は無品と称した（Wikipedia「品位 (位階)」）。式部卿は812年から四品以上の親王が任じられる慣例となった（Wikipedia「式部卿」）。内親王宣下（Wikipedia「内親王」）。</span></li>
+          <li>門跡と僧綱<span>僧綱は僧正・僧都・律師からなる僧官（Wikipedia「僧綱」）。尋尊は少僧都・大僧都を経て僧正となり、1456年に興福寺別当（Wikipedia「尋尊」）。中世には天台三門跡（妙法院・青蓮院・三千院）から法親王が天台座主に就くことが多くなった（Wikipedia「天台座主」）。</span></li>
+          <li>守護家の段<span>家督は室町時代に嫡子相続を原則とした（Wikipedia「家督」）。守護代も自らの代理人として小守護代を置いた（Wikipedia「守護代」）。相伴衆は将軍の殿中の宴席や他家訪問に随従・相伴する役で、管領家の庶家や有力守護大名（山名・一色・畠山・細川・赤松・京極・大内）に限られ、管領に次ぐ席次を与えられた。役職としての成立は足利義教の永享年間と推定される（Wikipedia「相伴衆」）。守護大名は15世紀後期〜16世紀初頭ごろ一部が戦国大名となり、駿河今川氏や甲斐武田氏のように守護大名に出自をもつ戦国大名家もある（Wikipedia「守護大名」「戦国大名」）。</span></li>
+          <li>武家の妻と後家<span>正室（Wikipedia「正室」）。後家や女子に与えられた所領は一期分とされた（Wikipedia「一期分」）。今川氏親の正室・寿桂尼は、1526年に氏親が没して14歳の氏輝が家督を継ぐと、自身の印判を用いて公的文書を発給し、今川氏の国務を取り仕切った（Wikipedia「寿桂尼」）。</span></li>
+          <li>町と海の段<span>堺の会合衆は、1484年に三村社（開口神社）の祭礼で頭を務めた記事が初見で、人数は36人とされるが文明年間は10人と見える（Wikipedia「会合衆」）。博多は中世、大商人の合議制で治められた（Wikipedia「博多」）。問丸は室町時代に問屋へと展開した（Wikipedia「問丸」）。守護大名は周辺の海賊衆に領内の田畑を警固料の名目で与え、警固衆に組み入れた（Wikipedia「水軍」）。</span></li>
+          <li>曲舞・猿楽の大夫・山水河原者<span>曲舞は物語に韻律をつけた歌舞で、男装した女性による女曲舞もあった（Wikipedia「曲舞」）。観阿弥は南北朝に流行した曲舞の音曲を猿楽に取り入れた（Wikipedia「観阿弥」）。幸若舞は室町時代に流行し武家に愛好された曲舞の一種（Wikipedia「幸若舞」）。猿楽座の長を大夫といい、古くは「シテ」の尊称としても使われた（Wikipedia「太夫」）。音阿弥は1433年に観世大夫となり、1464年の糺河原の勧進猿楽にも出た（Wikipedia「音阿弥」）。作庭に携わった熟練の河原者を山水河原者とも称する（Wikipedia「善阿弥」）。</span></li>
+          <li>五山の寺格と公帖<span>十刹は五山に次ぎ諸山の上、諸山は五山・十刹の下の寺格（Wikipedia「十刹」「諸山」）。足利将軍家が五山十刹などの住持を任じる辞令を公帖と呼び、室町中期以後は実際には住まない僧に名誉の住持職を与える「坐公文」も出され、その礼銭は幕府の重要な財源になった（Wikipedia「公帖」）。1379年に春屋妙葩が初代の僧録司、1398年からは相国寺鹿苑院の院主が僧録を兼ねた（鹿苑僧録。Wikipedia「僧録」）。尼五山は京都の景愛寺・護念寺・檀林寺・恵林寺・通玄寺と鎌倉の5寺で、筆頭は景愛寺（Wikipedia「尼五山」）。</span></li>
+          <li>林下<span>五山十刹など幕府の庇護と統制下にあった叢林に対し、在野の禅寺を林下といい、大徳寺・妙心寺が代表（Wikipedia「林下」）。妙心寺は1399年に義満に寺領を没収され、1467年に伽藍を焼失、1477年に雪江宗深が再興した（Wikipedia「妙心寺」）。大徳寺は1453年に焼け、応仁の乱後は一休が堺の豪商・尾和宗臨らの協力で復興した（Wikipedia「大徳寺」）。一休は1474年に勅命で大徳寺の住持（Wikipedia「一休宗純」）。</span></li>
+          <li>浄土真宗（一向宗）<span>僧侶にも肉食妻帯が許される（Wikipedia「浄土真宗」）。住職の妻を坊守と呼ぶ用法は1343年には確認できる（Wikipedia「坊守」）。蓮如は1457年に本願寺第8代を継ぎ、門徒個人の「道場」、村落ごとの「惣道場」の本尊に名号を与え、1473年に『正信偈』『三帖和讃』を開版、1489年に実如に寺務を譲り、1496年に大坂御坊を建てた（Wikipedia「蓮如」）。寺内町は環濠に囲まれ、坊主など宗教関係者と信仰者の町屋で構成された（Wikipedia「寺内町」）。山科本願寺は1483年に完成（Wikipedia「山科本願寺」）。1516年に実如が一門衆・一家衆を定めた（Wikipedia「一家衆」）。石山合戦は1570〜1580年（Wikipedia「石山合戦」）。</span></li>
+          <li>法華宗<span>日親は京都で辻説法を行い、1440年に『立正治国論』で直訴しようとして投獄され、「鍋かぶり日親」と呼ばれた（Wikipedia「日親」）。朝廷の公認を得て広まり、僧正・僧都に任じられる者が多くなると延暦寺が反発した。1532〜33年には将軍の命で一向一揆と戦い、1547年に延暦寺と和議、二十一本山のうち15か寺が再建された（Wikipedia「法華一揆」）。</span></li>
+          <li>時衆と浄土宗<span>賦算は「南無阿弥陀仏、決定往生六十万人」と記した念仏札を配ることで、時宗は鎌倉時代から室町時代にかけて大いに発展した（Wikipedia「賦算」）。増上寺は1393年、浄土宗第8祖の聖聡のとき真言宗から浄土宗に改めた（Wikipedia「増上寺」）。</span></li>
+          <li>天台・真言の大寺<span>学侶は公家や武家の出の僧が占め、検校や阿闍梨などの高位を独占した。身分の低い出の堂衆や行人は世俗の業務に従事させられた（Wikipedia「学侶」）。堂衆（衆徒）は学侶より下位、行人より上位とされ、寺院内の警備や管理運営の実務を扱った（Wikipedia「堂衆」）。1435年、義教に有力僧を斬られた延暦寺の僧が根本中堂に火を放って焼身した（Wikipedia「延暦寺」）。根来寺は室町末期に坊舎450を数え、1万余の根来衆を擁し、種子島から伝わった火縄銃一挺を僧が持ち帰った（Wikipedia「根来寺」）。</span></li>
+        </ul>
         <h3>名付け</h3>
         <ul>
           <li>幼名<span>松寿丸・幸鶴丸・虎寿丸・勝千代・虎千代・塩法師丸・鶴丸・吉法師・日吉丸・犬千代・竹千代・梵天丸などの実例（Wikipedia「幼名」）。一休の幼名は千菊丸（Wikipedia「一休宗純」）、太田道灌は鶴千代（Wikipedia「太田道灌」）。</span></li>
@@ -767,14 +813,14 @@ button{font-family:inherit;color:inherit;}
           <li>庶民と地侍の家計は「働き手の数×1人あたりの稼ぎ − 食べる口の数」で計算しています。</li>
           <li>武士・足軽の死にやすさ（私闘・待ち伏せ・戦）は、身分ごとの死亡率を示す史料がないため、ゲーム上の割り切りです。応仁の乱のあとは、村にも戦の兵が通る年が増えるようにしています。</li>
           <li>体（体力）が0になると、その年のうちに死にます。</li>
-          <li>立身の段（若党・地侍・国人領主・重臣、足軽・足軽大将、百姓・おとな、町衆・店持ち・月行事）と、武功の数・段の境目・取り立ての褒美・小競り合いの起きやすさ・討たれる確率は、ゲーム上の設定です。言葉と身分の関係は上の典拠によりますが、だれがどれだけの働きで取り立てられたかを数で示す史料はありません。</li>
+          <li>立身の段（若党・地侍・国人領主・重臣、足軽・足軽大将、百姓・おとな、町衆・店持ち・土倉・月行事・会合衆、馬借・問屋、漁民・舟持ち・警固衆、芸能民・曲舞・大夫・庭師、下人の解き放ち、公家の官職、女房、皇族の品位、守護家、武家と公家の妻・後家、僧と尼の宗派ごとの段）と、武功や「〜の功」の数・段の境目・取り立ての褒美・小競り合いの起きやすさ・討たれる確率は、ゲーム上の設定です。だれでも段を上がれるように作っていますが、実際の昇進は家柄や縁故、時の運に大きく左右されました。出家したときの宗旨は選べるようにしていますが、実際には家や土地の縁で決まることが多かったはずです。言葉と身分の関係は上の典拠によりますが、だれがどれだけの働きで取り立てられたかを数で示す史料はありません。</li>
           <li>能力の効き方、財の使い道の値段と効き目は、ゲーム上の設定です。</li>
           <li>徳は生きているあいだの損得には効かず、死後の往生判定と次の生まれにだけ効きます。一向宗の門徒は往生しやすくしています（阿弥陀仏にまかせる、という教えにちなむゲーム上の設定）。</li>
           <li>死後の「振り返り」は、一生のうちの節目を、ゲームが自動で選んで並べたものです。</li>
           <li>辞世の歌は、このゲームのための創作です。</li>
           <li>効果音は平安版と共通で、ブラウザの機能で合成したものです。ドット絵はこのゲームのための描き下ろしの想像図です。</li>
           <li>説話や日記の逸話は、その時代の空気を伝える「典拠」として示しています。実際に誰の身にも起きたことを保証するものではありません。</li>
-          <li>確かめられなかったため入れなかったもの：都までの旅の日数、関所の具体的な数、土倉の利率、宮座の席次の実例、庶民の女性の実名の実例、身分ごとの人口比の数字、室町時代の生命表。立身の段として、ほかに「小百姓」「足軽の小頭・足軽頭」「町年寄」も考えましたが、室町時代の用例を確かめられなかった（足軽頭・小頭・町年寄は江戸時代の記述しか見つからなかった）ため使っていません。</li>
+          <li>確かめられなかったため入れなかったもの：都までの旅の日数、関所の具体的な数、土倉の利率、宮座の席次の実例、庶民の女性の実名の実例、身分ごとの人口比の数字、室町時代の生命表。立身の段として、ほかに「小百姓」「足軽の小頭・足軽頭」「町年寄」も考えましたが、室町時代の用例を確かめられなかった（足軽頭・小頭・町年寄は江戸時代の記述しか見つからなかった）ため使っていません。このほか、公家の「家業」の具体的な講釈の例、曹洞宗の室町時代の広がり、律宗の室町時代の動き、遊行上人（時衆の長）への道、熊野比丘尼、博多の「年行司」（江戸時代の記述しか見つからなかった）、「網元」（近世の制度）、遊女屋の「長者」、宮家（世襲親王家）を新しく立てる道、管領・四職への道（家が限られている）、本願寺の「一家衆」への道（法主の血縁が中心）は、確かめきれないか時代や家柄が合わないため、段にしていません。</li>
         </ul>
       </div>
       <button class="btn sub" id="btnSrcBack">戻る</button>
@@ -998,7 +1044,7 @@ function renderBook(){
   const odds = (p) => "およそ" + fmtInt(Math.round(1 / p)) + "人に1人";
   // たどった道
   const seenP = new Set(); b.forEach(x => (x.paths || []).forEach(i => seenP.add(i)));
-  const RARE_PATHS = ["kugyo", "zaikoku", "kokin", "nyobo", "monzeki", "bikuni", "doboshu", "niwashi", "gekokujo", "yamashiro", "kaga", "wako", "kenmin", "kirishitan", "zenji", "katoku"];
+  const RARE_PATHS = ["shoban", "daimyo", "egoshu", "keigo", "tayu", "hon", "naishi", "doso", "kugyo", "zaikoku", "kokin", "nyobo", "monzeki", "bikuni", "doboshu", "niwashi", "gekokujo", "yamashiro", "kaga", "wako", "kenmin", "kirishitan", "zenji", "katoku"];
   const commonP = H.PATHS.filter(x => !RARE_PATHS.includes(x.id)), rareP = H.PATHS.filter(x => RARE_PATHS.includes(x.id));
   // 往生
   const oj = { "極楽往生": 0, "六道輪廻": 0, "地獄行き": 0 }; b.forEach(x => { if (x.ojo in oj) oj[x.ojo]++; });
@@ -1297,8 +1343,12 @@ function addRow(l, target){
 /* ---------- 財を使う（いつでも） ---------- */
 function renderSpendBar(){
   const opts = S && S.alive ? H.spendOptions(S) : [];
-  $("spendRow").hidden = !opts.length;
-  if (!opts.length) return;
+  const y = S && S.alive ? H.yojoInfo(S) : null;
+  $("spendRow").hidden = !opts.length && !y;
+  if (!opts.length && !y) return;
+  $("btnSpend").textContent = opts.length ? "財を使う" : (y.done ? "今年は休んだ" : "体を休める");
+  $("btnSpend").disabled = !opts.length && !y.can;
+  if (!opts.length) { $("spendW").textContent = H.fmtW(S.wealth) + " 貫"; return; }
   $("spendW").textContent = H.fmtW(S.wealth) + " 貫";
   const can = opts.filter(o => !o.disabled);
   $("btnSpend").classList.toggle("glow", can.some(o => o.cost >= 2 * (H.STATUS[S.st].sc || 1)));
@@ -1314,7 +1364,19 @@ function openSpend(){
 function renderSpendSheet(){
   $("spLead").textContent = "手元の財は " + H.fmtW(S.wealth) + " 貫ほど。同じ使い道は、一年に一度までです。";
   const box = $("spOpts"); box.innerHTML = "";
-  H.spendOptions(S).forEach(o => {
+  const y = H.yojoInfo(S);
+  if (y) {
+    const b = document.createElement("button");
+    b.className = "opt"; b.type = "button";
+    b.innerHTML = "<b></b><span></span>";
+    b.querySelector("b").textContent = y.label + (/養生/.test(y.label) ? "" : "（養生）");
+    const d = "体↑ 一年に一度" + (y.cost ? "（財 " + H.fmtW(y.cost) + "）" : "");
+    b.querySelector("span").textContent = y.can ? d : (y.done ? "今年はもう済ませた　" : "財が足りない　") + d;
+    if (!y.can) b.disabled = true;
+    b.onclick = () => { const before = S.hp, w = S.wealth; const l = H.yojo(S); if (l) { addRow(l); hud(); flash("dHp", S.hp - before); flash("dZai", S.wealth - w, true); lastWealth = S.wealth; } renderSpendSheet(); };
+    box.appendChild(b);
+  }
+  H.spendOptions(S).filter(o => !(y && o.label === "薬草を煎じて飲む")).forEach(o => { // 養生と重なる使い道は出さない
     const b = document.createElement("button");
     b.className = "opt"; b.type = "button";
     b.innerHTML = "<b></b><span></span>";
@@ -1333,9 +1395,14 @@ function closeSpend(){
   $("spendBg").classList.remove("show");
   if (spendResume) { paused = false; setPauseIcon(); schedule(400); }
 }
-$("btnSpend").onclick = openSpend;
+$("btnSpend").onclick = () => {
+  if (S && S.alive && !H.spendOptions(S).length) { const y = H.yojoInfo(S); if (y && y.can) { const before = S.hp; const l = H.yojo(S); if (l) { addRow(l); hud(); flash("dHp", S.hp - before); } } return; }
+  openSpend();
+};
 $("btnSpendClose").onclick = closeSpend;
 $("spendBg").addEventListener("click", (e) => { if (e.target === $("spendBg")) closeSpend(); });
+// 過ごし方のボタンは畳んでおき、「変える」で開く（画面を一生の記録に譲るため）
+document.querySelector(".plan-now").addEventListener("click", () => $("planBar").classList.toggle("open"));
 function renderPlans(){
   const bar = $("planBar");
   const opts = S && S.alive ? H.planOptions(S) : [];
@@ -1355,7 +1422,7 @@ function renderPlans(){
     const b = document.createElement("button");
     b.type = "button"; b.textContent = o.short; b.title = o.label + "：" + H.planHint(o.eff);
     b.setAttribute("aria-pressed", o.id === cur ? "true" : "false");
-    b.onclick = () => { const l = H.setPlan(S, o.id); if (l) addRow(l); renderPlans(); };
+    b.onclick = () => { const l = H.setPlan(S, o.id); if (l) addRow(l); $("planBar").classList.remove("open"); renderPlans(); };
     box.appendChild(b);
   });
 }
@@ -1365,7 +1432,7 @@ const TIPS = {
   en: ["縁", "人とのつながりと評判。結婚の話、出世、政変や下剋上の成否に効くほか、飢饉・重い病・借銭のときに、親類や近所の人、講の仲間が助けてくれる見込みにも効きます。60を超えると上がりにくくなります。"],
   toku: ["徳", "積んだ功徳。生きているあいだの損得には効きません。効くのは死後です。往生判定（極楽・輪廻・地獄）と、次の生まれ（六道輪廻）を左右します。寄進や念仏、看病で上がり、銭貸しや乱妨取りで下がります。"],
   zai: ["財（貫）", "家の蓄え。銭に換算したゲーム上の単位です。マイナスは借銭で、利息がかさみます。借りが膨らむと飢えて体が弱り、欠落や身売りに追い込まれます。徳政が出れば、帳消しになることもあります。"],
-  rise: ["立場", "今の立場と、次の段までの道のり。侍（若党・地侍・国人）と足軽は、小競り合いや城の番で武功を立てると、取り立ての話が来て、褒美（知行・胴丸と馬・城館など）を選べます。先駆けするほど武功は大きく、討たれやすくもなります。百姓は財で名主職を買うか寄合で選ばれて村のおとなに、さらに地侍に。町衆は店を構えて、町の月行事に。"],
+  rise: ["立場", "今の立場と、次の段までの道のり。どの生まれにも段があり、次の段に届くと分岐が来て、褒美（実入り・縁・新しい過ごし方など）を選べます。侍（若党・地侍・国人）と足軽は武功で、公家は出仕の功で官職（殿上人→蔵人頭→参議→中納言→大納言）を、内裏の女房は掌侍・典侍を、皇族は品位を進めます。守護家は家督→相伴衆・戦国大名、武家と公家の妻は奥を取り仕切り、夫亡きあとは後家として家を預かります。百姓は財や寄合で村のおとなに、町衆は店を構えて土倉・酒屋や月行事・会合衆に、馬借は問屋に、漁民は舟持ちから警固衆に。芸能民は曲舞・猿楽の大夫・庭師へ、下人は解き放たれる道があります。出家すると宗旨を選び、五山・林下・一向宗・法華宗・時衆・浄土宗・天台真言で、それぞれの段を上がります。積もり方は、選んだ過ごし方で大きく変わります（「次の段へ」に書いてあります）。"],
   risk: ["今年の危うさ", "これから始まる一年に、どれくらい命の危険があるかの目安です。幼さ・老い・体の弱り・疫病・飢饉・戦乱・お産・危険な仕事が重なるほど高くなります。過ごし方を変えたり、養生したりして備えられます。"]
 };
 let tipOpen = null;
@@ -1400,7 +1467,7 @@ function renderRisk(){
   $("riskLabel").textContent = rk.label;
   $("riskWhy").textContent = rk.reasons.length ? "（" + rk.reasons.slice(0, 3).join("・") + "）" : "";
   const y = H.yojoInfo(S), yb = $("btnYojo");
-  yb.hidden = !y;
+  yb.hidden = true; // 養生は「財を使う」にまとめた
   if (y) { yb.textContent = y.done ? "今年は養生済み" : "養生する" + (y.cost ? "（財 " + H.fmtW(y.cost) + "）" : ""); yb.disabled = !y.can; yb.title = y.label; }
 }
 $("btnYojo").onclick = (e) => { e.stopPropagation(); const before = S.hp, w = S.wealth; const l = H.yojo(S); if (l) { addRow(l); hud(); flash("dHp", S.hp - before); flash("dZai", S.wealth - w, true); lastWealth = S.wealth; } };
@@ -1476,7 +1543,11 @@ function openChoice(c){
 /* ---------- 過去帳 ---------- */
 let RES = null;
 function recordText(s, r){
+  if (s.flags.sengokuVia === "shugo") return ["戦国大名として、領国の掟や書状に名が残りました。", "あなたの印判の押された文書が、どこかの寺の箱に眠っています。"];
   if (s.flags.sengoku) return ["戦国大名として、合戦の記録や書状に名が残りました。", "主家を追った話は、たいてい相手の側の記録に書かれます。"];
+  if (s.flags.goken === "kouken") return ["あなたの印判を押した文書が、何通か残ったかもしれません。", "名前の代わりに、印の文字だけが残ります。"];
+  if (s.flags.ny >= 2) return ["女官の当番の日記に、あなたの手が残ったかもしれません。", "誰が書いたかは、筆跡でしか分かりません。"];
+  if (s.flags.sogo || (s.st === "so" && (s.flags.mlv || 0) >= 2)) return ["寺の住持の名簿に、名が載りました。", "歴代の住持の何代目、とだけ。"];
   if (s.rank >= 14 && s.st !== "so") return ["公卿の名簿に名が載りました。", "毎年の官職と位階が、几帳面に記録されています。家領の年貢の額は、記録されていません。"];
   if (s.st === "shugo" || (s.st === "kuge" && s.sex === "m")) return ["誰かの日記に、ときどき名前が出てきます。", "「某、来たる。太刀一腰を持参」とだけ。"];
   if (s.flags.doboshu) return ["阿弥号だけが、将軍家の記録に残りました。", "本当の名は、誰も書き留めませんでした。"];
