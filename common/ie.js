@@ -16,7 +16,7 @@
     { id: "muromachi", name: "室町", from: 1336, path: "muromachi", ready: true },
     { id: "edo", name: "江戸", from: 1603, path: "edo", ready: true }
   ];
-  const KEY_HANDOFF = "heian550_ie", KEY_LINEAGE = "heian550_kakeizu", MAX_LINEAGE = 500;
+  const KEY_HANDOFF = "heian550_ie", KEY_LINEAGE = "heian550_kakeizu", MAX_LINEAGE = 2000; // 一件は小さいので多めに残す（継がなかった代の記録も入る）
 
   function eraById(id) { return ERAS.find(e => e.id === id) || null; }
   // その年を含む時代（公開済みかどうかは問わない）
@@ -51,7 +51,13 @@
     return Object.values(m).sort((a, b) => b.last.dy - a.last.dy);
   }
   function clearLineage() { remove(KEY_LINEAGE); }
+  // 跡取りを選んだら、その代の記録に「誰が継いだか」を残す（ci：子の番号、gi：孫の番号）
+  function setHeir(houseId, gen, who) {
+    const a = loadLineage();
+    for (let i = a.length - 1; i >= 0; i--) if (a[i].house === houseId && a[i].gen === gen && a[i].played !== false) { a[i].heir = who; write(KEY_LINEAGE, a.slice(-MAX_LINEAGE)); return true; }
+    return false;
+  }
   function newHouseId() { return "h_" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
 
-  return { ERAS, eraById, eraOf, destOf, saveHandoff, loadHandoff, clearHandoff, loadLineage, addLineage, houseLineage, houses, clearLineage, newHouseId, KEY_HANDOFF, KEY_LINEAGE };
+  return { ERAS, eraById, eraOf, destOf, saveHandoff, loadHandoff, clearHandoff, loadLineage, addLineage, houseLineage, houses, clearLineage, setHeir, newHouseId, KEY_HANDOFF, KEY_LINEAGE };
 });

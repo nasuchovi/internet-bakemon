@@ -6,6 +6,8 @@
    - 過去帳の綴り・図鑑、出典の画面
    - 幅320pxで横にはみ出さないこと
    - 家を継ぐ：過去帳の「家を継ぐ」→家督の画面→跡取りの一生、家の綴り、表紙の案内、室町の世から来た跡取りの受け取り
+   - 孫を跡取りにする受け渡しと、家系図（綴りの「家」の欄。common/kakeizu.js）
+   - 一人前の分岐・家督のあとの分岐（家業と、ほかの職への道）が幅320pxで崩れないこと
    - ドット絵：生まれ・暮らし向きごとの住まいがエラーなく描けること
 ========================================================= */
 "use strict";
@@ -210,9 +212,74 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
   await p.click("#btnBook2"); await p.waitForTimeout(300);
   await p.click("#tabIe"); await p.waitForTimeout(200);
   ok(await p.isVisible("#paneIe .ie-tree"), "家を継ぐ：綴りの「家」の欄が出ない");
-  ok(((await p.textContent("#paneIe")) || "").includes("第2代"), "家を継ぐ：家の綴りに第2代が出ない");
+  ok(((await p.textContent("#paneIe")) || "").includes("第二代"), "家を継ぐ：家の綴りに第二代が出ない");
+  ok((await p.$$("#paneIe .kz-gen")).length >= 2, "家系図：代々の枠が描かれない");
+  ok((await p.$$("#paneIe .kz-kid.heir")).length >= 1, "家系図：跡取りの印が出ない");
   ok(await wide(p) <= 320, "家を継ぐ：家の綴りが横にはみ出す");
   await p.click("#tabLives"); await p.click("#btnBookBack"); await p.waitForTimeout(300);
+
+  // 孫を跡取りにする（docs/ie.md 8）：過去帳に孫のボタン → 家督の画面（祖父母の跡）→ 家系図に「継がなかった代」
+  await p.evaluate(() => { Ie.clearLineage(); Ie.clearHandoff(); });
+  const gOk = await p.evaluate((G) => {
+    const E = window[G];
+    for (let i = 0; i < 6000; i++) {
+      const s = E.autoLife({ status: E.BIRTH_KEYS[i % (E.BIRTH_KEYS.length - 1)], year: 1640 + (i % 150) });
+      const c = E.heirCandidates(s, Ie);
+      if (!c.some(x => x.rel === "孫" && x.to === ERA)) continue;
+      S = s; RES = null; finish(); return true;
+    }
+    return false;
+  }, G);
+  ok(gOk, "孫が継ぐ：孫のいる一生が作れない");
+  if (gOk) {
+    await p.waitForTimeout(500);
+    ok(((await p.textContent("#kIeList")) || "").includes("孫・"), "孫が継ぐ：過去帳に孫のボタンが出ない");
+    ok(await wide(p) <= 320, "孫が継ぐ：過去帳の「家を継ぐ」の欄が横にはみ出す");
+    const gb = await p.$$("#kIeList .btn");
+    let clicked = false;
+    for (const b of gb) if (((await b.textContent()) || "").includes("孫・")) { await b.click(); clicked = true; break; }
+    ok(clicked, "孫が継ぐ：孫のボタンが押せない");
+    await p.waitForTimeout(3600);
+    ok(await p.isVisible("#screen-heir.active"), "孫が継ぐ：家督の画面が出ない");
+    ok(/祖父|祖母/.test((await p.textContent("#ihPrev")) || ""), "孫が継ぐ：先代が祖父母として出ない");
+    ok(((await p.textContent("#ihHouse")) || "").includes("第三代"), "孫が継ぐ：家の代が二つ進まない（" + (await p.textContent("#ihHouse")) + "）");
+    ok(!/undefined|NaN/.test((await p.textContent("#screen-heir")) || ""), "孫が継ぐ：家督の画面に undefined が混ざる");
+    ok(await wide(p) <= 320, "孫が継ぐ：家督の画面が横にはみ出す");
+    const lin2 = await p.evaluate(() => Ie.loadLineage().map(r => r.gen + ":" + (r.played === false ? "x" : "o") + ":" + (r.heir ? "h" : "-")));
+    ok(lin2.join(",") === "1:o:h,2:x:h", "孫が継ぐ：家の綴りの記録が違う（" + lin2.join(",") + "）");
+    await p.evaluate(() => { renderIeBook(); show("book"); setTab("ie"); });
+    await p.waitForTimeout(300);
+    ok(((await p.textContent("#paneIe")) || "").includes("継がなかった代"), "家系図：継がなかった代が出ない");
+    ok(((await p.textContent("#paneIe")) || "").includes("跡取り"), "家系図：孫の跡取りが出ない");
+    ok(await wide(p) <= 320, "家系図：孫の代の家系図が横にはみ出す");
+    await p.click("#tabLives"); await p.click("#btnBookBack"); await p.waitForTimeout(300);
+  }
+
+  // 家業と、ほかの職への道（docs/ie.md 10）：一人前の分岐と、家督のあとの分岐
+  for (const [st, sex] of [["chonin", "m"], ["hyakusho", "f"], ["kawata", "m"], ["bushi", "m"], ["gyomin", "f"], ["ronin", "m"]]) {
+    const n = await p.evaluate(([st, sex]) => { paused = true; show("life"); S = (window._origNew || Edo.newLife)({ status: st, sex, year: 1790 }); S.age = st === "bushi" ? 14 : 15; S.year = S.birthYear + S.age; S.queue = []; const c = Edo.chIchinin(S); S.queue.push(c); openChoice(c); return c.options.length; }, [st, sex]);
+    await p.waitForTimeout(200);
+    ok(n >= 3, st + "/" + sex + "：一人前の分岐の道が少ない（" + n + "）");
+    ok(await p.isVisible("#choiceBg.show"), st + "/" + sex + "：一人前の分岐が出ない");
+    ok(await wide(p) <= 320, st + "/" + sex + "：一人前の分岐が横にはみ出す");
+    const o = await p.$$("#cOpts .opt:not([disabled])");
+    await o[o.length - 1].click(); await p.waitForTimeout(200);
+    await p.evaluate(() => { paused = true; });
+    ok(await p.evaluate(() => (S.age < 15 || !!Edo.riseInfo(S)) && !!Edo.curLabel(S)), st + "/" + sex + "：道を選んだあとの段がない");
+  }
+  {
+    const hOk = await p.evaluate((G) => { const E = window[G]; for (let i = 0; i < 4000; i++) { const s = E.autoLife({ status: ["chonin", "hyakusho", "gyomin", "shokunin"][i % 4] }); const c = E.heirCandidates(s, Ie).filter(x => x.rel === "子" && x.age >= 18 && x.age <= 40 && x.to === ERA); if (!c.length) continue; E.summary(s); Ie.saveHandoff(E.makeHandoff(s, c[0].i, Ie)); renderIeWait(); show("title"); return true; } return false; }, G);
+    ok(hOk, "家督のあと：大人の跡取りが作れない");
+    await p.waitForTimeout(300);
+    await p.click("#btnIeGo"); await p.waitForTimeout(3600);
+    await p.evaluate(() => { paused = false; });
+    await p.click("#btnHeirLive"); await p.waitForTimeout(1500);
+    ok(await p.isVisible("#choiceBg.show") && ((await p.textContent("#cTitle")) || "").includes("家督のあとで"), "家督のあと：家業を続けるか別の道に進むかの分岐が出ない（" + (await p.textContent("#cTitle")) + "）");
+    ok(((await p.textContent("#cOpts")) || "").includes("家は守りつつ、"), "家督のあと：「家は守りつつ、」の道が出ない");
+    ok(await wide(p) <= 320, "家督のあと：分岐が横にはみ出す");
+    ok(await liveToDeath(p, true), "家督のあと：跡取りの一生が終わらない");
+    for (let k = 0; k < 40 && !(await p.isVisible("#screen-death.active")); k++) { if (await p.isVisible("#endAsk.show")) await p.click("#eaNo"); await p.waitForTimeout(250); }
+  }
   // 家が絶えたとき・試しモード
   ok(await deathWith("none", 0, false), "家を継ぐ：子のいない一生が作れない");
   await p.waitForTimeout(300);

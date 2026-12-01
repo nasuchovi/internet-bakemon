@@ -459,6 +459,8 @@ button{font-family:inherit;color:inherit;}
 .ie-tree li{border-left:3px solid var(--ink);padding:5px 0 5px 10px;font-size:13.5px;line-height:1.6;}
 .ie-tree li b{display:block;font-size:14.5px;}
 .ie-tree li small{display:block;font-size:12px;color:var(--ink-soft);}
+.ie-grand{margin-top:10px;border-top:1px dashed var(--rule);padding-top:6px;}
+.ie-grand summary{cursor:pointer;font-size:13.5px;font-weight:800;color:var(--ink);padding:6px 0;letter-spacing:.05em;}
 .ie-tree li.era{border-left:3px dashed var(--shu);color:var(--shu);font-size:12px;letter-spacing:.2em;font-weight:800;}
 .risk-row .spend-btn{flex:none;white-space:nowrap;margin-left:auto;padding:5px 10px;font-size:12px;}
 .risk-row .spend-btn[disabled]{opacity:.45;cursor:not-allowed;}
@@ -787,7 +789,7 @@ button{font-family:inherit;color:inherit;}
         </ul>
         <h3>立場の段（立身）</h3>
         <ul>
-          <li>位階と労<span>毎年正月の叙位のほか、成選の文書に代わって「十年労帳」などが叙位の場に登場した。従五位下への叙位は特に重んじられ、叙爵・栄爵と呼ばれた（Wikipedia「叙位」）。ゲームの「労」は、除目までに積もる働きを数値にしたもので、満ちると位が上がります。</span></li>
+          <li>位階と労<span>毎年正月の叙位のほか、成選の文書に代わって「十年労帳」などが叙位の場に登場した。従五位下への叙位は特に重んじられ、叙爵・栄爵と呼ばれた（Wikipedia「叙位」）。ゲームの「労」は、除目までに積もる働きを数値にしたもので、満ちると除目を待つ身になります（上がれるかは縁と運と財しだい。下の「昇進の難しさ」を参照）。</span></li>
           <li>品位<span>親王・内親王の位階は一品から四品で、品位のない親王は無品と称した。品位に応じて品田・品封を賜った（Wikipedia「品位 (位階)」）。</span></li>
           <li>女房と内侍司<span>平安時代半ば以降、内侍司が事実上唯一の後宮官司となった。典侍（ないしのすけ）は大納言・中納言を中心に公卿の娘が多く選ばれ、掌侍（ないしのじょう）がその下に置かれた（Wikipedia「内侍司」）。中級貴族（受領階級）の娘の出仕が多く、道長の時代には大臣・公卿の家の娘が上臈女房として出仕した例もある（Wikipedia「女房」）。</span></li>
           <li>乳母から三位へ<span>紫式部の娘・大弐三位（藤原賢子）は1017年ごろ彰子に出仕し、1025年に親仁親王（後冷泉天皇）の乳母となり、1054年の即位とともに従三位に叙された（Wikipedia「大弐三位」「乳母」）。</span></li>
@@ -805,6 +807,18 @@ button{font-family:inherit;color:inherit;}
           <li>宗ごとの出来事<span>正暦4年（993）の円仁派・円珍派の衝突と、円珍派の園城寺への移住（Wikipedia「園城寺」）。覚鑁の大伝法院建立（1132年）と密厳院の焼き討ち（1140年、Wikipedia「覚鑁」）。南都焼討（治承4年12月28日、Wikipedia「南都焼討」）と、重源の東大寺大勧進職（1181年、Wikipedia「勧進」）。空海の入定（835年）と弘法大師の諡号（921年、Wikipedia「空海」）。</span></li>
           <li>聖と修験<span>空也は在俗の修行者として諸国を巡って道や橋を造り、938年から京の東市などで念仏を勧めて市聖・阿弥陀聖と呼ばれ、948年に比叡山で受戒した（Wikipedia「空也」）。良忍の融通念仏（1117年、Wikipedia「良忍」）、法然の専修念仏（1175年、Wikipedia「法然」）。修験道の実践者は修験者・山伏と呼ばれ、真言系の当山派は聖宝に、天台系の本山派は増誉に端を発する（Wikipedia「修験道」「聖宝」）。増誉は1090年に白河上皇の熊野参詣の先達を務め、最初の熊野三山検校となった（Wikipedia「増誉」「熊野詣」）。</span></li>
           <li>確かめられなかったもの<span>平安時代の尼が位に上る道、後家が家と田を差配する権限（中世の後家相続の研究はある）、女性の田堵、平安京の職人の位、宿の女長者は、裏付けを確かめられなかったため段にしていません。「主人に信頼された下人」「家の女主（あるじ）」「名の知れた歌い手」などは、史料上の呼び名ではなく、ゲーム上の言い方です。</span></li>
+        </ul>
+        <h3>昇進の難しさ・失脚・財の出ていく先</h3>
+        <ul>
+          <li>除目に漏れる<span>清少納言は「すさまじきもの（興ざめなもの）」に「除目に司得ぬ人の家」を挙げた（『枕草子』）。春の県召・秋の司召の除目に漏れた人は、追儺の除目で任じられた（Wikipedia「除目」）。労（毎年の働き）が満ちても、除目で官を得られるかは縁・申文と贈り物・運しだいとし、漏れる年が続くこともある。この確率はゲーム上の割り切りです。</span></li>
+          <li>叙料・任料と年爵<span>院宮や寺社は、任官・叙位を望む者に叙爵料・任料を納めさせる代償として官位を与えることができた（年料給分。Wikipedia「年料給分」）。院や三宮に叙料を納めさせる代わりに叙爵する年爵があり、従五位下は栄爵と呼ばれた（Wikipedia「叙爵」）。このゲームでは、昇進のたびに口添えへの礼と叙料で財が要り（六位以下は身分の規模の0.6倍か財の6%、五位以上は2.5倍か12%）、六位以下の官人は「財を使う」から年爵で叙爵を願い出られる。額と確率はゲーム上の割り切りです。</span></li>
+          <li>成功・受領功・重任功・国宛<span>成功は、造営などの費用を出させる見返りに官職に任じる売官の一種で、受領が新任のために行う受領功、任期満了後に同じ国を重任されるための重任功などがあった。10世紀後期に成立し、院政期に盛んになった。闕官があれば補任された。朝廷は内裏や官衙・寺社の造営の費用を諸国に割り当てた（国宛）（Wikipedia「成功 (任官)」）。このゲームでは、980年からの受領の口は受領功と引き換え、1000年からは任期の終わりに重任功を積む話が来ることがあり、受領のあいだは国宛の費えがかかる。</span></li>
+          <li>散位の年<span>藤原為時は寛和2年（986）に官を辞したのち、一条朝ではしばらく散位の状況が続き、長徳2年（996）に越前守に任じられた（Wikipedia「藤原為時」）。このゲームでは、受領の任期が明けたあとや解官のあとに、数年の散位（官職のない身）を置き、禄が減り、労も積もりにくい。</span></li>
+          <li>解官・降格・讒言による左遷<span>勤務評定が悪いと懲戒として解官され、その年の俸禄は没収された。罪を犯した官人は官位を数等降格された（Wikipedia「解官」）。菅原道真は藤原時平の讒言で大宰員外帥に左遷された（Wikipedia「菅原道真」）。位が高いほど、受領として任国にいるほど、富んでいるほど失脚しやすくした確率は、ゲーム上の割り切りです。</span></li>
+          <li>宮仕えを退く<span>長保2年（1000）に定子が出産時に亡くなってまもなく、清少納言は宮仕えを辞した（Wikipedia「清少納言」）。</span></li>
+          <li>家が大きくなるほどの出費<span>摂関期には家政機関として別当・家令・知家事・案主・侍・書吏などが置かれ、政所・侍所・文殿・納殿などの実務機関が置かれた（Wikipedia「家司」）。このゲームでは、財が「生まれた家の蓄えの1.4倍」か身分ごとの目安を超えた分に、見栄・付き合い・一門や家来の扶養・寄進の頼みとして毎年2.5〜20%（超えた分が大きいほど重い）が出ていく。これはゲーム上の割り切りです。</span></li>
+          <li>群盗と強盗<span>坂東で租税などの運送を請け負った僦馬の党は、治安の悪化に備えて武装し、自らも群盗行為を行い、畿内にも現れて平安京の貴族邸内に及んだ。昌泰2年（899）には足柄峠・碓氷峠に関が置かれた（Wikipedia「僦馬の党」）。従五位下の貴族・藤原保輔は「強盗の張本、本朝第一の武略、追討の宣旨を蒙ること十五度」と記され、永延2年（988）に捕らえられて獄中で没した（Wikipedia「藤原保輔」）。富んだ家ほど狙われる確率は、ゲーム上の割り切りです。</span></li>
+          <li>荘園整理令<span>延喜2年（902）から天皇の代替わりごとにたびたび出された。寛徳2年（1045）の令は前任の国司の任期中以後に立てた国免荘を停止し、延久元年（1069）の令は記録荘園券契所で書類を審査して、石清水八幡宮は34か所のうち13か所が収公された。保元元年（1156）にも出された（Wikipedia「荘園整理令」）。このゲームでは、永観・寛徳・延久・康和・保元の年に、寄進して立てた荘園や券契のはっきりしない荘園を持つ人が損をすることがある。</span></li>
         </ul>
         <h3>政変</h3>
         <ul>
@@ -875,6 +889,23 @@ button{font-family:inherit;color:inherit;}
           <li>時代の境目<span>家を継ぐ年が1185年以後なら鎌倉の世、1336年以後なら室町の世の版へ移ります（江戸の版は制作中なので、それまでは室町の版のまま続きます）。一生の途中で境目をまたいでも、その一生は同じ版で最後まで生き、境目を越えるのは代替わりのときだけです。</span></li>
           <li>処分状（譲状）<span>所領などの財産を親族に譲るときの証文で、10世紀初頭から作られ、平安時代後期には書式が定まった（Wikipedia「譲状」）。古くは後家や女子にも所領が分けられ、のちに女子への譲りは一期分となり、やがてなくなっていく（Wikipedia「一期分」）。ゲームでは、貴族・官人・豪族・武士の家は跡取りに1.5、ほかの子に1の割合で分け、1150年以降は娘の分を0.5とする。庶民の家は、家と田を継ぐ跡取りに3、ほかの子に1。</span></li>
           <li>皇族の子<span>帝や后の子は皇子・皇女として、ほかの皇族の子は源の姓を賜って臣下として継ぐ。814年に嵯峨天皇が皇子3名に源氏を授けたのが始まりで、平安時代には源氏・平氏を与えるのが常例となった（Wikipedia「臣籍降下」）。</span></li>
+          <li>子の結婚と孫<span>明治維新以前は、男は元服、女は裳着ののち、あるいは同時に婚姻するのが一般的で、元服・裳着は数え12〜20歳ぐらいだった（Wikipedia「婚姻適齢」）。ゲームでは、子は娘が数え14・息子が数え16から40まで、年に17%ほどの見込みで結婚し（30を過ぎると下がる。下人の子は主人が決めるので10%、内親王は3%）、連れ合いがいて産める年なら年27%の見込みで子（孫）が生まれる。孫の死にやすさは、年齢ごとの基礎死亡率による。いずれもプレイヤー自身の結婚・出産と同じ水準。娘のお産で亡くなることもある。平安の貴族の婿取婚では、子は妻の家で養育されたが、婿の家系に位置づけられた（Wikipedia「婿取婚」）。</span></li>
+          <li>孫が家を継ぐ<span>過去帳の「家を継ぐ」には、生きている子のほかに、生きている孫も並ぶ。孫が継ぐと家の代は一代飛ばし、間の子は家系図に「継がなかった代」として残る。財は、間の子の取り分（間の子が亡くなっていれば、その分を足して分け直したもの）を受け継ぐ。継嗣令は嫡継承を原則とし、嫡子が死んだり廃されたりしたときは、まず嫡孫を立て、次に嫡子の同母弟、その次に庶子を立てると定めた（Wikipedia「継嗣令」）。</span></li>
+          <li>家系図<span>綴りの「家」の欄に、代々の当主と、それぞれの子・孫、誰が家を継いだかを描く（共通の部品 common/kakeizu.js）。</span></li>
+        </ul>
+        <h3>家業と、ほかの職への道</h3>
+        <ul>
+          <li>遊び方の決まり<span>どの生まれにも、一人前（貴族・官人は元服・裳着の数え13、豪族・京の庶民・下人・俘囚・傀儡子は数え15、農民・漁民は数え16）の分岐で「家業を継ぐ」のほかに、その年・地域・身分・性別でありえた道を2〜4つ出す（多いときは、その年に話の来た4つ）。数え21〜46のあいだにも、ときどき（一生に二度まで）職を変える話が来る。一人前を過ぎてから家を継いだときは、家督の画面のあとに一度だけ「家業を続ける／家は守りつつ、別の道に進む」を選べる。道を変えると身分・過ごし方・立場の段も変わるが、家の綴りは続く。例外：814年より前の親王は、臣籍降下（源氏賜姓）がまだないので、ほかの道は出家だけ。</span></li>
+          <li>『新猿楽記』<span>藤原明衡が11世紀半ば（天喜・康平年間とする説が通説）に、京の右衛門尉一家の妻・娘・婿・息子に託して当時の職業を書き並べた。博打、天下第一の武者、大名田堵、巫女、鍛冶・鋳物師・細工、馬借・車借、五位の大工、医師、陰陽師、学生、遊女、能書、山伏、指物師、国主の従者、天台の学僧、絵師、大仏師、商人など（Wikipedia「新猿楽記」）。京の庶民の職人への弟子入り、京の武者の郎党、娘の巫女の道の拠り所。</span></li>
+          <li>郎党・侍・滝口<span>郎党の出自は様々で、下人・所従から昇格した者も、百姓身分で在地武士と主従関係を結んだ者もいた（Wikipedia「郎党」）。侍は元来、有力貴族や諸大夫に仕え、身辺警護や盗賊の捕縛にあたった（Wikipedia「侍」）。滝口武者は9世紀末、宇多天皇の寛平年中（889〜897年）から蔵人所の下で内裏を警護した（Wikipedia「滝口武者」）。ゲームでは郎党の道は900年から。</span></li>
+          <li>受領郎等・院宮王臣家<span>受領の子弟や従者が任国に赴いて受領を補佐し、目代などの地位を得る者もいた（受領郎等。藤原純友もその一人とみられる。Wikipedia「受領」）。院宮王臣家は下級官人を家人化し、有力農民を保護した。王臣家の帳内・資人に、地方で官人身分を得た者が任用されることもあった（Wikipedia「院宮王臣家」）。ゲームでは、豪族の子の資人の道は950年まで、受領郎等の道は900年から（官人の子は950年から）。</span></li>
+          <li>田堵・作人<span>9〜10世紀ごろ、田地の耕作と納税を請け負う立場にあったのが田堵（Wikipedia「田堵」）。作人は10世紀に地子を払って荘園の田を請作した田堵に始まる（Wikipedia「作人」）。</span></li>
+          <li>巫女・乳母<span>巫女は神楽を舞い、祈祷・占い・神託・口寄せを担った（Wikipedia「巫女」）。皇族・貴族・武家や豊かな家では、母親に代わって乳を与える乳母を召し使い、乳母の子は乳母子として格別な絆で結ばれた（Wikipedia「乳母」）。乳母の話は、乳飲み子のいる庶民・官人・豪族の妻に来る。</span></li>
+          <li>俘囚の道<span>移配には、故地から切り離して公民意識を持たせ、和人へ同化させるねらいもあった。移配俘囚は国衙軍制の主要な軍事力とされ、870年の貞観の入寇では弓馬に優れた俘囚が動員された。897年に全国の移配俘囚は奥羽へ還住（Wikipedia「俘囚」）。陸奥では、安倍氏（俘囚長とされる）、前九年の役ののち鎮守府将軍となった出羽清原氏、1087年から1189年まで陸奥・出羽を支配した奥州藤原氏の郎党になる道を出す（Wikipedia「安倍氏 (奥州)」「出羽清原氏」「奥州藤原氏」）。</span></li>
+          <li>傀儡子・遊女・白拍子<span>傀儡子の一部は寺社普請の一環として寺社に抱えられ、公家や武家に庇護される者も出た。『傀儡子記』は傀儡子が皆弓や馬ができて狩猟をすると記し、課役に耐えかねて逃亡した農民がその起こりだとする説もある（Wikipedia「傀儡子」）。江口の遊女は『栄花物語』にも見える（Wikipedia「遊女」）。白拍子は『平家物語』によれば鳥羽院の時代に舞いだされた（Wikipedia「白拍子」）。ゲームでは白拍子の道は1130年から。</span></li>
+          <li>権門の子の出家<span>藤原師輔の十男・尋禅は958年に良源の弟子となり、のちに天台座主となった。権門の子息が宗教界で優遇される初例とされる（Wikipedia「尋禅」）。</span></li>
+          <li>下人の道<span>下人は耕作・雑務・馬引きのほか、合戦にも駆り出された（Wikipedia「下人」）。郎党への取り立て（6割）、逃亡（6割で浮浪人に）、主人への解放の願い（縁しだいで15〜55%）は、どれも主人や運しだいのゲーム上の割り切り。</span></li>
+          <li>道を変える支度と危うさ<span>『学令』では、大学・国学に入学する学生は師に布一端と飲食物を束脩として納めた（Wikipedia「束脩」）。官の許可を得て得度した者には度牒が発給され、官の許可なく僧となる私度は戸婚律や僧尼令で禁じられた（Wikipedia「得度」）。このゲームでは、家業を継ぐ道、その身分で当たり前の奉公や弟子入り（一人前の分岐のとき）、仕丁・衛士・健児などの務めのほかは、支度の財（弓矢と馬具、装束、束脩、付け届け、元手など）やしくじる確率、後戻りできないことを選択肢に書き添える。財が足りなければ選べない道と、借りて進める道（あとで出挙の利息と返済の催促）がある。一生の途中の転機は、一人前の分岐より重い（支度は1.6倍、しくじる確率は1割増し）。額と確率はゲーム上の割り切りです。</span></li>
         </ul>
         <h3>このサイトについて</h3>
         <ul>
@@ -960,6 +991,7 @@ button{font-family:inherit;color:inherit;}
 <canvas id="cardCanvas" width="1080" height="1960"></canvas>
 
 <script src="../common/ie.js"></script>
+<script src="../common/kakeizu.js"></script>
 <script src="engine.js"></script>
 <script src="pixel.js"></script>
 <script src="sound.js"></script>
@@ -1675,7 +1707,7 @@ function finish(){
   $("kSpouse").textContent = r.married ? r.married + "人" + (r.married > 1 ? "（再婚" + (r.married - 1) + "回）" : "") : "生涯ひとり";
   $("kKids").innerHTML = "";
   $("kKids").append(document.createTextNode(r.kids ? r.kids + "人（うち成人できたのは" + r.grown + "人）" : "なし"));
-  if (r.kids) { const d = document.createElement("span"); d.className = "d"; d.textContent = r.childNames.map(c => c.name + (c.alive ? "" : "（数え" + (c.dieAge + 1) + "で没）")).join("、"); $("kKids").append(d); }
+  if (r.kids) { const d = document.createElement("span"); d.className = "d"; d.textContent = r.childNames.map(c => c.name + (c.alive ? "" : "（数え" + (c.dieAge + 1) + "で没）")).join("、") + (r.grand && r.grand.n ? "。孫 " + r.grand.n + "人（存命 " + r.grand.alive + "人）" : ""); $("kKids").append(d); }
   const ly = r.lastYear;
   $("kLast").innerHTML = "";
   if (ly) {
@@ -1966,13 +1998,22 @@ function wrap(c, text, x, y, maxW, lh, font){
 const IeL = window.Ie || null, ERA = H.ERA_ID, UNIT = "石";
 function eraName(id){ const e = IeL && IeL.eraById(id); return e ? e.name : ""; }
 function eraPath(id){ const e = IeL && IeL.eraById(id); return (e ? "../" + e.path + "/" : "./") + (location.protocol === "file:" ? "index.html" : ""); }
-function lineageRec(r, house, gen){ return { house: house.id, hn: house.name, gen, era: ERA, name: r.name, sex: r.sex, by: r.birthYear, dy: r.deathYear, ky: r.kyonen, label: r.finalLabel, cause: r.cause, ep: r.epithet }; }
+// 家の綴りの記録。kids：子と孫（家系図に使う。docs/ie.md 9）
+function lineageRec(r, house, gen){ return { house: house.id, hn: house.name, gen, era: ERA, name: r.name, sex: r.sex, by: r.birthYear, dy: r.deathYear, ky: r.kyonen, label: r.finalLabel, cause: r.cause, ep: r.epithet, kids: H.lineageKids(S) }; }
+// 孫が継ぐとき、間の子を「継がなかった代」として残す
+function viaRec(i, gi, h, gen){
+  const c = S.children[i], k = H.lineageKids(S)[i] || { kids: [] };
+  return { house: h.house.id, hn: h.house.name, gen, era: ERA, name: h.heir.via.name, sex: h.heir.via.sex, by: c.y, dy: c.alive ? null : c.y + (c.dieAge || 0), ky: c.alive ? null : (c.dieAge || 0) + 1, alive: !!c.alive,
+    label: c.alive ? "存命のまま、家督は子へ" : "親より先に世を去る", cause: "", ep: "", played: false, kids: k.kids, heir: { ci: gi } };
+}
+// 先代は跡取りから見て何か（子なら父・母、孫なら祖父・祖母）
+function prelOf(h){ return H.ieParentRel ? H.ieParentRel(h) : (h.parent.sex === "f" ? "母" : "父"); }
 // 表紙：受け渡し中の跡取りがいれば、続きを生きる道を出す
 function renderIeWait(){
   const h = IeL && IeL.loadHandoff();
   $("ieWait").hidden = !h;
   if (!h) return;
-  $("ieWaitT").textContent = h.house.name + "の第" + h.house.gen + "代。" + (h.parent.sex === "f" ? "母" : "父") + "「" + h.parent.name + "」の跡を、" + h.heir.nameText + "（数え" + (h.heir.age + 1) + "）が継ぎます。";
+  $("ieWaitT").textContent = h.house.name + "の第" + h.house.gen + "代。" + prelOf(h) + "「" + h.parent.name + "」の跡を、" + (h.heir.via ? "孫の" : "") + h.heir.nameText + "（数え" + (h.heir.age + 1) + "）が継ぎます。";
   $("btnIeGo").textContent = "家を継いで、" + h.heir.nameText + "として生きる" + (h.to === ERA ? "" : "（" + eraName(h.to) + "の世へ）");
 }
 $("btnIeGo").onclick = () => { const h = IeL && IeL.loadHandoff(); if (!h) { renderIeWait(); return; } if (h.to === ERA) startHeir(h); else location.href = eraPath(h.to) + "#ie"; };
@@ -1988,8 +2029,8 @@ function startHeir(h){
   $("ihNo").textContent = "第" + ie.gen + "代";
   $("ihHouse").textContent = S.house.name + "　第" + H.kanjiNum(ie.gen) + "代";
   $("ihMove").textContent = ie.moved ? "時は" + H.wareki(S.year) + "（" + S.year + "年）。家は" + eraName(ie.from) + "の世から、" + eraName(ERA) + "の世へ移りました。" : H.wareki(S.year) + "（" + S.year + "年）";
-  $("ihPrev").textContent = (P.sex === "f" ? "母" : "父") + "「" + (P.name || "") + "」";
-  $("ihPrevD").textContent = "数え" + P.kyonen + "、" + P.cause + "により死去。『" + P.epithet + "』";
+  $("ihPrev").textContent = (ie.prel || (P.sex === "f" ? "母" : "父")) + "「" + (P.name || "") + "」";
+  $("ihPrevD").textContent = "数え" + P.kyonen + "、" + P.cause + "により死去。『" + P.epithet + "』" + (ie.via ? "あいだの" + (ie.via.sex === "f" ? "母" : "父") + "「" + ie.via.name + "」は" + (ie.via.alive ? "健在です。" : "先に亡くなっていました。") : "");
   $("ihRite").textContent = ie.rite;
   const g = $("ihGot"); g.innerHTML = ""; ie.got.forEach(t => g.append(el("li", null, t)));
   $("ihRule").textContent = ie.rule;
@@ -2018,21 +2059,29 @@ function renderIeBox(r){
     lead.append(document.createTextNode((S.children.length ? "子は皆、先に旅立っていました。" : "子はいませんでした。") + (S.house ? S.house.name + "の綴りは、第" + S.ie.gen + "代で閉じられます。" : "") + "次は、まったく別の誰かに生まれます。"));
     return;
   }
-  lead.textContent = (S.house ? S.house.name + "の第" + (S.ie.gen + 1) + "代として、" : "") + "生きている子のひとりになって、続きを生きられます。";
+  const nG = c.filter(x => x.grand).length;
+  lead.textContent = (S.house ? S.house.name + "の" : "") + "生きている" + (nG ? "子や孫" : "子") + "のひとりになって、続きを生きられます。" + (nG ? "孫が継ぐと、家は一代飛ばして第" + ((S.house ? S.ie.gen : 1) + 2) + "代になります。" : "");
+  // 孫は折りたたむ（子が多いと、孫は数十人になる）
+  let gBox = null;
   c.forEach((x, k) => {
+    if (x.grand && !gBox) { gBox = el("details", "ie-grand"); gBox.append(el("summary", null, "孫から選ぶ（" + nG + "人）")); if (c.length === nG) gBox.open = true; list.append(gBox); }
     const b = el("button", "btn " + (k === 0 ? "shu" : "sub")); b.type = "button";
-    b.append(document.createTextNode(x.name + "（数え" + x.kazoe + "の" + (x.sex === "m" ? "息子" : "娘") + "）として生きる" + (x.to !== ERA ? "（" + eraName(x.to) + "の世へ）" : "")));
-    b.append(el("small", null, [x.heir ? "跡取り" : "", x.status, "受け継ぐ財 " + (x.wealth < 0 ? "借財 " : "") + H.fmtW(Math.abs(x.wealth)) + " " + UNIT].filter(Boolean).join("・")));
-    b.onclick = () => chooseHeir(x.i);
-    list.append(b);
+    b.append(document.createTextNode(x.name + "（数え" + x.kazoe + "の" + (x.grand ? "孫" : (x.sex === "m" ? "息子" : "娘")) + "）として生きる" + (x.to !== ERA ? "（" + eraName(x.to) + "の世へ）" : "")));
+    b.append(el("small", null, [x.heir ? "跡取り" : "", x.grand ? (x.via.sex === "m" ? "息子" : "娘") + "「" + x.via.name + "」の子" + (x.via.alive ? "" : "（親は故人）") : "", x.status, "受け継ぐ財 " + (x.wealth < 0 ? "借財 " : "") + H.fmtW(Math.abs(x.wealth)) + " " + UNIT].filter(Boolean).join("・")));
+    b.onclick = () => chooseHeir(x.i, x.gi);
+    (x.grand ? gBox : list).append(b);
   });
 }
-function chooseHeir(i){
+function chooseHeir(i, gi){
   if (!IeL || !S || S.test) return;
   const r = RES || H.summary(S);
-  const h = H.makeHandoff(S, i, IeL);
+  const h = H.makeHandoff(S, i, IeL, gi);
   if (!h) return;
   if (!S.house && !r._lin) { IeL.addLineage(lineageRec(r, h.house, 1)); r._lin = true; }
+  // 家系図：この代の記録に「誰が継いだか」を残す。孫なら、間の子を「継がなかった代」として残す
+  const pg = S.house ? S.ie.gen : 1;
+  if (IeL.setHeir) IeL.setHeir(h.house.id, pg, h.heir.via ? { ci: i, gi } : { ci: i });
+  if (h.heir.via) IeL.addLineage(viaRec(i, gi, h, pg + 1));
   IeL.saveHandoff(h);
   if (h.to === ERA) startHeir(h); else location.href = eraPath(h.to) + "#ie";
 }
@@ -2048,11 +2097,13 @@ function renderIeBook(){
     const t = el("h3", null, last.hn || "家");
     t.append(el("small", null, list.length + "代　" + eraName(list[0].era) + (list[0].era !== last.era ? "〜" + eraName(last.era) : "")));
     box.append(t);
+    // 家系図（common/kakeizu.js）：代々と、その子・孫。読み込めなければ、代々の一覧だけ
+    if (window.Kakeizu) { const tree = el("div", "ie-kz"); box.append(tree); Kakeizu.render(tree, list); P.append(box); return; }
     const ol = el("ol");
     list.forEach((x, k) => {
       if (k && x.era !== list[k - 1].era) ol.append(el("li", "era", "― " + eraName(x.era) + "の世へ ―"));
-      const li = el("li"); li.append(el("b", null, "第" + x.gen + "代　" + x.name));
-      li.append(el("small", null, x.by + "〜" + x.dy + "年　" + x.label + "。数え" + x.ky + "、" + x.cause + "。『" + x.ep + "』"));
+      const li = el("li"); li.append(el("b", null, "第" + x.gen + "代　" + x.name + (x.played === false ? "（継がなかった代）" : "")));
+      li.append(el("small", null, x.played === false ? x.by + "年生まれ　" + x.label : x.by + "〜" + x.dy + "年　" + x.label + "。数え" + x.ky + "、" + x.cause + "。『" + x.ep + "』"));
       ol.append(li);
     });
     box.append(ol); P.append(box);
