@@ -3155,9 +3155,10 @@ KAKE.push(
     ] };
   } },
   // 金を貸してくれと頼まれる（誰にでも）
-  { id: "kashi", gap: 10, w: 0.5, when: (s) => s.age >= 25 && s.age <= 66 && free(s) && !["so", "kuge"].includes(s.st) && s.wealth > 1.2 * sc(s), build: (s) => {
-    const k = sc(s), buke = ["bushi", "ashigaru", "ronin"].includes(s.st), who = buke ? pick(["同じ組の同輩", "遠縁の者"]) : pick(["同じ五人組の家", "同じ五人組の家", "遠縁の者"]);
-    return { title: buke ? "同輩の無心" : "五人組の頼み", lead: who + "が、金を貸してほしいと頼んできました。" + fmtW(0.6 * k) + " 両。証文は書くし、利息もつけると言います。" + (buke ? "" : "五人組は、年貢も揉め事も連帯で責めを負う間柄です。"), src: buke ? undefined : "Wikipedia「五人組 (日本史)」（近隣の五戸前後を一組とし、連帯責任・相互監視・相互扶助の単位とした）", options: [
+  { id: "kashi", gap: 10, w: 0.5, when: (s) => s.age >= 25 && s.age <= 66 && free(s) && !["so", "kuge"].includes(s.st) && !hin(s) && s.wealth > 1.2 * sc(s), build: (s) => {
+    const k = sc(s), buke = ["bushi", "ashigaru", "ronin"].includes(s.st), gonin = ["hyakusho", "chonin", "shokunin", "gyomin"].includes(s.st);
+    const who = buke ? pick(["同じ組の同輩", "遠縁の者"]) : gonin ? pick(["同じ五人組の家", "同じ五人組の家", "遠縁の者"]) : pick(["同じ仲間の家", "遠縁の者"]);
+    return { title: buke ? "同輩の無心" : gonin ? "五人組の頼み" : "借金の頼み", lead: who + "が、金を貸してほしいと頼んできました。" + fmtW(0.6 * k) + " 両。証文は書くし、利息もつけると言います。" + (gonin ? "五人組は、年貢も揉め事も連帯で責めを負う間柄です。" : ""), src: gonin ? "Wikipedia「五人組 (日本史)」（近隣の五戸前後を一組とし、連帯責任・相互監視・相互扶助の単位とした）" : undefined, options: [
       kakeOpt("kashi", 0, "賭け：財 " + fmtW(0.6 * k) + " 両　返ってくれば利息がつく。返らなければ、証文だけが残る（何年か後に分かる）", (st) => { adj(st, { w: -0.6 * k, en: 2 }); return ["証文を取って、貸しました。"]; }),
       kakeOpt("kashi", 1, "賭けない　縁↓", (st) => { adj(st, { en: -2 }); return ["断りました。相手は、別の家に頼みに行きました。"]; })
     ] };
@@ -3385,7 +3386,7 @@ function isHard(s) {
 // 一年の終わりに呼ぶ（死ななかった年だけ）
 function joyYear(s) {
   const f = s.flags, hard = isHard(s);
-  if (!hard && f.hardY != null && s.year - f.hardY >= 1 && s.year - f.hardY <= 3 && (f.joyY || -99) < f.hardY && R() < 0.25) {
+  if (!hard && f.hardY != null && s.year - f.hardY >= 1 && s.year - f.hardY <= 3 && (f.joyY || -99) < f.hardY && R() < 0.18) {
     f.joyDone = f.joyDone || {};
     const pool = JOYS.filter(j => { try { return (!j.once || !f.joyDone[j.id]) && j.when(s); } catch (e) { return false; } });
     if (pool.length) { const j = wpick(pool.map(x => ({ w: x.w || 1, x }))).x, r = j.fx(s); f.joyY = s.year; f.joyDone[j.id] = 1; log(s, r[0], "good", r[1]); }
