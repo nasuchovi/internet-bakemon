@@ -11,6 +11,7 @@
    - 家を継ぐ：跡取りの受け渡し・同じ版と次の版での続き・孫の代・家の綴り（docs/ie.md）
    - 子の結婚と孫・孫を跡取りにする受け渡し・家系図の記録（docs/ie.md 8・9）
    - 家業とほかの道：どの生まれにも一人前の分岐に家業のほかの道があり、選んでも立場の段と過ごし方が崩れないこと（docs/ie.md 10）
+   - 釣り合い：職を変える道の出費としくじり、貴族・官人の失脚（位が高いほど起きやすい）と昇進の多さ、財の吸い込み口、時代の出来事が年と身分で絞られていること
    問題があれば一覧を出して終了コード1で終わる。
 ========================================================= */
 "use strict";
@@ -217,6 +218,129 @@ for (const k of ["gokuraku", "rinne", "jigoku"]) {
   }
   if (mid < 150) bad("転機", "一生の途中の転機が作れる生まれが少なすぎる（" + mid + "/400）");
   console.log("家業とほかの道：一人前の分岐 " + tried + " 回を選んで流した（家業のほかの道は最少 " + minOther + "）　転機が来うる人 " + mid + "/400");
+}
+
+// ---------------- 釣り合い：職を変える道の出費としくじり・失脚・財の吸い込み口・時代の出来事の絞り込み ----------------
+{
+  const pickOk = (c) => { const ok = c.options.map((o, i) => o.disabled ? -1 : i).filter(i => i >= 0); return ok[Math.floor(Math.random() * ok.length)]; };
+  // 1) 職を変える道：出費が説明に出る／財が足りなければ選べない（借りて進める道を除く）／一生の途中は一人前より重い／しくじることがある
+  let feeShown = 0, disabledOk = 0, loanOk = 0, midChecked = 0, failRuns = 0, fails = 0, failExpect = 0, paid = 0;
+  for (let i = 0; i < 700; i++) {
+    const st = BIRTHS[i % BIRTHS.length];
+    const s = H.newLife({ status: st, sex: i % 2 ? "f" : "m", year: 860 + (i % 10) * 30 });
+    s.age = 20 + (i % 20); s.year = s.birthYear + s.age; s.flags.coming = 1; s.flags.genpuku = 1;
+    const ctx = { st: "職を変える道:" + st, year: s.birthYear };
+    for (const x of H.careerOpts(s, "mid")) {
+      const ci = H.careerCost(s, x, "ichinin"), cm = H.careerCost(s, x, "mid");
+      midChecked++;
+      if (!x.duty && !(cm.fail >= 0.1)) bad("職を変える道", "一生の途中の転機にしくじる確率がない：" + x.id, ctx);
+      if (cm.fee < ci.fee || cm.fail < ci.fail) bad("職を変える道", "一生の途中のほうが軽い：" + x.id, ctx);
+      const om = H.careerToOpt(x, s, "mid");
+      if (cm.fee > 0) { if (!/財 [0-9.]+/.test(om.desc)) bad("職を変える道", "出費が説明にない：" + om.desc, ctx); else feeShown++; }
+      if ((cm.fail > 0 || x.risky) && !/しくじることもある/.test(om.desc)) bad("職を変える道", "しくじる道なのに説明にない：" + om.desc, ctx);
+      // 財が足りないとき
+      const w0 = s.wealth; s.wealth = 0;
+      const o0 = H.careerToOpt(x, s, "mid");
+      if (cm.fee > 0 && !x.loan) { if (o0.disabled && o0.reason) disabledOk++; else bad("職を変える道", "財が足りないのに選べる：" + x.id, ctx); }
+      if (cm.fee > 0 && x.loan) { if (!o0.disabled) loanOk++; else bad("職を変える道", "借りて進める道が選べない：" + x.id, ctx); }
+      s.wealth = w0;
+      // 実際に選ぶ：出費が引かれ、ときどきしくじる
+      if (cm.fail > 0 && !x.risky && failRuns < 3000) {
+        for (let t = 0; t < 4; t++) {
+          const z = H.newLife({ status: st, sex: s.sex, year: s.birthYear });
+          z.age = s.age; z.year = s.year; z.flags.coming = 1; z.flags.genpuku = 1; z.wealth = cm.fee + 50 * (H.STATUS[st].sc || 1);
+          const before = z.wealth, st0 = z.st;
+          const lines = H.careerToOpt(x, z, "mid").apply(z);
+          failRuns++; failExpect += cm.fail;
+          if (cm.fee > 0 && z.wealth <= before - cm.fee + 1e-6 + 5 * (H.STATUS[st].sc || 1)) paid++;
+          if (lines.some(l => /元の暮らしに戻ります/.test(l))) { fails++; if (z.st !== st0) bad("職を変える道", "しくじったのに身分が変わった：" + x.id, ctx); }
+          for (const l of lines) checkText(l, "職を変える道の文", ctx);
+        }
+      }
+    }
+  }
+  if (midChecked < 500 || feeShown < 100 || disabledOk < 50 || loanOk < 10) bad("職を変える道", "確かめた数が少ない（道 " + midChecked + "・出費の表示 " + feeShown + "・財不足で選べない " + disabledOk + "・借りて進む " + loanOk + "）");
+  if (Math.abs(fails - failExpect) > failRuns * 0.06 + 10) bad("職を変える道", "しくじる割合が合わない（" + fails + "／期待 " + failExpect.toFixed(0) + "）");
+  if (paid < failRuns * 0.3) bad("職を変える道", "支度の財が引かれていない（" + paid + "/" + failRuns + "）");
+
+  // 2) 失脚：貴族・官人は、ときどき解官・降格・流罪になる。位が高いほど起きやすい
+  const fall = { lo: [0, 0], hi: [0, 0] }; let rises = 0, adults = 0, anyRise = 0, top = 0;
+  for (let i = 0; i < 900; i++) {
+    const st = ["kizoku", "kugyo", "kanjin"][i % 3];
+    const s = H.newLife({ status: st, sex: i % 4 === 3 ? "f" : "m" });
+    let myR = 0, g = 0, reachedTop = false;
+    while (s.alive && g++ < 200) {
+      if (s.age >= 15 && H.isMilestone(s.age) && s.flags._ck !== s.age) { s.flags._ck = s.age; const o = H.planOptions(s); if (o.length) H.setPlan(s, o[Math.floor(Math.random() * o.length)].id); }
+      const hi = s.rank >= 9, off = s.st === st && s.sex === "m" && s.age >= 20;
+      const r = H.advance(s);
+      if (r.choice) { H.choose(s, pickOk(r.choice)); continue; }
+      if (off) { const b = hi ? fall.hi : fall.lo; b[0]++; if (r.logs.some(l => l.down)) b[1]++; }
+      myR += r.logs.filter(l => l.k === "rise").length;
+      if (s.alive && myR) { const ri = H.riseInfo(s); if (ri && ri.next === null && s.st === st) reachedTop = true; }
+    }
+    if (s.age >= 15) { adults++; rises += myR; if (myR) anyRise++; if (reachedTop) top++; }
+  }
+  const fr = (b) => b[1] / Math.max(1, b[0]);
+  if (!(fall.hi[1] + fall.lo[1] > 10)) bad("失脚", "解官・降格・流罪がほとんど起きない（" + (fall.hi[1] + fall.lo[1]) + "）");
+  if (!(fr(fall.hi) > fr(fall.lo))) bad("失脚", "位が高いほうが失脚しやすくなっていない（五位以上 " + (fr(fall.hi) * 100).toFixed(1) + "%／それより下 " + (fr(fall.lo) * 100).toFixed(1) + "%）");
+  if (rises / adults > 2.6 || anyRise / adults > 0.8) bad("昇進", "貴族・官人の昇進が多すぎる（取り立て " + (rises / adults).toFixed(2) + "/人・一度でも " + Math.round(anyRise / adults * 100) + "%）");
+  if (top / adults > 0.08) bad("昇進", "段の頂上まで行く人が多すぎる（" + Math.round(top / adults * 100) + "%）");
+
+  // 3) 財の吸い込み口：豊かになった人ほど出費と損がかさみ、財が際限なく膨らまない。貧しい人には掛からない
+  const ratio = [], drained = [0, 0], poorDrained = [0, 0];
+  for (let i = 0; i < 300; i++) {
+    const rich = i % 3 !== 2, st = rich ? ["kizoku", "kugyo", "gozoku", "kyomin"][i % 4] : "nomin";
+    const s = H.newLife({ status: st, sex: "m" });
+    s.age = 30; s.year = s.birthYear + 30; s.flags.coming = 1; s.flags.genpuku = 1;
+    const k = H.STATUS[st].sc || 1;
+    s.wealth = rich ? 150 * k : 3; const w0 = s.wealth;
+    let g = 0;
+    while (s.alive && s.age < 45 && g++ < 60) { const r = H.advance(s); if (r.choice) H.choose(s, pickOk(r.choice)); }
+    const hit = s.logs.some(l => /が消えました/.test(l.t));
+    if (rich) { drained[0]++; if (hit) drained[1]++; if (s.alive) ratio.push(s.wealth / w0); }
+    else { poorDrained[0]++; if (hit) poorDrained[1]++; }
+  }
+  ratio.sort((a, b) => a - b);
+  const med = ratio[Math.floor(ratio.length / 2)];
+  if (!(med < 1)) bad("財の吸い込み口", "財が規模の150倍ある人の財が、15年で減っていない（中央値 " + (med || 0).toFixed(2) + "倍）");
+  if (drained[1] < drained[0] * 0.3) bad("財の吸い込み口", "豊かな人に、財が出ていく記録が出ない（" + drained[1] + "/" + drained[0] + "）");
+  if (poorDrained[1] > poorDrained[0] * 0.1) bad("財の吸い込み口", "貧しい人にまで掛かっている（" + poorDrained[1] + "/" + poorDrained[0] + "）");
+
+  // 4) 時代の出来事は、年と身分で絞られていること
+  const SEIRI_Y = Object.keys(H.SEIRI).map(Number);
+  const RULES = [
+    { re: /の荘園整理令を出しました|整理令で停止され|券契のはっきりしない何か所か/, ok: (c) => SEIRI_Y.includes(c.year) && ["gozoku", "bushi", "kugyo", "kouzoku", "kizoku", "so"].includes(c.st), name: "荘園整理令" },
+    { re: /れっきとした五位の貴族だという噂/, ok: (c) => c.year >= 980 && c.year <= 988 && (c.region === "kyo" || c.region === "kinai"), name: "藤原保輔の強盗" },
+    { re: /運送を請け負う者たちが、そのまま盗賊/, ok: (c) => c.year >= 880 && c.year < 950 && c.region === "togoku", name: "僦馬の党" },
+    { re: /造営の費え（財 [0-9.]+）を出し/, ok: (c) => c.year >= 980, name: "受領功" },
+    { re: /（国宛）/, ok: (c) => c.year >= 980 && c.juryo, name: "国宛" },
+    { re: /重任/, ok: (c) => c.year >= 1000, name: "重任" },
+    { re: /清少納言も、定子が亡くなって/, ok: (c) => c.year >= 1000, name: "女房の退出" },
+    { re: /年爵に名を連ね/, ok: (c) => c.rank >= 5 && c.rank <= 9, name: "年爵" }
+  ];
+  const seenR = {};
+  for (let i = 0; i < 2500; i++) {
+    const st = ["kizoku", "kanjin", "kugyo", "gozoku", "kyomin", "nomin", "kouzoku"][i % 7];
+    const s = H.newLife({ status: st, year: 794 + Math.floor(Math.random() * 377) });
+    let g = 0;
+    while (s.alive && g++ < 200) {
+      const c = { year: s.year, st: s.st, region: s.region, juryo: s.juryo > 0, rank: s.rank };
+      if (s.age >= 15 && H.isMilestone(s.age) && s.flags._ck !== s.age) {
+        s.flags._ck = s.age; const o = H.planOptions(s); if (o.length) H.setPlan(s, o[Math.floor(Math.random() * o.length)].id);
+        const so = H.spendOptions(s).filter(x => !x.disabled); if (so.length && Math.random() < 0.6) { const lg = H.spend(s, so[Math.floor(Math.random() * so.length)].label) || []; for (const l of lg) for (const R of RULES) if (R.re.test(l.t)) { seenR[R.name] = (seenR[R.name] || 0) + 1; if (!R.ok(c)) bad("時代の出来事", R.name + "が場違い（" + c.year + "年・" + c.st + "）：" + l.t.slice(0, 30)); } }
+      }
+      const r = H.advance(s);
+      if (r.choice) {
+        if (/重任/.test(r.choice.title) && !(s.year >= 1000 && s.juryo === 1)) bad("時代の出来事", "重任の話が場違い（" + s.year + "年）");
+        const lines = H.choose(s, pickOk(r.choice)) || [];
+        for (const l of lines) for (const R of RULES) if (R.re.test(l)) { seenR[R.name] = (seenR[R.name] || 0) + 1; if (!R.ok(c)) bad("時代の出来事", R.name + "が場違い（" + c.year + "年・" + c.st + "）：" + l.slice(0, 30)); }
+        continue;
+      }
+      for (const l of r.logs || []) for (const R of RULES) if (R.re.test(l.t)) { seenR[R.name] = (seenR[R.name] || 0) + 1; if (!R.ok(c)) bad("時代の出来事", R.name + "が場違い（" + c.year + "年・" + c.st + "）：" + l.t.slice(0, 30)); }
+    }
+  }
+  for (const n of ["荘園整理令", "受領功", "国宛"]) if (!seenR[n]) bad("時代の出来事", n + "が一度も起きない");
+  console.log("釣り合い：職を変える道 " + midChecked + "（出費の表示 " + feeShown + "・財不足で選べない " + disabledOk + "・借りて進む " + loanOk + "・しくじり " + fails + "/" + failRuns + "）　失脚 五位以上 " + (fr(fall.hi) * 100).toFixed(1) + "%/年・それより下 " + (fr(fall.lo) * 100).toFixed(1) + "%/年　貴族・官人の取り立て " + (rises / adults).toFixed(2) + "/人・一度でも " + Math.round(anyRise / adults * 100) + "%・頂上 " + Math.round(top / adults * 100) + "%　財が150倍の人の15年後 " + (med || 0).toFixed(2) + "倍　出来事 " + JSON.stringify(seenR));
 }
 
 // ---------------- 家を継ぐ（docs/ie.md） ----------------

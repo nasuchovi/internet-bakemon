@@ -834,7 +834,7 @@ function spendFor(s) {
       st.wealth += cost * 0.5; return [{ t: "叙料を納めましたが、その年の年爵は、院の近臣の縁者に回りました。納めた叙料の半分は、戻りませんでした。", src: SRC_JORYO }];
     });
   }
-  if (isOfficial(s) && s.rank < 16 && s.rank < rankCap(s) && s.year >= 960) {
+  if (isOfficial(s) && s.rank >= 4 && s.rank < 16 && s.rank < rankCap(s) && s.year >= 960) {
     const cost = Math.round(Math.max(Math.max(8, 4 * k) * (s.rank >= 9 ? 3 : 1), W * 0.15));
     opt("成功（じょうごう）で官位を買う", "官位↑ 闕官がなければ空振り", cost, (st) => {
       if (R() < 0.5 + st.en / 400) { st.rank = Math.min(st.rank + 1, rankCap(st)); st.flags.ro = 0; return [{ t: "寺の造営を請け負う見返りに、" + RANKS[st.rank] + "に叙されました（成功）。お金で買える地位もあります。", k: "rise", src: SRC_JOGO }]; }
@@ -1962,7 +1962,7 @@ function honPromote(s) {
   const f = s.flags;
   if (s.st !== "kouzoku" || f.shisei || !f.genpuku || s.age < 15 || f.tenno || (f.hon || 0) >= 4 || f.exile > 0) return;
   const e = (s.plan && s.plan.eff) || {};
-  const p = ((s.sex === "m" ? 0.02 : 0.006) + Math.max(0, s.en - 45) / 900 + (e.promo > 0 ? 0.03 : 0) + (f.kisaki || f.junbo || f.nyoin ? 0.03 : 0)) * ((f.hon || 0) >= 2 ? 0.5 : 1);
+  const p = (s.sex === "m" ? 0.035 + Math.max(0, s.en - 45) / 900 : 0.003 + Math.max(0, s.en - 55) / 1000 + (e.promo > 0 ? 0.03 : 0) + (f.kisaki || f.junbo || f.nyoin ? 0.03 : 0)) * ((f.hon || 0) >= 2 ? 0.5 : 1);
   f.hro = (f.hro || 0) + p * rnd(0.6, 1.4);
   if (f.hro < 1) return;
   f.hro = 0; f.hon = (f.hon || 0) + 1; adj(s, { en: 3 });
@@ -1970,7 +1970,7 @@ function honPromote(s) {
 }
 // 貴族・官人の娘：宮仕え（女房→内侍→典侍）、北の方、入内（女御→后→国母）
 const NYOBO_STEPS = { kugyo: ["上臈女房", "典侍"], kizoku: ["女房", "内侍（掌侍）", "典侍"], kanjin: ["女房", "内侍（掌侍）"] };
-const NYOBO_NEED = { kugyo: [80], kizoku: [32, 75], kanjin: [70] };
+const NYOBO_NEED = { kugyo: [95], kizoku: [32, 80], kanjin: [85] };
 function nyoboKey(s) { return s.st === "kugyo" ? "kugyo" : s.st === "kanjin" ? "kanjin" : "kizoku"; }
 function riseNobleF(s) {
   const f = s.flags, en = Math.floor(s.en);
@@ -1988,7 +1988,7 @@ function riseNobleF(s) {
   }
   if (s.married && (s.st === "kugyo" || s.st === "kizoku") && (s.spouseAlive || f.kita)) {
     if (f.kita) return { name: "北の方", next: null };
-    return { name: "妻", next: "北の方", metric: "縁", cur: en, need: 70, how: "家の縁を深めると、北の対で家政を取り仕切る北の方として迎えられる。宮仕えに出る道もある" };
+    return { name: "妻", next: "北の方", metric: "縁", cur: en, need: 70, how: "家の縁を深めると、北の対で家政を取り仕切る北の方として迎えられることがある（妻は一人とは限らず、北の方に据えられるのはその一人）。宮仕えに出る道もある" };
   }
   const kg = s.st === "kugyo";
   return { name: s.married ? (s.spouseAlive ? "妻" : "夫に先立たれた妻") : (s.st === "kanjin" ? "官人の家の娘" : "姫君"), next: kg ? "上臈女房（宮仕え）" : "女房（宮仕え）", how: "過ごし方「" + (kg ? "上臈女房として宮仕えする" : "女房として宮仕えする") + "」で、出仕の口がかかる" + (kg && !s.married ? "。入内の道もある" : "") };
@@ -2127,7 +2127,7 @@ function riseBranch(s) {
       ], "Wikipedia「乳母」（天皇の乳母の一覧。乳母の子は乳母子・乳兄弟として格別な絆で結ばれた）／「大弐三位」（1025年に親仁親王の乳母、1054年の即位とともに従三位）"); }
       return null;
     }
-    if (s.married && s.spouseAlive && (s.st === "kugyo" || s.st === "kizoku") && !f.kita && !f.kisaki && s.en >= 70 && again("kitaAsk") && (f.kitaAsk = a, R() < 0.15)) { f.kitaAsk = a; return branch(s, "北の方", "家の者たちが、北の対で家の諸事を決めてほしいと言ってきます。夫は、この家の寝殿に暮らしています。", [
+    if (s.married && s.spouseAlive && (s.st === "kugyo" || s.st === "kizoku") && !f.kita && !f.kisaki && s.en >= 70 && again("kitaAsk") && (f.kitaAsk = a, R() < 0.05)) { f.kitaAsk = a; return branch(s, "北の方", "家の者たちが、北の対で家の諸事を決めてほしいと言ってきます。夫は、この家の寝殿に暮らしています。", [
       { label: "北の方として家政を取り仕切る", desc: "財↑ 縁↑ 新しい過ごし方「北の方として…」", k: "rise", apply: (st) => { st.flags.kita = 1; adj(st, { en: 4 }); return ["北の方として、北の対で家政の諸事万端を決めることになりました。婿取婚では、屋敷はもともと妻の家のものです。"]; } },
       { label: "今のままでいい", desc: "何も変わらない", apply: () => ["今のままでいることにしました。"] }
     ], "Wikipedia「北の方」（寝殿の北の対で、正室である北の方が家政の諸事万端を決裁した。婿取婚のため、邸宅はもともと正室の実家のものだった）"); }
@@ -2145,7 +2145,7 @@ function riseBranch(s) {
       { label: "市籍に名を載せ、市人になる", desc: "以後ずっと財↑（財 2）", k: "rise", apply: (st) => { st.flags.kIchi = 1; st.wealth -= 2; return ["市司の市人籍帳に名を載せられ、市籍人（市人）になりました。"]; } },
       { label: "今のままでいい", desc: "何も変わらない", apply: () => ["今のままでいることにしました。"] }
     ], "Wikipedia「平安京」（東西市。市人は市司が作る市人籍帳に登録された商業専従者で、市籍人とも呼ばれた）"); }
-    if (lv === 1 && !f.shop && s.wealth >= 12 && luck("shopAsk", 0.3)) { return branch(s, "市の店", "市の一角に、空いた店（廛）が出ました。元手があれば、構えられます。", [
+    if (lv === 1 && !f.shop && s.wealth >= 12 && a >= 24 && luck("shopAsk", 0.25)) { return branch(s, "市の店", "市の一角に、空いた店（廛）が出ました。元手があれば、構えられます。", [
       { label: "東西の市に店を構える", desc: "財 10を使う 以後ずっと財↑", k: "rise", apply: (st) => { st.wealth -= 10; st.flags.shop = 1; return ["市に店を構えました。毎朝、同じ場所で同じ顔ぶれに会います。"]; } },
       { label: "見送る", desc: "財を残す", apply: () => ["見送りました。店は、別の者の手に渡りました。"] }
     ], "Wikipedia「平安京」（東西市には市の廛舎が造営された）"); }
@@ -2334,7 +2334,7 @@ function riseYear(s) {
   if (f.nyobo && s.st !== "so") f.oboe = (f.oboe || 0) + 1 + s.sai / 60 + s.en / 90 + (e.nyobo ? 0.5 : 0);
   if (f.nyobo && s.st !== "so" && R() < 0.012 + (f.nyoboLv || 0) * 0.006) {
     f.nyobo = 0; f.nyoboLv = 0; f.oboe = 0; f.nyoboOut = 1; adj(s, { en: -5 });
-    downLog(s, "仕えていた后が亡くなり、女房たちは散り散りに宮中を退きました。あなたも宮仕えを辞しました。" + (s.year >= 1000 ? "清少納言も、定子が亡くなってまもなく宮仕えを辞しています。" : ""), "Wikipedia「清少納言」（長保2年＝1000年に定子が出産時に亡くなってまもなく、宮仕えを辞した）");
+    downLog(s, "仕えていた后が亡くなり、女房たちは散り散りに宮中を退きました。あなたも宮仕えを辞しました。" + (s.year >= 1000 ? "清少納言も、定子が亡くなってまもなく宮仕えを辞しています。" : ""), s.year >= 1000 ? "Wikipedia「清少納言」（長保2年＝1000年に定子が出産時に亡くなってまもなく、宮仕えを辞した）" : undefined);
   }
   if (s.st === "genin") f.goboe = (f.goboe || 0) + (s.plan && s.plan.id === "g_serve" ? 1.5 : 0.4) + s.en / 80;
   if (f.kisaki && !s.kokumo && s.age < 45 && (s.st === "kugyo" || s.st === "kouzoku") && R() < (f.rikko ? 0.02 : 0.006)) { s.kokumo = true; adj(s, { en: 30 }); riseLog(s, "産んだ皇子が即位しました。あなたは国母（天皇の母）です。"); }
@@ -2989,7 +2989,7 @@ function wealthDrain(s) {
   // 生まれた家の蓄えの1.4倍までは掛からない（生まれた時点の暮らしの感触は変えない）
   // 出家した人は、生まれた家の格で見る
   const k = sc(s), home = STATUS[s.birthStatus] || STATUS.nomin, b = s.tier ? home.w0 * (s.tier.wMul || 1) * 1.4 : 0;
-  const T = Math.max((DRAIN_T[s.st] || 10) * k, b, s.st === "so" ? (DRAIN_T[s.birthStatus] || 8) * (home.sc || 1) : 0), W = s.wealth + (s.loans || 0) * 0.5;
+  const T = Math.max((DRAIN_T[s.st] || 9) * k, b, s.st === "so" ? (DRAIN_T[s.birthStatus] || 8) * (home.sc || 1) : 0), W = s.wealth + (s.loans || 0) * 0.5;
   if (W <= T) return;
   // 超えた分が大きいほど、割合も上がる（2倍で7%、3倍で11%ほど）
   const cut = Math.min(s.wealth, (W - T) * clamp(0.025 + 0.035 * (W / T - 1), 0.025, 0.2));
@@ -3602,7 +3602,7 @@ function promoCost(s) {
 // 一年に積もる労。過ごし方（出仕に励む・摂関家に取り入る）がいちばん効く
 function promoRate(s) {
   const f = s.flags, e = (s.plan && s.plan.eff) || {};
-  let g = 0.032 + (s.en + s.sai) / 4500 + (e.promo || 0) * 1.1 + (f.daigaku ? 0.012 : 0) + (f.monjo ? 0.015 : 0);
+  let g = 0.036 + (s.en + s.sai) / 4500 + (e.promo || 0) * 1.1 + (f.daigaku ? 0.012 : 0) + (f.monjo ? 0.015 : 0);
   // 位が上がるほど席は少なく、競う相手は家柄のよい者ばかりになる
   if (s.rank >= 9) g *= 0.7;
   if (s.birthStatus === "kanjin" && s.rank >= 8) g *= 0.1;
@@ -3615,7 +3615,8 @@ function promote(s) {
   const cap = rankCap(s), f = s.flags, e = (s.plan && s.plan.eff) || {};
   if (s.st === "kouzoku" && !f.shisei) return;
   if (s.rank >= cap) return;
-  f.ro = Math.min(1, (f.ro || 0) + promoRate(s) * rnd(0.6, 1.4));
+  if (f.ro == null) f.ro = 0.3; // 出仕のはじめ（元服・蔭位）で、労はいくらか積もった扱い
+  f.ro = Math.min(1, f.ro + promoRate(s) * rnd(0.6, 1.4));
   if (f.ro < 1) return;
   // 労は満ちた。あとは除目しだい（縁・申文と贈り物・過ごし方・運）
   const luck = clamp(0.22 + s.en / 400 + (f.shinbumi > 0 ? 0.25 : 0) + Math.max(0, e.promo || 0) * 1.5 + (f.inshin ? 0.08 : 0), 0.1, 0.75);
@@ -3628,7 +3629,8 @@ function promote(s) {
   // 足りない分は借りてでも（ただし借りられるのは身分の規模の5倍まで）
   if (s.wealth - cost < -5 * sc(s)) { f.morete = (f.morete || 0) + 1; log(s, "昇進の口添えをしてくれる人はいましたが、礼の品と叙料（財 " + fmtW(cost) + "）を用意できず、借りるあてもなく、話は別の者に回りました。", "bad", SRC_JORYO); return; }
   const borrowed = s.wealth < cost;
-  s.wealth -= cost; f.ro = 0; f.morete = 0;
+  // 一度引き立てられた者は、次も声がかかりやすい（縁が深まり、労の一部が残る）
+  s.wealth -= cost; f.ro = 0.2; f.morete = 0; adj(s, { en: 2 });
   // 六位より下は位の刻みが細かく、一度に二つ上がることもある
   s.rank = Math.min(cap, s.rank + (s.rank < 6 && R() < 0.4 ? 2 : 1));
   const pay = "口添えへの礼と叙料、祝いの宴で、財 " + fmtW(cost) + " が出ていきました。" + (borrowed ? "足りない分は借りました。" : "");
@@ -4520,7 +4522,7 @@ const api = {
   heirCandidates, makeHandoff, INHERIT_FROM, ERA_ID, houseNameOf, lineageKids, ieParentRel,
   // 家業とほかの道（点検・監査用）：その人の一人前の分岐を作る
   ichininBranch: (s) => (isNoble(s) || s.st === "kanjin") ? chGenpuku(s) : (s.st === "nomin" || s.st === "gyomin") ? chComing(s) : s.st === "gozoku" ? chComingGozoku(s) : chIchinin(s),
-  ichininAge, careerOpts, chHeirCareer, chCareerChance,
+  ichininAge, careerOpts, chHeirCareer, chCareerChance, careerToOpt, careerCost, promoCost, SEIRI,
   tierById, BIRTH_KEYS, spendOptions, spend, setKanjin, nextKarma, REBIRTH_COST, newLife, advance, choose, summary, simulate, autoLife, wareki, REGION, STATUS, RANKS,
   riseInfo, curLabel, fmtW, kanjiNum, isMilestone, planOptions, setPlan, myName, renameSelf, kinAtHome, kinName,
   PATHS: PATHS.map(p => ({ id: p.id, label: p.label })),
