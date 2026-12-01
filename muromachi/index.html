@@ -529,6 +529,7 @@ button{font-family:inherit;color:inherit;}
         <p class="cap">― ほかの時代に生まれる ―</p>
         <a class="btn sub" href="../heian/">平安時代に生まれたら</a>
         <a class="btn sub" href="../kamakura/">鎌倉時代に生まれたら</a>
+        <a class="btn sub" href="../edo/">江戸時代に生まれたら</a>
         <p class="note">功徳と前の世の行い（宿世）は、時代をまたいで引き継がれます。過去帳で子に家を継がせれば、その子として、時代をまたいで生き続けることもできます。</p>
       </nav>
     </div>
@@ -1275,7 +1276,7 @@ function renderPrev(reborn){
     gokuraku: ["極楽へ往生した人", "前の世の人は極楽に往生し、輪廻から抜けました。あなたは、まったく別の誰かです。生まれの傾きはありません。"]
   }[k.from] || ["", ""];
   $("bPrev").textContent = T[0];
-  const ERA_NM = { heian: "平安", kamakura: "鎌倉", muromachi: "室町" }, ERA_ORD = ["heian", "kamakura", "muromachi"];
+  const ERA_NM = { heian: "平安", kamakura: "鎌倉", muromachi: "室町", edo: "江戸" }, ERA_ORD = ["heian", "kamakura", "muromachi", "edo"];
   const other = k.era && k.era !== "muromachi" && ERA_NM[k.era] ? "前の世は、" + ERA_NM[k.era] + "の世を生きた人でした。" + (ERA_ORD.indexOf(k.era) > ERA_ORD.indexOf("muromachi") ? "時は戻りましたが、輪廻に時の順はありません。" : "") : "";
   $("bPrevD").textContent = (reborn ? "功徳を振り向けて、生まれ直しました。" : "") + other + T[1];
 }

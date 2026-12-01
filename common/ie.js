@@ -14,7 +14,7 @@
     { id: "heian", name: "平安", from: 794, path: "heian", ready: true },
     { id: "kamakura", name: "鎌倉", from: 1185, path: "kamakura", ready: true },
     { id: "muromachi", name: "室町", from: 1336, path: "muromachi", ready: true },
-    { id: "edo", name: "江戸", from: 1603, path: "edo", ready: false }
+    { id: "edo", name: "江戸", from: 1603, path: "edo", ready: true }
   ];
   const KEY_HANDOFF = "heian550_ie", KEY_LINEAGE = "heian550_kakeizu", MAX_LINEAGE = 500;
 

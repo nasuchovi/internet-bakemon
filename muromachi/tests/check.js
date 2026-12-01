@@ -141,7 +141,7 @@ for (const k of ["gokuraku", "rinne", "jigoku"]) {
 const MEM = {};
 global.localStorage = { getItem: (k) => (k in MEM ? MEM[k] : null), setItem: (k, v) => { MEM[k] = String(v); }, removeItem: (k) => { delete MEM[k]; } };
 const Ie = require(path.join(__dirname, "..", "..", "common", "ie.js"));
-const ENG = { heian: "../../heian/engine.js", kamakura: "../../kamakura/engine.js", muromachi: "../../muromachi/engine.js" };
+const ENG = { heian: "../../heian/engine.js", kamakura: "../../kamakura/engine.js", muromachi: "../../muromachi/engine.js", edo: "../../edo/engine.js" };
 const engOf = (id) => id === H.ERA_ID ? H : require(path.join(__dirname, ENG[id]));
 const IE_LATE = { heian: [1150, 1170], kamakura: [1290, 1320], muromachi: [1520, 1550] }[H.ERA_ID];
 const ieStat = { lives: 0, here: 0, moved: 0, gen3: 0, none: 0, to: {} };
@@ -222,7 +222,7 @@ for (const x of hs.slice(0, 50)) {
 }
 if (ieStat.lives < 60) bad("家を継ぐ", "跡取りの一生が少なすぎる（" + ieStat.lives + "）");
 if (H.ERA_ID !== "muromachi" && ieStat.moved < 10) bad("家を継ぐ", "次の時代へ移った跡取りが少なすぎる（" + ieStat.moved + "）");
-if (H.ERA_ID === "muromachi" && ieStat.moved) bad("家を継ぐ", "江戸の版はまだないのに、ほかの版へ移った");
+if (H.ERA_ID === "muromachi" && Object.keys(ieStat.to).some(t => t !== "muromachi" && t !== "edo")) bad("家を継ぐ", "室町から江戸以外の版へ移った");
 if (ieStat.gen3 < 5) bad("家を継ぐ", "孫の代まで続いた家が少なすぎる（" + ieStat.gen3 + "）");
 console.log("家を継ぐ：跡取りの一生 " + ieStat.lives + " 回（同じ版 " + ieStat.here + "・次の版 " + ieStat.moved + "・孫の代 " + ieStat.gen3 + "・家が絶えた " + ieStat.none + "）行き先 " + JSON.stringify(ieStat.to) + "　家の綴り " + Ie.loadLineage().length + " 件（" + ((Date.now() - t1) / 1000).toFixed(1) + "秒）");
 

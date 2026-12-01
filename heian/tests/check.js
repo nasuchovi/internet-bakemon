@@ -140,7 +140,7 @@ for (const k of ["gokuraku", "rinne", "jigoku"]) {
 const MEM = {};
 global.localStorage = { getItem: (k) => (k in MEM ? MEM[k] : null), setItem: (k, v) => { MEM[k] = String(v); }, removeItem: (k) => { delete MEM[k]; } };
 const Ie = require(path.join(__dirname, "..", "..", "common", "ie.js"));
-const ENG = { heian: "../../heian/engine.js", kamakura: "../../kamakura/engine.js", muromachi: "../../muromachi/engine.js" };
+const ENG = { heian: "../../heian/engine.js", kamakura: "../../kamakura/engine.js", muromachi: "../../muromachi/engine.js", edo: "../../edo/engine.js" };
 const engOf = (id) => id === H.ERA_ID ? H : require(path.join(__dirname, ENG[id]));
 const IE_LATE = { heian: [1150, 1170], kamakura: [1290, 1320], muromachi: [1520, 1550] }[H.ERA_ID];
 const ieStat = { lives: 0, here: 0, moved: 0, gen3: 0, none: 0, to: {} };

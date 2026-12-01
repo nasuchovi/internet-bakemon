@@ -17,13 +17,16 @@
   - `kamakura/engine.js`・`kamakura/index.html`・`kamakura/pixel.js`・`kamakura/tests/`（点検は `node kamakura/tests/check.js`・`node kamakura/tests/browser.js`）
 - `muromachi/` … 1000万分の1 ― 室町時代に生まれたら（南北朝から戦国、室町幕府の滅亡まで）
   - `muromachi/engine.js`・`muromachi/index.html`・`muromachi/pixel.js`・`muromachi/tests/`（点検は `node muromachi/tests/check.js`・`node muromachi/tests/browser.js`）
-- 三つの時代は、効果音（`heian/sound.js`）と勧進帳（`heian/kanjin.js`）を共有する。功徳・宿世（`heian550_karma`）と結縁（`heian550_kechien`）も共有し、時代をまたいで輪廻できる。過去帳の綴りは時代ごとに別
+- `edo/` … 3000万分の1 ― 江戸時代に生まれたら（1603〜幕末。宗門改帳の研究に合わせた寿命、奉公と家督）
+  - `edo/engine.js`・`edo/index.html`・`edo/pixel.js`・`edo/tests/`（点検は `node edo/tests/check.js`・`node edo/tests/browser.js`）
+- `common/ie.js`・`docs/ie.md` … 家を継ぐ（子や孫で生き続け、時代をまたぐ）の共通部品と設計
+- 四つの時代は、効果音（`heian/sound.js`）と勧進帳（`heian/kanjin.js`）を共有する。功徳・宿世（`heian550_karma`）と結縁（`heian550_kechien`）も共有し、時代をまたいで輪廻できる。過去帳の綴りは時代ごとに別
 
 ## 公開のしかた（GitHub Pages）
 
 1. この内容を `main` ブランチに取り込む。
 2. リポジトリの Settings → Pages → Build and deployment で、Source を「Deploy from a branch」、Branch を `main`・`/(root)` にして保存する。
-3. 数分後、`https://nasuchovi.github.io/internet-bakemon/heian/`・`/kamakura/`・`/muromachi/` で遊べる。OGP（SNSのプレビュー）もそれぞれのURLに合わせてある。
+3. 数分後、`https://nasuchovi.github.io/internet-bakemon/heian/`・`/kamakura/`・`/muromachi/`・`/edo/` で遊べる。OGP（SNSのプレビュー）もそれぞれのURLに合わせてある。
 
 ## 寄進（投げ銭）の設定
 
