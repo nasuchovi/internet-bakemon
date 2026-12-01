@@ -28,6 +28,8 @@ function shuffle(a) {
 /* ---------------- 元号 ---------------- */
 // 南北朝の分立（1336〜）のあとは、京と鎌倉で使われた北朝の元号で数える。1331〜1333 は元弘とする
 const ERAS = [
+  // 前の時代に生まれた跡取り（家を継ぐ）のための元号。平安版の表と同じ
+  [1004,"寛弘"],[1012,"長和"],[1017,"寛仁"],[1021,"治安"],[1024,"万寿"],[1028,"長元"],[1037,"長暦"],[1040,"長久"],[1044,"寛徳"],[1046,"永承"],[1053,"天喜"],[1058,"康平"],[1065,"治暦"],[1069,"延久"],[1074,"承保"],[1077,"承暦"],[1081,"永保"],[1084,"応徳"],[1087,"寛治"],[1094,"嘉保"],[1096,"永長"],[1097,"承徳"],[1099,"康和"],[1104,"長治"],[1106,"嘉承"],[1108,"天仁"],[1110,"天永"],[1113,"永久"],[1118,"元永"],[1120,"保安"],[1124,"天治"],[1126,"大治"],[1131,"天承"],[1132,"長承"],[1135,"保延"],[1141,"永治"],[1142,"康治"],[1144,"天養"],[1145,"久安"],[1151,"仁平"],[1154,"久寿"],[1156,"保元"],[1159,"平治"],[1160,"永暦"],[1161,"応保"],[1163,"長寛"],[1165,"永万"],[1166,"仁安"],[1169,"嘉応"],[1171,"承安"],
   [1175,"安元"],[1177,"治承"],[1181,"養和"],[1182,"寿永"],[1184,"元暦"],[1185,"文治"],[1190,"建久"],
   [1199,"正治"],[1201,"建仁"],[1204,"元久"],[1206,"建永"],[1207,"承元"],[1211,"建暦"],[1213,"建保"],
   [1219,"承久"],[1222,"貞応"],[1224,"元仁"],[1225,"嘉禄"],[1227,"安貞"],[1229,"寛喜"],[1232,"貞永"],
@@ -437,6 +439,7 @@ function birthRegionOf(st, tier, year) {
 }
 function newLife(opt) {
   opt = opt || {};
+  if (opt.heir) return heirLife(opt.heir);
   let st = opt.status;
   const kk = shukuK(opt.shuku);
   if (!st) {
@@ -3681,7 +3684,7 @@ function albumCapture(s, logs) {
   // 該当する文が見つからないときは、無関係な文で埋めずに決まった一文にする
   const ALB_FALLBACK = { "親との別れ": "親を見送りました。", "子との別れ": "子に先立たれました。", "連れ合いとの別れ": "連れ合いに先立たれました。", "結婚": "連れ合いができました。", "再婚": "新しい連れ合いができました。" };
   const add = (pr, title, l) => { const f = ALB_FALLBACK[title]; c.push({ pr, title, l: l || (f ? { t: f } : real.find(x => x.k === "choice") || real[0]) }); };
-  if (s.age === 0) c.push({ pr: 99, title: "誕生", l: s.logs[0] });
+  if (s.age === (s.ie ? s.ie.age0 : 0)) c.push({ pr: 99, title: s.ie ? "家を継ぐ" : "誕生", l: s.logs[0] });
   if (n.st !== p.st) add(9, ST_TITLE[n.st] || "身分が変わる", find(/出家|郎従|武士|逃げ|村を去|村を出|身を差し出|下人|百姓|解き放|名主|御家人|一座|聖/) || real.find(l => l.k === "choice"));
   const own = (re) => real.find(l => re.test(l.t) && !/人目の子|子「/.test(l.t));
   if (s.age >= 10 && s.age <= 20 && own(/元服|裳着|一人前/)) add(7, own(/元服/) ? "元服" : own(/裳着/) ? "裳着" : "一人前に", own(/元服|裳着|一人前/));
@@ -3961,7 +3964,8 @@ function summary(s) {
     wealth: s.wealth, wealthText: fmtW(s.wealth),
     kids, grown, kidsDied: died,
     married: s.marriages,
-    jisei: jisei(s), ojo: ojo(s), epithet: epithet(s),
+    jisei: jisei(s), ojo: ojo(s), epithet: (s._ep = s._ep || epithet(s)),
+    ie: s.ie ? { gen: s.ie.gen, age0: s.ie.age0, from: s.ie.from, house: s.house ? { id: s.house.id, name: s.house.name, gen: s.house.gen } : null } : null, era: ERA_ID,
     birthP: s.birthP, odds: Math.round(1 / s.birthP),
     sex: s.sex, nameRecorded: s.sex === "m" ? ((isOfficial(s) && s.rank >= 9) || (s.st === "kouzoku" && !s.flags.shisei)) : (s.kokumo || !!s.flags.junbo),
     stats: { hp: Math.round(s.hp), sai: Math.round(s.sai), en: Math.round(s.en), toku: Math.round(s.toku) },
@@ -4038,6 +4042,339 @@ const PATHS = [
 ];
 function pathsOf(s) { return PATHS.filter(p => { try { return p.test(s); } catch (e) { return false; } }).map(p => p.id); }
 
+/* ---------------- 家を継ぐ（docs/ie.md） ---------------- */
+// 一生が終わったとき、生きている子のひとりとして続きを生きる。受け渡しの形と保存は common/ie.js
+function ieLib(I) {
+  if (I) return I;
+  if (typeof root !== "undefined" && root && root.Ie) return root.Ie;
+  try { return typeof require === "function" ? require("../common/ie.js") : null; } catch (e) { return null; }
+}
+function ieClone(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
+function houseNameOf(h, fallback) {
+  if (h && h.myoji) return h.myoji + "家";
+  if (h && h.uji) return h.uji + "氏の家";
+  return (fallback || "名もなき者") + "の家";
+}
+function houseFlagText(f) { return Object.keys(f || {}).filter(k => HOUSE_FLAGS[k]).map(k => HOUSE_FLAGS[k]); }
+function ieKids(s) { return s.children.filter(c => c.alive && c.y <= s.year); }
+// 跡取りに決まっている子（決まっていなければ、いちばん上の男子、いなければいちばん上の子）
+function ieDes(s) {
+  const kids = ieKids(s);
+  return kids.find(c => c.heir) || kids.filter(c => c.sex === "m").sort((a, b) => a.y - b.y)[0] || kids.slice().sort((a, b) => a.y - b.y)[0] || null;
+}
+// 生きている子（跡取りの候補）。to は跡取りが生きる版
+function heirCandidates(s, I) {
+  const L = ieLib(I);
+  if (!s || !s.children) return [];
+  const to = L ? L.destOf(s.year, ERA_ID).id : ERA_ID;
+  const rule = inheritRule(s, heirBaseOf(s.st, s, null));
+  return s.children.map((c, i) => ({ c, i })).filter(x => x.c.alive && x.c.y <= s.year).map(({ c, i }) => ({
+    i, name: childName(c, s.year), sex: c.sex, age: s.year - c.y, kazoe: s.year - c.y + 1, heir: c === rule.des, out: !!c.out,
+    to, wealth: Math.round(s.wealth * rule.share(c) * 10) / 10, unit: W_UNIT, status: STATUS[heirBaseOf(s.st, s, c).st].name
+  })).sort((a, b) => (b.heir - a.heir) || (b.age - a.age));
+}
+// 受け渡しデータ（v1）を作る
+function makeHandoff(s, i, I) {
+  const L = ieLib(I);
+  const c = s.children[i];
+  if (!c || !c.alive || c.y > s.year) return null;
+  const age = Math.max(0, s.year - c.y);
+  const base = heirBaseOf(s.st, s, c), rule = inheritRule(s, heirBaseOf(s.st, s, null));
+  const share = rule.share(c), des = rule.des === c;
+  const pName = myName(s);
+  // 親と同じ名にならないように（通字は残して、二文字目を替える）
+  if (c.nm && childName(c, s.year) === pName) for (const k of ["adult", "given"]) if (c.nm[k] && c.nm[k].length >= 2 && !/親王/.test(c.nm[k])) { const ch = ["光", "長", "信", "経", "時", "親", "重", "資", "俊", "忠", "房", "業"].filter(x => x !== c.nm[k][1]); c.nm[k] = c.nm[k][0] + pick(ch) + c.nm[k].slice(2); break; }
+  const H0 = s.house || null;
+  const uji = base.uji || (c.nm && c.nm.uji) || (H0 && H0.uji) || "";
+  const myoji = (c.nm && c.nm.myoji) || (H0 && H0.myoji) || "";
+  const tsuji = (c.nm && c.nm.tsuji) || (H0 && H0.tsuji) || "";
+  const house = {
+    id: H0 ? H0.id : (L ? L.newHouseId() : "h_" + Date.now().toString(36)),
+    gen: (H0 ? H0.gen : 1) + 1, uji, myoji, tsuji,
+    founder: H0 ? H0.founder : { name: pName, era: ERA_ID, year: s.birthYear },
+    origin: H0 ? H0.origin : ERA_ID + ":" + s.birthStatus,
+    name: H0 && H0.name && (!myoji || H0.myoji) ? H0.name : houseNameOf({ uji: base.st === "genin" ? "" : uji, myoji }, H0 ? H0.founder.name : ((s.nm && s.nm.secular) || pName))
+  };
+  const ri = (() => { try { return riseInfo(s); } catch (e) { return null; } })();
+  const fl = Object.assign({}, houseFlags(s, c, des), base.flags || {});
+  // 親族：もう一人の親・祖父母・兄弟姉妹（跡取りから見た続柄）
+  const kin = [];
+  if (s.married && s.spouse) {
+    const eldest = Math.max(age, ...ieKids(s).map(x => s.year - x.y));
+    const oa = s.sex === "m" ? Math.max(eldest + 15, s.age - Math.round(rnd(0, 9))) : Math.max(eldest + 17, s.age + Math.round(rnd(0, 9)));
+    kin.push({ rel: s.sex === "m" ? "母" : "父", sex: s.sex === "m" ? "f" : "m", age: oa, alive: !!s.spouseAlive, nm: ieClone(s.spouse.nm), name: spouseName(s) || "" });
+  }
+  (s.kin || []).filter(k => k.alive && (k.rel === "父" || k.rel === "母")).forEach(k => kin.push({ rel: k.rel === "父" ? "祖父" : "祖母", side: s.sex === "m" ? "父方" : "母方", sex: k.sex, age: k.age, alive: true, nm: ieClone(k.nm), st: k.st, name: kinName(k) || "" }));
+  s.children.forEach((x, j) => {
+    if (j === i || !x.alive || x.y > s.year) return;
+    const older = x.y < c.y || (x.y === c.y && j < i);
+    kin.push({ rel: older ? (x.sex === "m" ? "兄" : "姉") : (x.sex === "m" ? "弟" : "妹"), sex: x.sex, age: s.year - x.y, alive: true, nm: ieClone(x.nm), name: childName(x, s.year), heir: x === rule.des ? 1 : 0 });
+  });
+  const region = fixRegion(base.st, s.region, s);
+  const kuniOk = s.birthKuni && region === s.birthRegion;
+  return {
+    v: 1, from: ERA_ID, to: L ? L.destOf(s.year, ERA_ID).id : ERA_ID, year: s.year,
+    house,
+    heir: {
+      nm: ieClone(c.nm), nameText: childName(c, s.year), sex: c.sex, birthYear: c.y, age,
+      status: base.st, birth: base.birth, statusLabel: STATUS[base.st].name, tier: ieTier(s, base, c, des),
+      region, birthRegion: region, kuni: kuniOk ? s.birthKuni.n : null,
+      wealth: Math.round(s.wealth * share * 100) / 100, unit: W_UNIT, incomeRef: STATUS[base.st].income,
+      rise: ri ? { name: ri.name } : null, flags: fl,
+      newName: !!base.newName, designated: des, share: Math.round(share * 1000) / 1000, nShare: rule.n, rule: rule.text, ruleSrc: rule.src, note: base.note || ""
+    },
+    parent: { name: pName, sex: s.sex, deathYear: s.year, cause: s.cause, finalLabel: curLabel(s), epithet: s._ep || epithet(s), kyonen: s.age + 1, birthYear: s.birthYear, status: s.st, nm: ieClone(s.nm), age: s.age },
+    kin, siblings: kin.filter(k => /兄|姉|弟|妹/.test(k.rel)).length
+  };
+}
+// 体・才・縁・徳は受け継がない。同じ生まれで、その年まで育った人を何人か流してみて、値を借りる
+function grownLike(birth, st, sex, birthYear, tier, age, flags) {
+  let got = null;
+  for (let t = 0; t < 6 && age >= 2; t++) {
+    const g = newLife({ status: birth, sex, year: birthYear, tier: tier || undefined });
+    g.noAlbum = true;
+    if (g.st !== st) { g.st = st; Object.assign(g.flags, flags || {}); }
+    let guard = 0;
+    while (g.alive && g.age < age && guard++ < 900) {
+      const r = advance(g);
+      if (r.choice) { const ok = r.choice.options.map((o, k) => o.disabled ? -1 : k).filter(k => k >= 0); if (choose(g, ok.length ? pick(ok) : 0) == null) g.queue.shift(); }
+    }
+    if (g.alive && g.age >= age) { got = g; if (g.st === st) break; }
+  }
+  return got;
+}
+// 跡取りの一生を作る（newLife({ heir }) から呼ぶ）
+function heirLife(h) {
+  const hr = Object.assign({}, h.heir || {});
+  const same = h.from === ERA_ID;
+  const age = clamp(Math.round(hr.age || 0), 0, 95), year = h.year, birthYear = year - age;
+  const sex = hr.sex === "f" ? "f" : "m";
+  const base = same ? { st: STATUS[hr.status] ? hr.status : BIRTH_KEYS[BIRTH_KEYS.length - 1], birth: hr.birth, tier: hr.tier, newName: hr.newName } : mapFrom(h, hr);
+  if (!STATUS[base.birth] || !STATUS[base.birth].birth) base.birth = STATUS[base.st] && STATUS[base.st].birth ? base.st : BIRTH_KEYS[BIRTH_KEYS.length - 1];
+  if (!STATUS[base.st]) base.st = base.birth;
+  hr.flags = Object.assign({}, same ? hr.flags || {} : {}, base.flags || {});
+  const note = (hr.note || "") + (base.note || "");
+  const tier = base.tier ? tierById(base.birth, base.tier, birthYear) : (base.tier === null ? null : undefined);
+  let region = base.region || (REGION[hr.region] ? hr.region : null);
+  if (!same && tier && tier.region) region = tier.region;
+  const house = Object.assign({}, h.house || {});
+  if (base.myoji && !house.myoji) house.myoji = base.myoji;
+  if (base.uji && !house.uji) house.uji = base.uji;
+  let nm = same && hr.nm && !base.newName ? ieClone(hr.nm) : null;
+  if (!nm) {
+    nm = ieMakeName(base.birth, sex, birthYear, region || "kinai", house, hr);
+    if (!same && age >= 13 && hr.nameText && !nm._keep && !base.newName) nm.custom = hr.nameText;
+    else if (!same && hr.nm && hr.nm.child && age < 13) nm.child = hr.nm.child;
+    delete nm._keep;
+  }
+  const s = newLife({ status: base.birth, sex, year: birthYear, tier, nm });
+  s.st = base.st; s.origin = base.st;
+  if (region) s.region = fixRegion(s.st, region, null);
+  s.birthRegion = s.region;
+  s.birthKuni = null;
+  if (KUNI[s.birthRegion] && KUNI_ST.includes(s.st)) s.birthKuni = (hr.kuni && KUNI[s.birthRegion].find(k => k.n === hr.kuni)) || pick(KUNI[s.birthRegion]);
+  Object.assign(s.flags, hr.flags);
+  s.age = age; s.year = year;
+  // その年齢の子として、体・才・縁・徳を作り直す
+  const g = grownLike(base.birth, base.st, sex, birthYear, tier, age, hr.flags);
+  if (g) { for (const k of ["hp", "sai", "en", "toku"]) s[k] = g[k]; }
+  else { s.hp = clamp(s.hp - Math.max(0, age - 40) * 0.6, 15, 90); s.sai = clamp(s.sai + Math.min(age, 30) * 0.6, 0, 100); s.en = clamp(s.en + Math.min(age, 30) * 0.3, 0, 100); s.toku = clamp(s.toku + age * 0.15, 0, 100); }
+  // 財：受け継いだ分（前の版からなら、その身分の稼ぎの比で換算）
+  let w = Number(hr.wealth) || 0;
+  if (!same && hr.incomeRef > 0) w = w * (STATUS[s.st].income || 1) / hr.incomeRef;
+  s.wealth = Math.round(w * 100) / 100;
+  // 家の格から、少しの縁
+  const gen = house.gen || 2;
+  s.en = clamp(s.en + 3 + Math.min(4, gen - 2) + (s.tier && TIER_RICH.includes(s.tier.id) ? 2 : 0), 0, 100);
+  // 親族
+  const P = h.parent || {};
+  const kin = [{ rel: P.sex === "f" ? "母" : "父", sex: P.sex === "f" ? "f" : "m", age: Math.max(0, (P.kyonen || 30) - 1), alive: false, nm: same && P.nm ? ieClone(P.nm) : { call: P.name || "" }, st: s.st }];
+  for (const k of h.kin || []) kin.push({ rel: k.rel, side: k.side, sex: k.sex === "f" ? "f" : "m", age: Math.max(0, k.age || 0), alive: k.alive !== false, nm: same && k.nm ? ieClone(k.nm) : { call: k.name || "" }, st: same && k.st && STATUS[k.st] ? k.st : s.st });
+  if (!kin.some(k => k.rel === "父")) kin.push({ rel: "父", sex: "m", age: age + 25, alive: false, nm: { call: "" }, st: s.st });
+  if (!kin.some(k => k.rel === "母")) kin.push({ rel: "母", sex: "f", age: age + 22, alive: false, nm: { call: "" }, st: s.st });
+  s.kin = kin;
+  if (s.menoto && age >= 15) s.menoto.alive = R() < 0.5;
+  // 済んだ節目（元服・裳着・一人前）と、この版の家の決まり
+  heirSetup(s, g, base, h, hr);
+  // 家と、受け継いだもの
+  let note2 = base.newName && hr.nameText && !same ? "帝の子として、名を改めました。" : "";
+  const myo = s.nm && !s.nm.custom && (s.nm.myoji || (s.nm.uji && ["shugo", "kokujin"].includes(s.st) ? s.nm.uji : ""));
+  if (myo && !house.myoji) { house.myoji = myo; house.name = houseNameOf(house); note2 += "この代から、名字「" + myo + "」を名乗ります。"; }
+  house.name = house.name || houseNameOf(house, P.name);
+  s.house = house;
+  const got = [];
+  got.push(Math.abs(s.wealth) < 0.05 ? "財：なし" : "財 " + (s.wealth < 0 ? "借財 " : "") + fmtW(Math.abs(s.wealth)) + " " + W_UNIT + (hr.nShare > 1 ? "（子" + hr.nShare + "人で分けて）" : ""));
+  const ht = houseFlagText(s.flags);
+  if (ht.length) got.push("家に付くもの：" + ht.join("・"));
+  if (house.myoji || house.uji) got.push((house.myoji ? "名字「" + house.myoji + "」" : "氏「" + house.uji + "」") + (house.tsuji ? "と、通字の「" + house.tsuji + "」" : ""));
+  s.ie = { gen, age0: age, from: h.from, fromYear: h.year, parent: { name: P.name, sex: P.sex, cause: P.cause, kyonen: P.kyonen, epithet: P.epithet, finalLabel: P.finalLabel, deathYear: P.deathYear },
+    got, rule: hr.rule || "", ruleSrc: hr.ruleSrc, note: note + note2, designated: !!hr.designated, moved: !same };
+  s.ie.rite = ieRite(s, P);
+  s.ie.joke = ieJoke(s, h, hr);
+  const pw = (P.sex === "f" ? "母" : "父") + "「" + (P.name || "") + "」";
+  s.logs = [{ age, year, t: ieWareki(year) + "（" + year + "年）、" + pw + "が亡くなり、" + REGION[s.region] + "で家を継ぐ。第" + kanjiNum(gen) + "代、数え" + (age + 1) + "。名は「" + myName(s) + "」。" + (hr.rule || "") + note + note2, k: "birth", src: hr.ruleSrc || base.src }];
+  s.birthP = STATUS[s.birthStatus].p || 1;
+  s._alb = albState(s);
+  return s;
+}
+function ieJokeBase(s, h, hr) {
+  const a = s.age;
+  if (s.st === "genin") return "受け継いだのは、主人の家での仕事です。主人のほうは、代替わりの挨拶もしませんでした。";
+  if (s.wealth < 0) return "借財も、律儀に受け継ぎました。こればかりは、誰も分けてほしがりません。";
+  if (a < 5) return "数え" + (a + 1) + "の当主です。家の者は、当主の言いつけより、乳の出を気にしています。";
+  if (a >= 45) return "数え" + (a + 1) + "で、ようやく家督です。待たされた分、白髪のほうが先に増えていました。";
+  if (!hr.designated && hr.nShare > 1) return "跡取りは別の子に決まっていました。家を継ぐといっても、取り分は兄弟の分け前ほどです。";
+  if (hr.nShare >= 5) return "兄弟姉妹は、あなたを入れて" + hr.nShare + "人。分ければ、一人分はこのくらいです。";
+  return null;
+}
+// ― 鎌倉版の決まり ―
+const ERA_ID = "kamakura", ERA_NAME = "鎌倉", W_UNIT = "石";
+function ieWareki(y) { return wareki(y); }
+// 跡取りが受け継ぐ身分（この版の身分のキー）。出家した親は、出家前の身分で数える。c は跡取り
+function heirBaseOf(st, s, c, depth) {
+  const f = c && c.sex === "f";
+  if (st === "so" && !depth) return heirBaseOf(s.flags.shukkeFrom && s.flags.shukkeFrom !== "so" ? s.flags.shukkeFrom : s.birthStatus, s, c, 1);
+  if (st === "kouzoku") return (s.flags.tenno || s.flags.kisaki) ? { st: "kouzoku", birth: "kouzoku", newName: true } : { st: "kugyo", birth: "kugyo", uji: "源", note: "皇族の子として、源の姓を賜り、臣下に下りました。" };
+  // 郎従（bushi）の子：息子は郎従として仕え、娘は百姓の家の娘として暮らす
+  if (st === "bushi") return f ? { st: "nomin", birth: "nomin" } : { st: "bushi", birth: "nomin", flags: { rodo: 1, rodoEver: 1 } };
+  if (st === "furo") return { st: "furo", birth: "nomin" };
+  if (STATUS[st] && STATUS[st].birth) return { st, birth: st };
+  return { st: "nomin", birth: "nomin" };
+}
+// 家の性質として受け継ぐもの（所領・家職・暮らし向き）。位階・官職・僧の位・武功は受け継がない
+const HOUSE_FLAGS = { ox: "牛", tools: "農具", land: "買い足した田", konden: "開いた田", shoryo: "所領（地頭職）", farShoryo: "遠国の所領", onshoLand: "恩賞の地頭職", myoshu: "名主の家", genin: "下人", yoroi: "大鎧と太刀", goodHorse: "名馬", shop: "見世棚", kashi: "借上の家業", daiku: "大工職", choja: "宿の長者の家", shukuIe: "宿の家", bigboat: "大きな舟", juryoHouse: "受領の家柄" };
+function houseFlags(s, c, des) {
+  const o = {};
+  for (const k in HOUSE_FLAGS) if (s.flags[k]) o[k] = s.flags[k];
+  if (o.myoshu) o.risen = 1;
+  // 惣領（嫡子）でない子には、分けられた小さな所領だけ
+  if (!des) { delete o.farShoryo; delete o.onshoLand; delete o.yoroi; delete o.goodHorse; delete o.genin; delete o.myoshu; delete o.risen; if (o.shoryo > 1) o.shoryo = 1; }
+  return o;
+}
+function ieBuke(st) { return st === "gokenin" || st === "gozoku" || st === "bushi"; }
+function ieUpper(st) { return ["kouzoku", "kugyo", "kizoku", "kanjin"].includes(st); }
+// 相続：武家は女子も含めた分割相続。惣領（嫡子）が主な部分を継ぎ、残りを庶子と女子に分けた。鎌倉後期には女子への譲りが一期分になっていく
+function inheritRule(s, base) {
+  const kids = ieKids(s), des = ieDes(s);
+  const buke = ieBuke(base.st), upper = ieUpper(base.st), late = s.year >= 1280;
+  const part = (c) => buke ? (c === des ? 3 : (c.sex === "f" && late ? 0.4 : 1)) : upper ? (c === des ? 1.5 : 1) : (c === des ? 3 : 1);
+  const tot = kids.reduce((a, c) => a + part(c), 0) || 1;
+  const what = base.st === "gyomin" ? "家と舟" : ["kyomin", "kugutsu", "furo", "hinin"].includes(base.st) ? "家と家財" : "家と田";
+  return {
+    des, n: kids.length, share: (c) => kids.length ? part(c) / tot : 1,
+    text: base.st === "genin" ? "下人の家には、分けるほどの財はありません。譲り状に名が載るのは、むしろ下人のほうです。"
+      : buke ? "譲り状によって、所領の主な部分は惣領（嫡子）が継ぎ、残りは庶子と娘に分けられました。" + (late ? "娘の取り分は、一代限りの一期分です。" : "")
+      : upper ? "親は譲り状を書き残していました。家領と家財は、子らに分けられました。" : what + "は跡取りが継ぎ、残りを兄弟で分けました。",
+    src: buke ? "Wikipedia「惣領制」（中世の武士の相続は女子も含めた諸子間の分割相続。惣領（嫡子）が主要部分を継承し、残りを庶子や女子に分けた）／「一期分」" : upper ? "Wikipedia「譲状」" : undefined
+  };
+}
+function ieTier(s, base, c, des) {
+  if (base.birth === "gokenin" && s.birthStatus === "gokenin" && s.tier) return s.tier.id === "soryo" ? (des ? "soryo" : "shoshi") : s.tier.id;
+  if (base.birth === s.birthStatus && s.tier && (TIERS[base.birth] || []).some(t => t.id === s.tier.id)) return s.tier.id;
+  if (base.birth === "nomin" && s.flags.myoshu && des) return "myoshu";
+  if (base.birth === "kyomin" && s.flags.kashi && des) return "kashiage";
+  return null;
+}
+// 身分に合った住まい（京の身分は京に、町の民は京か鎌倉に、田の身分は国に）
+function fixRegion(st, region, s) {
+  if (["kouzoku", "kugyo", "kizoku", "kanjin"].includes(st)) return "kyo";
+  if (st === "kyomin") return region === "kamakura" ? "kamakura" : "kyo";
+  if ((region === "kyo" || region === "kamakura") && ["nomin", "gyomin", "gozoku", "bushi"].includes(st)) return s && s.birthRegion && s.birthRegion !== "kyo" && s.birthRegion !== "kamakura" ? s.birthRegion : (region === "kamakura" ? "togoku" : "kinai");
+  return REGION[region] ? region : "kinai";
+}
+const KUNI_ST = ["nomin", "gyomin", "gozoku", "genin", "gokenin", "hinin", "bushi", "furo"];
+function ieMakeName(birth, sex, year, region, house, hr) {
+  const nm = makeName(birth, sex, year, region, { uji: house.uji, myoji: house.myoji, tsuji: house.tsuji, order: sex === "m" ? 0 : null });
+  // 前の世の名を、武家の名乗り（名字・仮名・実名）に載せかえる
+  const o = hr && hr.nm;
+  if (o && isBukeSt(birth) && sex === "m" && (hr.age || 0) >= 13 && (o.adult || o.given) && !/麻呂|万呂|丸$/.test(o.adult || o.given)) {
+    nm.given = (o.adult || o.given).slice(0, 2); nm.kana = nm.kana || kanaFor(nm.order); nm._keep = 1;
+  }
+  return nm;
+}
+function heirSetup(s, g, base, h, hr) {
+  const a = s.age, m = s.sex === "m", nm = s.nm;
+  if (nm && nm._keep) delete nm._keep;
+  const hu = h.house && h.house.uji;
+  if (nm && hu && nm.uji !== undefined && ["kugyo", "kizoku", "kanjin"].includes(s.st) && !nm.custom) nm.uji = hu;
+  if ((isNoble(s) || s.st === "kanjin") && a > 12) {
+    s.flags.genpuku = 1;
+    if (m) s.rank = g && g.st === s.st && g.flags.genpuku ? g.rank : (s.st === "kugyo" ? 9 : s.st === "kizoku" ? 3 : 0);
+    if (m && !nm.custom && !nm.given && !nm.adult) { if (s.st === "kouzoku") { nm.given = pick(NM.shinno); nm.adult = nm.given + "親王"; } else nm.given = twoChars(NM.kuge, nm.tsuji); }
+  }
+  if (isBukeSt(s.st) && m && a > 13 && s.st !== "bushi") {
+    s.flags.genpuku = 1; s.flags.coming = 1;
+    if (!nm.custom && !nm.given) { nm.kana = nm.kana || kanaFor(nm.order); nm.given = (nm.tsuji || pick(NM.buke)) + pick(NM.buke.filter(x => x !== nm.tsuji)); }
+  }
+  if ((s.st === "gokenin" || s.st === "gozoku") && !m && a > 14) s.flags.coming = 1;
+  if (["nomin", "gyomin", "bushi", "furo"].includes(s.st) && a > 15) s.flags.coming = 1;
+  // 父が亡くなった年、御家人の嫡子は譲り状の分け方を決める（惣領として束ねるか、訴えるか）
+  const P = h.parent || {};
+  if (s.st === "gokenin" && m && a >= 15 && hr.designated && (h.kin || []).some(k => /兄|姉|弟|妹/.test(k.rel)) && P.sex !== "f") s.flags.sozokuAsk = 1;
+}
+function ieRite(s, P) {
+  const who = (P.sex === "f" ? "母" : "父") + "「" + (P.name || "") + "」";
+  if (s.st === "genin") return who + "は、主人の言いつけで村の外れに葬られました。弔いの翌日も、仕事は休めませんでした。";
+  if (s.st === "hinin") return who + "を、宿の仲間たちと葬りました。葬送は、もともと宿の者の仕事のひとつです。";
+  if (isNoble(s) || s.st === "kanjin") return who + "を荼毘に付し、四十九日の法要を終えて、家の主が替わりました。";
+  if (s.st === "gokenin" || s.st === "gozoku") return who + "を葬り、四十九日が明けると、一族の者たちが館に集まって、譲り状を開きました。";
+  if (s.st === "kugutsu") return who + "を宿の外れに葬り、一座は次の宿へ向かいました。";
+  if (isCity(s)) return who + "を野辺に送り、家に戻ると、もう竈の火を守るのはあなたでした。";
+  return who + "を村はずれに葬り、野辺の送りを済ませました。";
+}
+function ieJoke(s, h, hr) {
+  if (s.st === "gokenin" && s.sex === "m" && !hr.designated && hr.nShare > 1) return "惣領は兄弟の別の者です。番役の費えだけは、きちんと分けてもらえるはずです。";
+  return ieJokeBase(s, h, hr) || pick(["家を継ぐとは、田と譲り状と、親戚づきあいを継ぐことでした。", "先代の口癖も、一緒に受け継いだようです。", "家の者は、新しい主の顔を、まだ少し値踏みしています。"]);
+}
+// ― 平安の世から受け取る跡取り：身分の対応表 ―
+const INHERIT_FROM = {
+  from: "heian",
+  rules: [
+    { a: "武士（源平の戦で源氏方につき、地頭に任じられた家）", b: "御家人", src: "Wikipedia「御家人」（治承4年の挙兵以後、令旨に従って頼朝の支配に入った武士は一律に御家人として組織された）" },
+    { a: "そのほかの武士・地方豪族", b: "荘官・非御家人（荘官の職を持つ家は荘官、ほかは非御家人の武士）", src: "Wikipedia「非御家人」（公家領や寺社領に荘官として仕えた者などを含む）" },
+    { a: "郎党", b: "武士の郎従", src: "Wikipedia「郎党」" },
+    { a: "農民（富豪の輩の家は名主）・漁民・下人", b: "百姓（名主）・漁民・下人" },
+    { a: "公卿・中級貴族・下級官人・皇族", b: "公卿の家・諸大夫の家・地下の官人・皇族（受領の家は院の近臣の家に）", src: "Wikipedia「公家」（鎌倉時代前期までに家格が固定化した）" },
+    { a: "京の庶民", b: "町の民" },
+    { a: "傀儡子・遊女", b: "遊女・傀儡", src: "Wikipedia「傀儡子」" },
+    { a: "俘囚", b: "奥州の百姓", src: "Wikipedia「俘囚」（奥州藤原氏の時代には文化的に他の日本人と大差なくなり、滅亡後は俘囚の地位を特別視することはなくなった）" },
+    { a: "浮浪人・衛士", b: "流れ者・百姓" }
+  ]
+};
+function mapFrom(h, hr) {
+  const f = hr.flags || {}, t = hr.tier, m = hr.sex !== "f", des = !!hr.designated, reg = REGION[hr.region] ? hr.region : "kinai";
+  const pickF = (ks) => { const o = {}; ks.forEach(k => { if (f[k]) o[k] = f[k]; }); return o; };
+  const gokenin = () => {
+    const tier = (reg === "togoku" || reg === "michinoku") ? (des ? "soryo" : "shoshi") : reg === "kyushu" ? "chinzei" : "saigoku";
+    return { st: "gokenin", birth: "gokenin", tier, region: reg === "michinoku" ? "michinoku" : undefined, flags: { shoryo: des ? Math.max(1, f.shoryo || 1) : 1 }, note: "源平の戦で源氏方につき、地頭に任じられた家です。この代は、鎌倉殿の御家人に連なります。", src: INHERIT_FROM.rules[0].src };
+  };
+  switch (hr.status) {
+    case "nomin": {
+      const rich = f.risen || t === "fugo";
+      return { st: "nomin", birth: "nomin", tier: rich && des ? "myoshu" : (["poor", "sakunin"].includes(t) ? t : "mid"), flags: Object.assign(pickF(["ox", "tools", "land"]), rich && des ? { myoshu: 1 } : {}), note: rich && des ? "富豪の家は、名田の年貢と公事を請け負う名主の家になっていました。" : "", src: rich && des ? "Wikipedia「名主」" : undefined };
+    }
+    case "gyomin": return { st: "gyomin", birth: "gyomin", tier: ["fune", "mid", "poor"].includes(t) ? t : "mid" };
+    case "kyomin": return { st: "kyomin", birth: "kyomin", region: "kyo", tier: f.kShoku ? "shoku" : (f.shop || t === "ichi") ? "ichi" : t === "poor" ? "poor" : "mid", note: "京の庶民の家は、この世では「町の民」と呼ばれます。" };
+    case "genin": return { st: "genin", birth: "genin", tier: t === "kizoku" ? "kuge" : t === "tera" ? "tera" : t === "gozoku" && reg === "togoku" ? "gokenin" : "myoshu" };
+    case "gozoku":
+      if (f.jito) return gokenin();
+      return (f.shokan || t === "gunji") ? { st: "gozoku", birth: "gozoku", tier: "gesu", flags: pickF(["land", "konden"]), note: "荘官の職を継ぐ家として、非御家人の侍に数えられます。", src: INHERIT_FROM.rules[1].src }
+        : { st: "gozoku", birth: "gozoku", tier: "hikenin", flags: pickF(["land", "konden"]), note: "御家人の列には加わっていない、非御家人の武士の家です。", src: INHERIT_FROM.rules[1].src };
+    case "bushi":
+      if (f.jito) return gokenin();
+      if (f.rodo) return m ? { st: "bushi", birth: "nomin", flags: { rodo: 1, rodoEver: 1 }, note: "父と同じく、武士の郎従として仕えます。", src: INHERIT_FROM.rules[2].src } : { st: "nomin", birth: "nomin" };
+      return { st: "gozoku", birth: "gozoku", tier: "hikenin", flags: pickF(["land", "konden"]), note: "御家人の列には加わっていない、非御家人の武士の家です。", src: INHERIT_FROM.rules[1].src };
+    case "kugyo": return { st: "kugyo", birth: "kugyo", tier: "mid", region: "kyo" };
+    case "kizoku": return { st: "kizoku", birth: "kizoku", tier: t === "juryo" ? "inshin" : t === "raku" ? "raku" : "keishi", region: "kyo", note: t === "juryo" ? "受領を務めてきた家は、院の近臣の家として仕えます。" : "", src: INHERIT_FROM.rules[4].src };
+    case "kanjin": return { st: "kanjin", birth: "kanjin", tier: ["good", "mid", "poor"].includes(t) ? t : "mid", region: "kyo" };
+    case "kouzoku": return { st: "kouzoku", birth: "kouzoku", region: "kyo", newName: true };
+    case "kugutsu": return { st: "kugutsu", birth: "kugutsu", tier: t === "mino" ? "shuku" : t === "eguchi" ? "eguchi" : "ichiza" };
+    case "fushu": return { st: "nomin", birth: "nomin", tier: "mid", region: "michinoku", note: "奥州藤原氏が滅びたのち、俘囚の家を特別に扱うことはなくなっていきました。家は、奥州の百姓として暮らします。", src: INHERIT_FROM.rules[7].src };
+    case "furo": return { st: "furo", birth: "nomin" };
+    default: return { st: "nomin", birth: "nomin" };
+  }
+}
+
 /* ---------------- シミュレーション（統計比較用） ---------------- */
 function autoLife(opt) {
   const s = newLife(opt);
@@ -4070,6 +4407,7 @@ function simulate(n, opt) {
 
 // node 側で wpick の regions 用に k を返せるよう調整
 const api = {
+  heirCandidates, makeHandoff, INHERIT_FROM, ERA_ID, houseNameOf,
   tierById, BIRTH_KEYS, spendOptions, spend, setKanjin, nextKarma, REBIRTH_COST, newLife, advance, choose, summary, simulate, autoLife, wareki, REGION, STATUS, RANKS,
   riseInfo, curLabel, fmtW, kanjiNum, isMilestone, planOptions, setPlan, myName, renameSelf, kinAtHome, kinName,
   PATHS: PATHS.map(p => ({ id: p.id, label: p.label })),
