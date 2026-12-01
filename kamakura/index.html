@@ -412,7 +412,6 @@ button{font-family:inherit;color:inherit;}
 /* ---- 一生の画面を詰める（スマホで一生の記録が見えるように） ---- */
 .hud{padding:8px 12px 6px;}
 .scene-wrap{margin-bottom:6px;}
-.scene{height:min(112px,30vw);aspect-ratio:auto;object-fit:cover;object-position:center 72%;}
 .hud-age{font-size:21px;}
 .hud-top{gap:4px;}
 .hud-when{font-size:11.5px;line-height:1.35;}
@@ -465,6 +464,19 @@ button{font-family:inherit;color:inherit;}
 .risk-row .spend-btn{flex:none;white-space:nowrap;margin-left:auto;padding:5px 10px;font-size:12px;}
 .risk-row .spend-btn[disabled]{opacity:.45;cursor:not-allowed;}
 .risk-row .risk{min-width:0;}
+
+/* ---- ステータスを詰める（情景の絵は元の大きさのまま） ---- */
+.hud{padding:7px 12px 5px;}
+.hud-top{flex-wrap:nowrap;gap:8px;}
+.hud-age{font-size:19px;white-space:nowrap;flex:none;}
+.hud-when{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;line-height:1.3;text-align:right;}
+.hud-when br{display:none;}
+.hud-when #hRegion::before{content:"・";}
+.hud-who{margin-top:1px;line-height:1.4;}
+.hud-rise{margin-top:3px;padding:2px 8px;}
+.bars{margin-top:4px;gap:6px;}
+.zai .v{font-size:15px;}
+.risk-row{margin-top:3px;}
 </style>
 </head>
 <body>
@@ -576,7 +588,8 @@ button{font-family:inherit;color:inherit;}
           <div class="speed" role="group" aria-label="進む速さ">
             <button type="button" id="btnSound" aria-label="音" title="音のあり・なし"></button>
             <button type="button" id="btnPause" aria-label="一時停止" title="一時停止（スペースキー）"></button>
-            <button type="button" data-sp="slow" class="on" aria-label="ゆっくり" title="ゆっくり"><svg viewBox="0 0 8 16" width="9" height="13" aria-hidden="true"><path d="M1 3v10l6-5z" fill="currentColor"/></svg></button>
+            <button type="button" data-sp="vslow" class="on" aria-label="とてもゆっくり" title="とてもゆっくり"><svg viewBox="0 0 8 16" width="7" height="10" aria-hidden="true"><path d="M1 3v10l6-5z" fill="currentColor"/></svg></button>
+            <button type="button" data-sp="slow" aria-label="ゆっくり" title="ゆっくり"><svg viewBox="0 0 8 16" width="9" height="13" aria-hidden="true"><path d="M1 3v10l6-5z" fill="currentColor"/></svg></button>
             <button type="button" data-sp="mid" aria-label="ふつう" title="ふつう"><svg viewBox="0 0 14 16" width="14" height="13" aria-hidden="true"><path d="M1 3v10l6-5z" fill="currentColor"/><path d="M7 3v10l6-5z" fill="currentColor"/></svg></button>
             <button type="button" data-sp="fast" aria-label="はやい" title="はやい"><svg viewBox="0 0 20 16" width="19" height="13" aria-hidden="true"><path d="M1 3v10l6-5z" fill="currentColor"/><path d="M7 3v10l6-5z" fill="currentColor"/><path d="M13 3v10l6-5z" fill="currentColor"/></svg></button>
           </div>
@@ -1285,16 +1298,16 @@ $("btnRebirth").onclick = () => {
 
 /* ---------- 一生 ---------- */
 // 1年ごとの待ち時間。base＝出来事のある年の基本、quiet＝何もない年、perChar＝表示した文字数に応じた読む時間（ミリ秒）
-const SPEED = { slow: 1800, mid: 1000, fast: 350 };
-const QUIET = { slow: 1000, mid: 550, fast: 150 };
-const PER_CHAR = { slow: 45, mid: 25, fast: 0 };
+const SPEED = { vslow: 2800, slow: 1800, mid: 1000, fast: 350 };
+const QUIET = { vslow: 1600, slow: 1000, mid: 550, fast: 150 };
+const PER_CHAR = { vslow: 70, slow: 45, mid: 25, fast: 0 };
 function yearDelay(logs){
   if (!logs.length) return QUIET[speed];
   if (logs.every(l => l.k === "faint")) return QUIET[speed] * 1.3;
   const chars = logs.reduce((n, l) => n + (l.k === "faint" ? 0 : l.t.length), 0);
   return SPEED[speed] + chars * PER_CHAR[speed];
 }
-let speed = "slow", paused = false, timer = null, lastYearRow = -1;
+let speed = "vslow", paused = false, timer = null, lastYearRow = -1;
 const ICON_PAUSE = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3" y="2.5" width="3.5" height="11" fill="currentColor"/><rect x="9.5" y="2.5" width="3.5" height="11" fill="currentColor"/></svg>';
 const ICON_PLAY = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>';
 document.querySelectorAll(".speed [data-sp]").forEach(b => b.onclick = () => {
