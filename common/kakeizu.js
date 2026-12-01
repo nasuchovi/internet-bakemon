@@ -72,7 +72,7 @@
             gk.appendChild(doc.createTextNode("孫："));
             k.kids.forEach((x, gi) => {
               const heirG = r.heir && r.heir.ci === ci && r.heir.gi === gi;
-              const t = mark(x.sex) + (x.name || "名なし") + (x.alive === false ? "（夭折）" : "") + (heirG ? "＝跡取り" : "");
+              const t = mark(x.sex) + (x.name || "名なし") + (x.alive === false ? (x.dieAge != null && x.dieAge < 15 ? "（夭折）" : "（没）") : "") + (heirG ? "＝跡取り" : "");
               if (heirG) { const b = el(doc, "b", null, t); gk.appendChild(b); } else gk.appendChild(doc.createTextNode(t));
               if (gi < k.kids.length - 1) gk.appendChild(doc.createTextNode("、"));
             });
