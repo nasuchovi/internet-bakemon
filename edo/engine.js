@@ -1378,9 +1378,10 @@ function rpStep(s, name, next, need, metric, how, extra) { return Object.assign(
 // HEIR_STEP：その段が「家を継ぐ」段であること（父が老いるか亡くなるまでは継げない）
 const HEIR_STEP = { hanshi: 0, hatamoto: 0, gokenin: 0, oodana: 0, shin_shake: 1, shin_monto: 1, shin_oshi: 1 };
 // 段ごとの積み増し（kuge は家格の壁で、もう一段遠い）と、席の空きやすさ
-const RISE_TUNE = { kuge: { need: 1.5, ch: 0.7 }, jige: { need: 1.4, ch: 0.8 }, nyobo: { need: 1.4, ch: 0.6 }, so_m: { need: 1.6, ch: 0.8 }, so_f: { need: 1.4, ch: 0.6 }, wife: { ch: 0.55 } };
+const RISE_TUNE = { kuge: { need: 1.5, ch: 0.7 }, jige: { need: 1.4, ch: 0.8 }, nyobo: { need: 1.4, ch: 0.6 }, so_m: { need: 1.6, ch: 0.8 }, so_f: { need: 1.4, ch: 0.6 }, wife: { ch: 0.55 },
+  shin_shake: { need: 1.4, ch: 0.7 }, shin_monto: { need: 1.4, ch: 0.7 }, shin_oshi: { need: 1.4, ch: 0.7 } };
 function needMul(key, lv) { return HEIR_STEP[key] === lv ? 1.2 : ((RISE_TUNE[key] || {}).need || 1.25); }
-function heirHow(s, key, lv) { return HEIR_STEP[key] === lv ? "。ただし父が数え五十六を過ぎるまでは、隠居して譲ってはくれない" : ""; }
+function heirHow(s, key, lv) { return HEIR_STEP[key] === lv ? "。ただし父が数え五十六を過ぎるまでは、隠居して譲ってはくれない" : "。届いても、席が空くかどうかは縁と運しだいで、受けるには出費もかかる"; }
 function heirWait(s, key) {
   if (HEIR_STEP[key] !== lvOf(s, key)) return false;
   const fa = kinOf(s, "父");
@@ -1418,11 +1419,11 @@ const MISS_TEXT = {
   gei: ["座元は、あなたの代わりに、贔屓の多い若い者を立てました。"],
   def: ["話はありましたが、まとまりませんでした。先に名の挙がった者がいたのです。", "あと一歩のところで、話は別の者に回りました。運がなかった、と皆が言いました。", "推してくれていた人が病に倒れ、話は立ち消えになりました。"]
 };
-// 席を逃すと、次の機会まで功を積み直す。最初の段では半ば、その先では四分の一ほどが、その先の道をそのまま閉ざされる（家格・縁故の壁）
+// 席を逃すと、次の機会まで功を積み直す。最初の段では半ば、その先では七分の一ほどが、その先の道をそのまま閉ざされる（家格・縁故の壁）
 function riseMiss(s, i) {
   const g = riseGroup(i.key), t = MISS_TEXT[g] || MISS_TEXT.def;
   const lv = lvOf(s, i.key), first = lv <= ladderStart(s, i.key) || HEIR_STEP[i.key] === lv - 1;
-  if (HEIR_STEP[i.key] !== lv && R() < (first ? 0.5 : 0.25)) {
+  if (HEIR_STEP[i.key] !== lv && R() < (first ? 0.5 : 0.15)) {
     s.flags["stop_" + i.key] = 1;
     log(s, "「" + i.next + "」への取り立ては、なりませんでした。" + pick(t) + "この先、あなたに同じ話が回ってくることは、なさそうです。", "bad");
     return;
@@ -1465,7 +1466,7 @@ function riseLoanYear(s) {
   if (!L || !(L.bal > 0) || s.year <= L.y) return;
   const pay = Math.min(L.bal, Math.max(0.3, L.bal * 0.3));
   s.wealth -= pay + L.bal * 0.12; L.bal -= pay;
-  if (!L.told && s.year - L.y >= 2) { L.told = 1; adj(s, { en: -1 }); log(s, agoText(s.year - L.y) + "に、" + L.why + "のために借りた金の返済が続いています。利息は年に一割二分。貸し手は、盆と暮れに必ず顔を出します。", "bad"); }
+  if (!L.told && s.year - L.y >= 2 && L.bal > 0.01) { L.told = 1; adj(s, { en: -1 }); log(s, agoText(s.year - L.y) + "に、" + L.why + "のために借りた金の返済が続いています。利息は年に一割二分。貸し手は、盆と暮れに必ず顔を出します。", "bad"); }
   if (L.bal <= 0.01) { s.flags.riseLoan = null; log(s, L.why + "のために借りた金を、ようやく返し終えました。", "n"); }
 }
 // 失脚・降格：上がった分だけ、下がる危うさがある
@@ -1501,7 +1502,7 @@ function fallYear(s) {
   if (s.age < 18 || !s.alive || s.forceDeath) return;
   const key = ladderKey(s); if (!key || !FALL[key]) return;
   const lv = lvOf(s, key), floor = Math.max(ladderStart(s, key), FALL_FLOOR[key] || 0), above = lv - floor;
-  if (above <= 0) return;
+  if (above <= 0 || (s.flags.lastRiseY || -99) >= s.year - 3) return; // 上がってすぐは、まだ咎めも妬みも届かない
   let p = FALL[key] * above * (s.en < 25 ? 1.6 : 1) * (riseGroup(key) === "buke" && s.year < 1652 ? 1.4 : 1);
   if (R() >= p) return;
   doFall(s, key, lv, above);
@@ -1768,8 +1769,8 @@ function riseInfo(s) {
   const st = L.steps[lv]; if (!st) return { name, next: null, key };
   const next = L.names[lv + 1];
   if (st.rp) return rpStep(s, name, next, Math.round(st.need * needMul(key, lv)), st.metric, st.how + heirHow(s, key, lv), { boost: st.boost, key, src: L.src, mult: st.mult });
-  if (st.metric === "財") return { name, next, metric: "財", cur: Math.max(0, s.wealth), need: Math.round(st.need * 1.25), how: st.how, key };
-  if (st.metric === "縁") return { name, next, metric: "縁", cur: Math.round(s.en), need: Math.min(90, st.need + 6), how: st.how + "。推されても、受けるには" + (RISE_WHY[riseGroup(key)] || "振る舞いの") + "出費がかかる", key };
+  if (st.metric === "財") return { name, next, metric: "財", cur: Math.max(0, s.wealth), need: st.need, how: st.how + "。話が来るかどうかは運しだい", key };
+  if (st.metric === "縁") return { name, next, metric: "縁", cur: Math.round(s.en), need: st.need, how: st.how + "。推されて受けるときは、" + (RISE_WHY[riseGroup(key)] || "振る舞いで") + "出費がかかる", key };
   return { name, next, how: st.how, key };
 }
 function ladderName(s) { const k = ladderKey(s); if (!k) return null; const L = ladderDef(s, k); return L ? L.names[Math.min(lvOf(s, k), L.names.length - 1)] : null; }
@@ -1806,7 +1807,7 @@ function riseBranch(s) {
   return null;
 }
 // 段を一つ上がる。opts の apply は「段を上げる」処理を含む
-function up(key, title, extra) { return (st) => { setLv(st, key, lvOf(st, key) + 1); if (title) riseTitle(st, title); if (extra) extra(st); }; }
+function up(key, title, extra) { return (st) => { setLv(st, key, lvOf(st, key) + 1); st.flags.lastRiseY = st.year; if (title) riseTitle(st, title); if (extra) extra(st); }; }
 function opt(label, desc, text, fx, src) { return { label, desc, k: "rise", src, apply: (st) => { fx(st); return [typeof text === "function" ? text(st) : text]; } }; }
 function decline(label, text, fx) { return { label, desc: "今のまま", apply: (st) => { if (fx) fx(st); return [text]; } }; }
 function chRiseStep(s, key) { return withRiseCost(s, key, chRiseStep0(s, key)); }
@@ -3151,14 +3152,16 @@ function investments(s, tags) {
 // 率と額はゲーム上の割り切り。年と身分で絞った史実の出来事には、出典を添える
 const BUNGEN_TEXT = {
   hyakusho: ["暮らし向きがよくなると、村の祭りの寄付も、親類の婚礼の祝儀も、分限に応じて求められます。", "名の通った家には、村の入用の立て替えと、親類の無心が回ってきます。", "冠婚葬祭の振る舞いは、家の格に合わせるものです。格が上がれば、膳も増えます。"],
-  chonin: ["大店の付き合いは物入りです。町内の祝儀、寺社の奉加帳、奉公人の仕着せ。", "店が大きくなると、親類も、昔なじみも、手代の親も、みな頼みごとを持ってきます。", "盆と暮れの付け届けは、もらうより出すほうが多いものです。"],
+  chonin: ["商いが大きくなると、付き合いは物入りです。町内の祝儀、寺社の奉加帳、奉公人の仕着せ。", "店が大きくなると、親類も、昔なじみも、手代の親も、みな頼みごとを持ってきます。", "盆と暮れの付け届けは、もらうより出すほうが多いものです。"],
   bushi: ["家格に見合った供揃えと、家来の給金、親類の付き合い。武家の体面は、禄より先に財を食います。", "上役と同役への盆暮れの付け届けは、欠かせません。欠かすと、何かが起きます。"],
   kuge: ["装束の新調と、家礼の付き合い。公家の体面は、家禄の何倍も物入りです。"],
   def: ["財ができると、親類や知り合いの無心も増えます。断れば、角が立ちます。", "暮らしに余裕ができると、寺社の寄進の頼みが、毎月のように来ます。"]
 };
+// 生まれの家の財（身分の規模に対する倍率）。もともと財のある家（公家など）は、そこから数える
+function birthW(s) { const d = STATUS[s.st]; if (!d || s.st !== s.birthStatus) return 0; return (d.w0 || 0) * (s.tier && s.tier.wMul || 1) / sc(s); }
 function bungen(s) {
   if (s.age < 15 || ["yujo", "so", "mushuku"].includes(s.st) || s.flags.hoko || s.flags.oku) return;
-  const k = sc(s), T = 7 * k;
+  const k = sc(s), T = Math.max(7, 1.3 * birthW(s)) * k;
   if (s.wealth <= T) return;
   const over = s.wealth - T, r = 0.07 + 0.08 * Math.min(1, over / (20 * k));
   const c = over * r;
@@ -3172,9 +3175,9 @@ function bungen(s) {
 // 財に比べて大きな損：財が多いほど狙われやすく、失う額も財に比べて大きい
 function wealthShock(s) {
   if (s.age < 18 || ["yujo", "so", "mushuku"].includes(s.st) || s.flags.hoko || s.flags.oku) return;
-  const k = sc(s), x = s.wealth / k;
-  if (x < 5) return;
-  const p = Math.min(0.14, 0.02 + 0.025 * Math.log2(x / 5 + 1));
+  const k = sc(s), x = s.wealth / k, x0 = Math.max(5, 1.2 * birthW(s));
+  if (x < x0) return;
+  const p = Math.min(0.14, 0.02 + 0.025 * Math.log2(x / x0 + 1));
   if (R() >= p) return;
   const city = isCity(s) || s.flags.joka, kin = (s.kin || []).some(q => q.alive && q.rel !== "父" && q.rel !== "母") || s.children.some(c => c.alive && c.out);
   const W = s.wealth;

@@ -11,6 +11,7 @@
    - 家を継ぐ：跡取りの受け渡し・同じ版と次の版での続き・孫の代・家の綴り（docs/ie.md）
    - 子の結婚と孫・孫を跡取りにする受け渡し（江戸の中と、室町の世から）・家系図の記録（docs/ie.md 8・9）
    - 家業と、ほかの職への道：一人前の分岐・家督のあとの分岐・途中の転職で、段と過ごし方がつじつまの合うこと（docs/ie.md 10）
+   - 釣り合い：職を変えるときの出費としくじり、失脚、財の吸い込み口、時代の出来事が年・地域・身分で絞られていること
    問題があれば一覧を出して終了コード1で終わる。
 ========================================================= */
 "use strict";
@@ -178,6 +179,127 @@ for (let i = 0; i < 400; i++) {
   s.age = 20 + Math.floor(Math.random() * 20); s.year = s.birthYear + s.age; s.flags.coming = 1; s.flags.genpuku = 1;
   for (const mode of ["heir", "mid"]) for (const o of H.careerList(s, mode)) { checkText(o.label, "道の見出し（" + mode + "）", { st, year: s.birthYear }); if (o.src !== undefined) checkText(o.src, "道の出典（" + o.id + "）", { st, year: s.birthYear }); }
 }
+
+// ---------------- 釣り合い：職を変えるときの出費としくじり・失脚・財の吸い込み口・時代の出来事 ----------------
+const balStat = {};
+function freshAt(st, sex, year, age, flags) {
+  const s = H.newLife({ status: st, sex, year: year - age });
+  s.age = age; s.year = year; s.queue = []; s.noAlbum = true; s.flags.coming = 1; s.flags.genpuku = 1;
+  Object.assign(s.flags, flags || {});
+  return s;
+}
+function runYears(s, n, logs) {
+  for (let i = 0; i < n && s.alive; i++) {
+    const r = H.advance(s);
+    if (r.choice) { const ok = r.choice.options.map((o, j) => o.disabled ? -1 : j).filter(j => j >= 0); H.choose(s, ok[Math.floor(Math.random() * ok.length)]); i--; continue; }
+    if (logs) for (const l of r.logs || []) logs.push({ t: l.t, year: l.year, st: s.st, region: s.region, k: l.k });
+  }
+}
+// 1) 職を変える道：一人前の分岐で当たり前の道（職人への弟子入り）はそのまま。ほかの道には出費か危うさが書いてあり、選ぶと財が減るか、しくじることがある
+{
+  const s0 = freshAt("hyakusho", "m", 1750, 15);
+  const co = H.careerList(s0, "coming"), mi = H.careerList(freshAt("hyakusho", "m", 1750, 30), "mid");
+  const sh = co.find(o => o.id === "shokunin");
+  if (sh && /財 |しくじる/.test(sh.desc)) bad("職を変える道", "一人前の分岐の弟子入りに出費が付いている");
+  const shMid = mi.find(o => o.id === "shokunin");
+  if (shMid && !/財 /.test(shMid.desc)) bad("職を変える道", "途中の転機の弟子入りに出費が書いていない");
+  for (const o of co.concat(mi)) if (["edo", "chugen", "yoshi", "tenarai", "isha", "shukke"].includes(o.id) && !/（財 [0-9.]+〈/.test(o.desc)) bad("職を変える道", o.id + "：出費が選択肢の文に書いていない（" + o.desc + "）");
+  // 江戸へ出る：選ぶと路銀がかかり、ときどき無宿になる
+  let ng = 0, paid = 0, n = 0;
+  for (let i = 0; i < 300; i++) {
+    const s = freshAt("hyakusho", "m", 1750, 20); s.wealth = 5; s.region = s.birthRegion = "kanto"; s.flags.joka = 0;
+    const o = H.careerList(s, "coming").find(x => x.id === "edo"); if (!o) continue;
+    n++; o.apply(s);
+    if (s.st === "mushuku") ng++;
+    if (s.wealth < 5) paid++;
+  }
+  if (n < 100 || ng === 0 || ng > n * 0.35) bad("職を変える道", "江戸へ出てしくじる割合がおかしい（" + ng + "/" + n + "）");
+  if (paid < n * 0.95) bad("職を変える道", "江戸へ出る路銀がかからない（" + paid + "/" + n + "）");
+  // 一生の途中の転機は、一人前の分岐より重い
+  const cIsha = (mode, age) => { const s = freshAt("chonin", "m", 1750, age); s.wealth = 30; const o = H.careerList(s, mode).find(x => x.id === "isha"); return o ? +(o.desc.match(/財 ([0-9.]+)/) || [, 0])[1] : null; };
+  const c1 = cIsha("coming", 15), c2 = cIsha("mid", 30);
+  if (!(c1 > 0 && c2 > c1)) bad("職を変える道", "途中の転機の出費が一人前の分岐より重くない（" + c1 + " / " + c2 + "）");
+  // 大きな出費（持参金）は、財が足りなければ選べない
+  const sp = freshAt("chonin", "m", 1800, 18, {}); sp.wealth = 25;
+  const js = H.careerList(sp, "coming").find(x => x.id === "jisankin");
+  if (!js || !js.disabled || !/財が足りない/.test(js.reason || "")) bad("職を変える道", "持参金の道が、財が足りなくても選べる");
+  // 道を選んで、しくじった人がいること（一人前の分岐を流す）
+  let tries = 0, fails = 0;
+  for (let i = 0; i < 400; i++) {
+    const st = ["hyakusho", "chonin", "shokunin", "ronin", "bushi"][i % 5];
+    const s = freshAt(st, "m", 1700 + (i % 150), st === "bushi" ? 14 : 15); s.wealth = Math.max(s.wealth, 10);
+    const list = H.careerList(s, "mid").filter(o => !o.disabled && /しくじる/.test(o.desc));
+    if (!list.length) continue;
+    const o = list[i % list.length]; tries++;
+    const before = s.flags.careerNg || 0; const lines = o.apply(s); for (const l of lines || []) checkText(l, "道を選んだ文（" + o.id + "）", { st, year: s.birthYear });
+    if ((s.flags.careerNg || 0) > before) fails++;
+  }
+  if (!tries || fails === 0 || fails > tries * 0.6) bad("職を変える道", "しくじる割合がおかしい（" + fails + "/" + tries + "）");
+  balStat.career = fails + "/" + tries;
+}
+// 2) 失脚：高い段にいる者は、ときどき下がる。家を継いだ当主より下には落ちない
+{
+  let down = 0, below = 0, n = 0;
+  for (let i = 0; i < 200; i++) {
+    const s = freshAt("bushi", "m", 1700 + (i % 120), 40);
+    s.flags.L_hanshi = 3; s.flags.katoku = 1; s.flags.lastRiseY = -99;
+    const ld0 = H._ladder(s); if (!ld0 || ld0.key !== "hanshi") continue;
+    n++; runYears(s, 15);
+    const ld = H._ladder(s);
+    if (s.flags.fallN) down++;
+    if (ld && ld.key === "hanshi" && ld.lv < 1) below++;
+  }
+  if (n < 100 || down < n * 0.1 || down > n * 0.8) bad("失脚", "重役の家臣が15年で下がる割合がおかしい（" + down + "/" + n + "）");
+  if (below) bad("失脚", "家督を継いだ当主が部屋住みに落ちた（" + below + "）");
+  balStat.fall = down + "/" + n;
+}
+// 3) 財の吸い込み口：財の多い家ほど、財が減っていく。少ない家は、分限の出費を受けない
+{
+  const rich = [], poor = [];
+  let shocks = 0;
+  for (let i = 0; i < 160; i++) {
+    const s = freshAt("chonin", "m", 1700 + (i % 100), 35); s.flags.hoko = 0;
+    s.wealth = 60; const logs = []; runYears(s, 10, logs);
+    if (s.alive) rich.push(s.wealth);
+    shocks += logs.filter(l => /（財 −/.test(l.t)).length;
+    const q = freshAt("chonin", "m", 1700 + (i % 100), 35); q.flags.hoko = 0; q.wealth = 3; const ql = []; runYears(q, 3, ql);
+    if (ql.some(l => /付き合いと扶けに消えました/.test(l.t)) && q.wealth < 5) bad("財の吸い込み口", "財の少ない家に分限の出費が出た");
+    if (q.alive) poor.push(q.wealth);
+  }
+  const med = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
+  if (!(med(rich) < 45)) bad("財の吸い込み口", "財60の町人が10年で減らない（中央値 " + (med(rich) || 0).toFixed(1) + "）");
+  if (shocks < 20) bad("財の吸い込み口", "財の多い家に大きな損が起きない（" + shocks + "）");
+  balStat.sink = "財60→" + (med(rich) || 0).toFixed(1) + "（10年）・大きな損 " + shocks + " 回";
+}
+// 4) 時代の出来事：年・地域・身分で絞られていること
+{
+  const logs = [];
+  const plan = [["chonin", "kamigata", 1735, { }], ["chonin", "edo", 1760, {}], ["chonin", "edo", 1820, {}], ["chonin", "kamigata", 1810, {}], ["bushi", "tohoku", 1610, {}], ["hyakusho", "saigoku", 1715, {}], ["chonin", "edo", 1690, {}]];
+  for (let i = 0; i < 700; i++) {
+    const [st, reg, y0, fl] = plan[i % plan.length];
+    const s = freshAt(st, "m", y0 + (i % 20), 20, fl);
+    s.region = reg; if (reg === "edo" || reg === "kamigata") s.flags.joka = 0;
+    if (st === "chonin") { s.flags.hoko = 0; s.wealth = 40 + (i % 5) * 20; s.tier = H.tierById("chonin", "oodana", s.year); s.loans = 5; }
+    if (st === "bushi") s.tier = H.tierById("bushi", "hanshi", s.year);
+    if (st === "hyakusho") s.tier = H.tierById("hyakusho", "hon", s.year);
+    runYears(s, 40, logs);
+  }
+  const rule = [
+    [/御用金を差し出す|御用金が割り当て/, (l) => l.year >= 1680 && ["chonin", "hyakusho"].includes(l.st), "御用金"],
+    [/棄捐令を出しました|無利子の年賦で返させる/, (l) => [1789, 1843].includes(l.year) && l.st === "chonin" && l.region === "edo", "棄捐令（札差）"],
+    [/相対済し令/, (l) => [1661, 1685, 1702, 1719].includes(l.year), "相対済し令"],
+    [/の大火で、/, (l) => [1682, 1772, 1788, 1806, 1829].includes(l.year), "大火"],
+    [/あなたの店に押し寄せ|大塩の一党が船場|「世直し」を叫んで/, (l) => [1733, 1787, 1837, 1866].includes(l.year), "打ちこわし（狙われる側）"],
+    [/主家は改易になりました/, (l) => l.st === "ronin", "主家の改易"],
+    [/神尾春央さま/, (l) => l.year === 1744 && l.region === "saigoku" && l.st === "hyakusho", "年貢の増徴"],
+    [/（お断り）/, (l) => l.st === "chonin", "大名貸のお断り"]
+  ];
+  const seenRule = {};
+  for (const l of logs) for (const [re, okf, name] of rule) if (re.test(l.t)) { seenRule[name] = (seenRule[name] || 0) + 1; if (!okf(l)) bad("時代の出来事", name + "が年・地域・身分の外で起きた（" + l.year + "年・" + l.st + "・" + l.region + "）"); }
+  for (const name of ["御用金", "棄捐令（札差）", "相対済し令", "大火", "打ちこわし（狙われる側）", "主家の改易"]) if (!seenRule[name]) bad("時代の出来事", name + "が一度も起きない");
+  balStat.hist = JSON.stringify(seenRule);
+}
+console.log("釣り合い：しくじり " + balStat.career + "・重役の失脚（15年）" + balStat.fall + "・" + balStat.sink + "・時代の出来事 " + balStat.hist);
 
 // ---------------- 家を継ぐ（docs/ie.md） ----------------
 // 子のいる一生から跡取りを選び、受け渡しデータを作って、同じ版と次の版で続きを生きる。
