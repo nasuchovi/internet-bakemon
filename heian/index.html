@@ -411,7 +411,6 @@ button{font-family:inherit;color:inherit;}
 /* ---- 一生の画面を詰める（スマホで一生の記録が見えるように） ---- */
 .hud{padding:8px 12px 6px;}
 .scene-wrap{margin-bottom:6px;}
-.scene{height:min(112px,30vw);aspect-ratio:auto;object-fit:cover;object-position:center 72%;}
 .hud-age{font-size:21px;}
 .hud-top{gap:4px;}
 .hud-when{font-size:11.5px;line-height:1.35;}
@@ -434,6 +433,49 @@ button{font-family:inherit;color:inherit;}
 .plan-bar.open .plan-now::after{content:"▴ 閉じる";}
 .chips{display:none;margin-top:6px;}
 .plan-bar.open .chips{display:flex;}
+/* ---------- 家を継ぐ ---------- */
+.ie-box{margin-top:16px;padding:12px 12px 8px;border:1px solid var(--ink);background:var(--paper2);}
+.ie-box .cap{font-size:12px;letter-spacing:.25em;color:var(--shu);font-weight:800;margin-bottom:4px;}
+.ie-box p{font-size:13.5px;line-height:1.75;}
+.ie-box .end{display:block;font-size:16px;font-weight:800;margin-bottom:2px;}
+.ie-box .btn{margin-top:8px;font-size:14px;letter-spacing:.03em;text-align:left;padding:10px 12px;line-height:1.5;}
+.ie-box .btn small{display:block;font-size:11.5px;font-weight:600;color:var(--ink-soft);margin-top:2px;letter-spacing:0;}
+.ie-box .btn.shu small{color:var(--shu-soft);}
+.ie-wait{margin:14px 0 2px;padding:10px 12px;border:1px solid var(--shu);background:var(--shu-soft);}
+.ie-wait .cap{font-size:12px;letter-spacing:.2em;color:var(--shu);font-weight:800;}
+.ie-wait p{font-size:13px;line-height:1.7;margin:4px 0 0;}
+.ie-wait .btn{margin-top:8px;letter-spacing:.05em;font-size:15px;}
+.ie-wait .btn.link{margin-top:2px;}
+.heir-house{display:block;font-size:20px;font-weight:800;letter-spacing:.12em;color:var(--shu);}
+.heir-got{list-style:none;margin:2px 0 0;padding:0;}
+.heir-got li{font-size:16px;font-weight:700;line-height:1.6;padding-left:1em;text-indent:-1em;}
+.heir-got li::before{content:"・";}
+#screen-heir .bl{margin-bottom:14px;}
+#screen-heir .bl .v{font-size:21px;}
+.ie-tree{margin-bottom:16px;}
+.ie-tree h3{font-size:16px;font-weight:800;letter-spacing:.08em;border-bottom:1px solid var(--rule);padding-bottom:4px;margin-bottom:4px;}
+.ie-tree h3 small{font-size:12px;font-weight:600;color:var(--ink-soft);margin-left:8px;letter-spacing:0;}
+.ie-tree ol{list-style:none;padding:0;margin:0;}
+.ie-tree li{border-left:3px solid var(--ink);padding:5px 0 5px 10px;font-size:13.5px;line-height:1.6;}
+.ie-tree li b{display:block;font-size:14.5px;}
+.ie-tree li small{display:block;font-size:12px;color:var(--ink-soft);}
+.ie-tree li.era{border-left:3px dashed var(--shu);color:var(--shu);font-size:12px;letter-spacing:.2em;font-weight:800;}
+.risk-row .spend-btn{flex:none;white-space:nowrap;margin-left:auto;padding:5px 10px;font-size:12px;}
+.risk-row .spend-btn[disabled]{opacity:.45;cursor:not-allowed;}
+.risk-row .risk{min-width:0;}
+
+/* ---- ステータスを詰める（情景の絵は元の大きさのまま） ---- */
+.hud{padding:7px 12px 5px;}
+.hud-top{flex-wrap:nowrap;gap:8px;}
+.hud-age{font-size:19px;white-space:nowrap;flex:none;}
+.hud-when{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;line-height:1.3;text-align:right;}
+.hud-when br{display:none;}
+.hud-when #hRegion::before{content:"・";}
+.hud-who{margin-top:1px;line-height:1.4;}
+.hud-rise{margin-top:3px;padding:2px 8px;}
+.bars{margin-top:4px;gap:6px;}
+.zai .v{font-size:15px;}
+.risk-row{margin-top:3px;}
 </style>
 </head>
 <body>
@@ -470,6 +512,12 @@ button{font-family:inherit;color:inherit;}
         </div>
         <button class="btn sub" id="btnTestOff">試しモードをやめる</button>
       </div>
+      <div class="ie-wait" id="ieWait" hidden>
+        <p class="cap">― 家を継ぐ子が待っています ―</p>
+        <p id="ieWaitT"></p>
+        <button class="btn shu" id="btnIeGo"></button>
+        <button class="btn link" id="btnIeDrop">継がずに、家を閉じる</button>
+      </div>
       <button class="btn shu" id="btnBorn">生 ま れ る</button>
       <button class="btn sub" id="btnBook1">過去帳の綴り・図鑑</button>
       <button class="btn sub" id="btnKishin1">寄進（投げ銭）と特典</button>
@@ -478,8 +526,25 @@ button{font-family:inherit;color:inherit;}
         <p class="cap">― ほかの時代に生まれる ―</p>
         <a class="btn sub" href="../kamakura/">鎌倉時代に生まれたら</a>
         <a class="btn sub" href="../muromachi/">室町時代に生まれたら</a>
-        <p class="note">功徳と前の世の行い（宿世）は、時代をまたいで引き継がれます。</p>
+        <a class="btn sub" href="../edo/">江戸時代に生まれたら</a>
+        <p class="note">功徳と前の世の行い（宿世）は、時代をまたいで引き継がれます。過去帳で子に家を継がせれば、その子として、時代をまたいで生き続けることもできます。</p>
       </nav>
+    </div>
+  </section>
+
+  <!-- ========== 家督（跡取りの始まり） ========== -->
+  <section id="screen-heir" class="screen">
+    <div class="sheet">
+      <div class="eyebrow"><span>家督</span><span id="ihNo">―</span></div>
+      <div class="birth-lines">
+        <div class="bl" id="il0"><span class="heir-house" id="ihHouse"></span><span class="tier-d" id="ihMove"></span></div>
+        <div class="bl" id="il1"><span class="k">先 代 は</span><span class="v" id="ihPrev"></span><span class="tier-d" id="ihPrevD"></span></div>
+        <div class="bl" id="il2"><span class="k">葬 送 の の ち</span><span class="tier-d" id="ihRite"></span></div>
+        <div class="bl" id="il3"><span class="k">受 け 継 い だ も の</span><ul class="heir-got" id="ihGot"></ul><span class="tier-d" id="ihRule"></span></div>
+        <div class="bl" id="il4"><span class="k">跡 を 継 ぐ の は</span><span class="v" id="ihWho"></span><span class="tier-d" id="ihWhoD"></span></div>
+        <div class="bl" id="il5"><p class="comment" id="ihJoke"></p></div>
+      </div>
+      <button class="btn" id="btnHeirLive" style="opacity:0;pointer-events:none">生 き る</button>
     </div>
   </section>
 
@@ -522,7 +587,8 @@ button{font-family:inherit;color:inherit;}
           <div class="speed" role="group" aria-label="進む速さ">
             <button type="button" id="btnSound" aria-label="音" title="音のあり・なし"></button>
             <button type="button" id="btnPause" aria-label="一時停止" title="一時停止（スペースキー）"></button>
-            <button type="button" data-sp="slow" class="on" aria-label="ゆっくり" title="ゆっくり"><svg viewBox="0 0 8 16" width="9" height="13" aria-hidden="true"><path d="M1 3v10l6-5z" fill="currentColor"/></svg></button>
+            <button type="button" data-sp="vslow" class="on" aria-label="とてもゆっくり" title="とてもゆっくり"><svg viewBox="0 0 8 16" width="7" height="10" aria-hidden="true"><path d="M1 3v10l6-5z" fill="currentColor"/></svg></button>
+            <button type="button" data-sp="slow" aria-label="ゆっくり" title="ゆっくり"><svg viewBox="0 0 8 16" width="9" height="13" aria-hidden="true"><path d="M1 3v10l6-5z" fill="currentColor"/></svg></button>
             <button type="button" data-sp="mid" aria-label="ふつう" title="ふつう"><svg viewBox="0 0 14 16" width="14" height="13" aria-hidden="true"><path d="M1 3v10l6-5z" fill="currentColor"/><path d="M7 3v10l6-5z" fill="currentColor"/></svg></button>
             <button type="button" data-sp="fast" aria-label="はやい" title="はやい"><svg viewBox="0 0 20 16" width="19" height="13" aria-hidden="true"><path d="M1 3v10l6-5z" fill="currentColor"/><path d="M7 3v10l6-5z" fill="currentColor"/><path d="M13 3v10l6-5z" fill="currentColor"/></svg></button>
           </div>
@@ -592,6 +658,11 @@ button{font-family:inherit;color:inherit;}
       </dl>
       <div class="jisei" id="kJisei"></div>
       <div class="ojo-box" id="kOjoBox"></div>
+      <div class="ie-box" id="kIe">
+        <p class="cap">― 家 を 継 ぐ ―</p>
+        <p id="kIeLead"></p>
+        <div id="kIeList"></div>
+      </div>
 
       <div class="stats-box" id="kStats">
         <p class="cap">同じ時代に生まれた人々と比べると（シミュレーション）</p>
@@ -645,10 +716,12 @@ button{font-family:inherit;color:inherit;}
       <div class="tabs" role="tablist">
         <button type="button" role="tab" id="tabLives" aria-selected="true">綴り</button>
         <button type="button" role="tab" id="tabDex" aria-selected="false">図鑑</button>
+        <button type="button" role="tab" id="tabIe" aria-selected="false">家</button>
       </div>
       <div id="paneLives"></div>
       <div id="paneDex" hidden></div>
-      <p class="note">記録（と、次の生へ持ち越す宿世・功徳）は、この端末のブラウザにだけ保存されます。ほかの端末や、ブラウザの記録を消した後には残りません。「記録をすべて消す」と、宿世と功徳も消えます。</p>
+      <div id="paneIe" hidden></div>
+      <p class="note">記録（と、次の生へ持ち越す宿世・功徳）は、この端末のブラウザにだけ保存されます。ほかの端末や、ブラウザの記録を消した後には残りません。家の綴り（代々の記録）は、平安・鎌倉・室町のどの版からも同じものが見られます。「記録をすべて消す」と、宿世と功徳、家の綴りも消えます。</p>
       <button class="btn sub" id="btnBookBack">戻る</button>
       <button class="btn link" id="btnBookClear">記録をすべて消す</button>
     </div>
@@ -796,6 +869,13 @@ button{font-family:inherit;color:inherit;}
           <li>鴨長明『方丈記』（1212年）<span>安元の大火（1177年、大極殿まで焼失）、治承の辻風と遷都（1180年。行き先は「摂津国難波の京」と記す。同年冬に還都）、養和の飢饉（仁和寺の隆暁法印が四月・五月の二か月、一条〜九条・朱雀以東の道ばたの頭を数えて「四万二千三百あまり」。実数かどうかは議論がある）、元暦の大地震（1185年）。本文は國文大觀本・群書類従本（ja.wikisource）で確認。</span></li>
           <li>戦乱<span>平将門の乱（『将門記』）、藤原純友の乱（『日本紀略』『扶桑略記』）、平忠常の乱（1028〜1031年）、前九年合戦（『陸奥話記』）、後三年合戦（『奥州後三年記』）、治承・寿永の乱（以仁王の令旨は『吾妻鏡』治承4年4月27日条に引用）、源頼朝の征夷大将軍任官（建久3年7月12日）、寛喜の飢饉（『吾妻鏡』寛喜2年6月16日条、美濃国の夏の雪）。</span></li>
         </ul>
+        <h3>家を継ぐ（相続と、時代をまたぐ受け渡し）</h3>
+        <ul>
+          <li>家を継ぐ（遊び方の決まり）<span>一生が終わったとき、生きている子のひとりとして、親が亡くなった年のその子の年齢から続きを生きられます。体・才・縁・徳は受け継がず、同じ生まれでその年まで育った人を何人か流して作り直します（縁には、家の代を重ねた分だけ少し足します）。位階・官職・僧の位・武功は受け継ぎません。受け継ぐのは財の取り分と、氏・名字・通字、所領・家職・暮らし向きの印だけです。出家した親の子は、出家前の身分を受け継ぎます。試しモードの人生では家を継げません。</span></li>
+          <li>時代の境目<span>家を継ぐ年が1185年以後なら鎌倉の世、1336年以後なら室町の世の版へ移ります（江戸の版は制作中なので、それまでは室町の版のまま続きます）。一生の途中で境目をまたいでも、その一生は同じ版で最後まで生き、境目を越えるのは代替わりのときだけです。</span></li>
+          <li>処分状（譲状）<span>所領などの財産を親族に譲るときの証文で、10世紀初頭から作られ、平安時代後期には書式が定まった（Wikipedia「譲状」）。古くは後家や女子にも所領が分けられ、のちに女子への譲りは一期分となり、やがてなくなっていく（Wikipedia「一期分」）。ゲームでは、貴族・官人・豪族・武士の家は跡取りに1.5、ほかの子に1の割合で分け、1150年以降は娘の分を0.5とする。庶民の家は、家と田を継ぐ跡取りに3、ほかの子に1。</span></li>
+          <li>皇族の子<span>帝や后の子は皇子・皇女として、ほかの皇族の子は源の姓を賜って臣下として継ぐ。814年に嵯峨天皇が皇子3名に源氏を授けたのが始まりで、平安時代には源氏・平氏を与えるのが常例となった（Wikipedia「臣籍降下」）。</span></li>
+        </ul>
         <h3>このサイトについて</h3>
         <ul>
           <li>記録の保存<span>過去帳の綴り・図鑑・宿世と功徳・音の設定は、この端末のブラウザ（localStorage）にだけ保存します。サーバーには送りません。</span></li>
@@ -879,6 +959,7 @@ button{font-family:inherit;color:inherit;}
 
 <canvas id="cardCanvas" width="1080" height="1960"></canvas>
 
+<script src="../common/ie.js"></script>
 <script src="engine.js"></script>
 <script src="pixel.js"></script>
 <script src="sound.js"></script>
@@ -1006,7 +1087,7 @@ function saveBook(b){ try { localStorage.setItem(BOOK_KEY, JSON.stringify(b.slic
 function recordLife(r){
   if (S && S.test) return; // 試しモードの人生は記録しない
   const b = loadBook();
-  b.push({ name: r.name, ep: r.epithet, by: r.birthYear, bw: r.birthWareki, dy: r.deathYear, ky: r.kyonen, cause: r.cause, bl: r.birthLabel, region: r.region, st: r.birthStatus, tier: r.tierId, tierLabel: r.tier ? r.tier.label : "", ojo: r.ojo.t, hist: r.seenHist, odds: r.birthP, paths: r.paths || [] });
+  b.push({ gen: r.ie ? r.ie.gen : 0, name: r.name, ep: r.epithet, by: r.birthYear, bw: r.birthWareki, dy: r.deathYear, ky: r.kyonen, cause: r.cause, bl: r.birthLabel, region: r.region, st: r.birthStatus, tier: r.tierId, tierLabel: r.tier ? r.tier.label : "", ojo: r.ojo.t, hist: r.seenHist, odds: r.birthP, paths: r.paths || [] });
   saveBook(b);
 }
 let bookFrom = "title";
@@ -1014,23 +1095,29 @@ function openBook(from){ bookFrom = from; renderBook(); show("book"); }
 $("btnBook1").onclick = () => openBook("title");
 $("btnBook2").onclick = () => openBook("death");
 $("btnBookBack").onclick = () => show(bookFrom);
-function setTab(dex){ $("tabLives").setAttribute("aria-selected", dex ? "false" : "true"); $("tabDex").setAttribute("aria-selected", dex ? "true" : "false"); $("paneLives").hidden = dex; $("paneDex").hidden = !dex; }
+function setTab(x){
+  const k = x === "ie" ? "ie" : x ? "dex" : "lives";
+  $("tabLives").setAttribute("aria-selected", String(k === "lives")); $("tabDex").setAttribute("aria-selected", String(k === "dex")); $("tabIe").setAttribute("aria-selected", String(k === "ie"));
+  $("paneLives").hidden = k !== "lives"; $("paneDex").hidden = k !== "dex"; $("paneIe").hidden = k !== "ie";
+}
 $("tabLives").onclick = () => setTab(false);
+$("tabIe").onclick = () => setTab("ie");
 $("tabDex").onclick = () => setTab(true);
 let clearArmed = false;
 $("btnBookClear").onclick = () => {
   if (!clearArmed) { clearArmed = true; $("btnBookClear").textContent = "本当に消す（もう一度押す）"; setTimeout(() => { clearArmed = false; $("btnBookClear").textContent = "記録をすべて消す"; }, 4000); return; }
-  saveBook([]); KARMA = { shuku: 0, kudoku: 0, from: null }; saveKarma(KARMA); clearArmed = false; $("btnBookClear").textContent = "記録をすべて消す"; renderBook();
+  saveBook([]); KARMA = { shuku: 0, kudoku: 0, from: null }; saveKarma(KARMA); if (IeL) { IeL.clearLineage(); IeL.clearHandoff(); renderIeWait(); } clearArmed = false; $("btnBookClear").textContent = "記録をすべて消す"; renderBook();
 };
 function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function renderBook(){
+  renderIeBook();
   const b = loadBook();
   $("bookCount").textContent = b.length + "の生";
   const L = $("paneLives"); L.innerHTML = "";
   if (!b.length) L.append(el("p", "empty", "まだ記録がありません。一生を終えると、ここに綴られていきます。"));
   b.slice().reverse().forEach((x, i) => {
     const row = el("div", "life-row");
-    row.append(el("span", "ep", "第" + (b.length - i) + "の生　『" + x.ep + "』"));
+    row.append(el("span", "ep", "第" + (b.length - i) + "の生　" + (x.gen ? "家の第" + x.gen + "代　" : "") + "『" + x.ep + "』"));
     row.append(el("b", null, x.name));
     row.append(el("small", null, x.bw + "（" + x.by + "年）、" + x.region + "の" + x.bl + (x.tierLabel ? "（" + x.tierLabel + "）" : "") + "。数え" + x.ky + "、" + x.cause + "により死去。" + x.ojo + "。"));
     L.append(row);
@@ -1048,7 +1135,7 @@ function renderBook(){
     else births.push({ key: k + ":", label: ST[k].name, hint: "？？？", p: ST[k].p });
   });
   births.sort((a, c) => c.p - a.p);
-  const seenB = new Set(b.map(x => x.st + ":" + (x.tier || "")));
+  const seenB = new Set(b.filter(x => !x.gen).map(x => x.st + ":" + (x.tier || ""))); // 家を継いだ一生は、生まれのくじに数えない
   const commonB = births.filter(x => x.p >= 1 / 1000), rareB = births.filter(x => x.p < 1 / 1000);
   const odds = (p) => "およそ" + fmtInt(Math.round(1 / p)) + "人に1人";
   // たどった道
@@ -1198,7 +1285,7 @@ function renderPrev(reborn){
     gokuraku: ["極楽へ往生した人", "前の世の人は極楽に往生し、輪廻から抜けました。あなたは、まったく別の誰かです。生まれの傾きはありません。"]
   }[k.from] || ["", ""];
   $("bPrev").textContent = T[0];
-  const ERA_NM = { heian: "平安", kamakura: "鎌倉", muromachi: "室町" };
+  const ERA_NM = { heian: "平安", kamakura: "鎌倉", muromachi: "室町", edo: "江戸" };
   const other = k.era && k.era !== "heian" && ERA_NM[k.era] ? "前の世は、" + ERA_NM[k.era] + "の世を生きた人でした。時は戻りましたが、輪廻に時の順はありません。" : "";
   $("bPrevD").textContent = (reborn ? "功徳を振り向けて、生まれ直しました。" : "") + other + T[1];
 }
@@ -1218,16 +1305,16 @@ $("btnRebirth").onclick = () => {
 
 /* ---------- 一生 ---------- */
 // 1年ごとの待ち時間。base＝出来事のある年の基本、quiet＝何もない年、perChar＝表示した文字数に応じた読む時間（ミリ秒）
-const SPEED = { slow: 1800, mid: 1000, fast: 350 };
-const QUIET = { slow: 1000, mid: 550, fast: 150 };
-const PER_CHAR = { slow: 45, mid: 25, fast: 0 };
+const SPEED = { vslow: 2800, slow: 1800, mid: 1000, fast: 350 };
+const QUIET = { vslow: 1600, slow: 1000, mid: 550, fast: 150 };
+const PER_CHAR = { vslow: 70, slow: 45, mid: 25, fast: 0 };
 function yearDelay(logs){
   if (!logs.length) return QUIET[speed];
   if (logs.every(l => l.k === "faint")) return QUIET[speed] * 1.3;
   const chars = logs.reduce((n, l) => n + (l.k === "faint" ? 0 : l.t.length), 0);
   return SPEED[speed] + chars * PER_CHAR[speed];
 }
-let speed = "slow", paused = false, timer = null, lastYearRow = -1;
+let speed = "vslow", paused = false, timer = null, lastYearRow = -1;
 const ICON_PAUSE = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3" y="2.5" width="3.5" height="11" fill="currentColor"/><rect x="9.5" y="2.5" width="3.5" height="11" fill="currentColor"/></svg>';
 const ICON_PLAY = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>';
 document.querySelectorAll(".speed [data-sp]").forEach(b => b.onclick = () => {
@@ -1352,7 +1439,8 @@ function addRow(l, target){
 function renderSpendBar(){
   const opts = S && S.alive ? H.spendOptions(S) : [];
   const y = S && S.alive ? H.yojoInfo(S) : null;
-  $("spendRow").hidden = !opts.length && !y;
+  $("spendRow").hidden = true; // 財は上の欄に出ているので、下の行は出さない
+  $("btnSpend").hidden = !opts.length && !y;
   if (!opts.length && !y) return;
   $("btnSpend").textContent = opts.length ? "財を使う" : (y.done ? "今年は休んだ" : "体を休める");
   $("btnSpend").disabled = !opts.length && !y.can;
@@ -1403,6 +1491,8 @@ function closeSpend(){
   $("spendBg").classList.remove("show");
   if (spendResume) { paused = false; setPauseIcon(); schedule(400); }
 }
+// 「財を使う」は、今年の危うさの横（もとの養生の位置）に置く
+$("riskBtn").parentElement.appendChild($("btnSpend"));
 $("btnSpend").onclick = () => {
   if (S && S.alive && !H.spendOptions(S).length) { const y = H.yojoInfo(S); if (y && y.can) { const before = S.hp; const l = H.yojo(S); if (l) { addRow(l); hud(); flash("dHp", S.hp - before); } } return; }
   openSpend();
@@ -1573,7 +1663,7 @@ function finish(){
   HeianPixel.draw($("kScene").getContext("2d"), S, { t: 0, age: S.age, year: S.year, dead: true });
   $("kBirth").innerHTML = "<b></b><span class='d'></span>";
   $("kBirth").querySelector("b").textContent = r.birthWareki + "（" + r.birthYear + "年）";
-  $("kBirth").querySelector(".d").textContent = r.region + "の" + r.birthLabel + "として" + (r.tier ? "（" + r.tier.label + "）" : "") + "　※およそ" + oddsText(r.birthP) + "の生まれ";
+  $("kBirth").querySelector(".d").textContent = r.region + "の" + r.birthLabel + "として" + (r.tier ? "（" + r.tier.label + "）" : "") + (r.ie ? "　※数え" + (r.ie.age0 + 1) + "で家を継ぐ（第" + r.ie.gen + "代）" : "　※およそ" + oddsText(r.birthP) + "の生まれ");
   $("kDeath").innerHTML = "<b></b><span class='d'></span>";
   $("kDeath").querySelector("b").textContent = r.deathWareki + "（" + r.deathYear + "年）　享年 " + r.kyonen;
   $("kDeath").querySelector(".d").textContent = (r.deathRegion !== r.region ? r.deathRegion + "にて　" : "") + "数え年";
@@ -1621,6 +1711,8 @@ function finish(){
     r.ojo.k === "gokuraku" ? "輪廻から抜けたので、宿世は持ち越しません。功徳 +" + nk.kudoku + " が回向され、次に生まれる誰かの「生まれ直し」に使えます（手持ち " + tot + "）。" :
     r.ojo.k === "jigoku" ? "次の生は、苦しい生まれに傾きます（宿世 " + nk.shuku + "）。功徳は回向されません（手持ち " + tot + "）。" :
     (nk.shuku > 0 ? "宿世 +" + nk.shuku + " を持ち越し、次の生は少し恵まれた生まれに傾きます。" : "宿世の持ち越しはありません。") + "功徳 +" + nk.kudoku + "（手持ち " + tot + "）。");
+  if (S.house && !S.test && !r._lin && IeL) { IeL.addLineage(lineageRec(r, S.house, S.ie.gen)); r._lin = true; }
+  renderIeBox(r);
   $("kStatsBody").innerHTML = "<p class='note'>計算中……</p>";
   renderInfant(r, SIM);
   $("cardPrev").hidden = true;
@@ -1869,6 +1961,111 @@ function wrap(c, text, x, y, maxW, lh, font){
   if (line) c.fillText(line, x, y);
   return y;
 }
+
+/* ---------- 家を継ぐ（docs/ie.md・common/ie.js） ---------- */
+const IeL = window.Ie || null, ERA = H.ERA_ID, UNIT = "石";
+function eraName(id){ const e = IeL && IeL.eraById(id); return e ? e.name : ""; }
+function eraPath(id){ const e = IeL && IeL.eraById(id); return (e ? "../" + e.path + "/" : "./") + (location.protocol === "file:" ? "index.html" : ""); }
+function lineageRec(r, house, gen){ return { house: house.id, hn: house.name, gen, era: ERA, name: r.name, sex: r.sex, by: r.birthYear, dy: r.deathYear, ky: r.kyonen, label: r.finalLabel, cause: r.cause, ep: r.epithet }; }
+// 表紙：受け渡し中の跡取りがいれば、続きを生きる道を出す
+function renderIeWait(){
+  const h = IeL && IeL.loadHandoff();
+  $("ieWait").hidden = !h;
+  if (!h) return;
+  $("ieWaitT").textContent = h.house.name + "の第" + h.house.gen + "代。" + (h.parent.sex === "f" ? "母" : "父") + "「" + h.parent.name + "」の跡を、" + h.heir.nameText + "（数え" + (h.heir.age + 1) + "）が継ぎます。";
+  $("btnIeGo").textContent = "家を継いで、" + h.heir.nameText + "として生きる" + (h.to === ERA ? "" : "（" + eraName(h.to) + "の世へ）");
+}
+$("btnIeGo").onclick = () => { const h = IeL && IeL.loadHandoff(); if (!h) { renderIeWait(); return; } if (h.to === ERA) startHeir(h); else location.href = eraPath(h.to) + "#ie"; };
+$("btnIeDrop").onclick = () => { if (IeL) IeL.clearHandoff(); renderIeWait(); };
+// 跡取りの始まり（生まれの画面の代わり）
+function startHeir(h){
+  S = H.newLife({ heir: h });
+  if (IeL) IeL.clearHandoff();
+  lifeNo++;
+  renderIeWait();
+  ensureSim();
+  const ie = S.ie, P = ie.parent || {};
+  $("ihNo").textContent = "第" + ie.gen + "代";
+  $("ihHouse").textContent = S.house.name + "　第" + H.kanjiNum(ie.gen) + "代";
+  $("ihMove").textContent = ie.moved ? "時は" + H.wareki(S.year) + "（" + S.year + "年）。家は" + eraName(ie.from) + "の世から、" + eraName(ERA) + "の世へ移りました。" : H.wareki(S.year) + "（" + S.year + "年）";
+  $("ihPrev").textContent = (P.sex === "f" ? "母" : "父") + "「" + (P.name || "") + "」";
+  $("ihPrevD").textContent = "数え" + P.kyonen + "、" + P.cause + "により死去。『" + P.epithet + "』";
+  $("ihRite").textContent = ie.rite;
+  const g = $("ihGot"); g.innerHTML = ""; ie.got.forEach(t => g.append(el("li", null, t)));
+  $("ihRule").textContent = ie.rule;
+  if (ie.ruleSrc) $("ihRule").append(el("small", null, "典拠：" + ie.ruleSrc));
+  $("ihWho").textContent = H.myName(S); $("ihWho").append(el("small", null, "数え" + (S.age + 1)));
+  $("ihWhoD").textContent = H.curLabel(S) + "。" + H.REGION[S.region] + "にて。" + (ie.note || "");
+  $("ihJoke").textContent = ie.joke;
+  const L = ["il0", "il1", "il2", "il3", "il4", "il5"];
+  L.forEach(id => $(id).classList.remove("on"));
+  const live = $("btnHeirLive"); live.style.opacity = 0; live.style.pointerEvents = "none";
+  show("heir");
+  const step = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 420;
+  L.forEach((id, i) => setTimeout(() => $(id).classList.add("on"), 150 + i * step));
+  setTimeout(() => HeianSound.play("birth"), 150);
+  setTimeout(() => { live.style.transition = "opacity .5s"; live.style.opacity = 1; live.style.pointerEvents = "auto"; }, 250 + L.length * step);
+}
+$("btnHeirLive").onclick = () => $("btnLive").onclick();
+// 過去帳：生きている子の一覧
+function renderIeBox(r){
+  const list = $("kIeList"); list.innerHTML = "";
+  const lead = $("kIeLead"); lead.textContent = "";
+  if (S.test) { lead.textContent = "試しモードの人生では、家を継げません（記録に残らないため）。"; return; }
+  const c = H.heirCandidates(S, IeL);
+  if (!c.length) {
+    lead.append(el("span", "end", "家は、ここで絶えました。"));
+    lead.append(document.createTextNode((S.children.length ? "子は皆、先に旅立っていました。" : "子はいませんでした。") + (S.house ? S.house.name + "の綴りは、第" + S.ie.gen + "代で閉じられます。" : "") + "次は、まったく別の誰かに生まれます。"));
+    return;
+  }
+  lead.textContent = (S.house ? S.house.name + "の第" + (S.ie.gen + 1) + "代として、" : "") + "生きている子のひとりになって、続きを生きられます。";
+  c.forEach((x, k) => {
+    const b = el("button", "btn " + (k === 0 ? "shu" : "sub")); b.type = "button";
+    b.append(document.createTextNode(x.name + "（数え" + x.kazoe + "の" + (x.sex === "m" ? "息子" : "娘") + "）として生きる" + (x.to !== ERA ? "（" + eraName(x.to) + "の世へ）" : "")));
+    b.append(el("small", null, [x.heir ? "跡取り" : "", x.status, "受け継ぐ財 " + (x.wealth < 0 ? "借財 " : "") + H.fmtW(Math.abs(x.wealth)) + " " + UNIT].filter(Boolean).join("・")));
+    b.onclick = () => chooseHeir(x.i);
+    list.append(b);
+  });
+}
+function chooseHeir(i){
+  if (!IeL || !S || S.test) return;
+  const r = RES || H.summary(S);
+  const h = H.makeHandoff(S, i, IeL);
+  if (!h) return;
+  if (!S.house && !r._lin) { IeL.addLineage(lineageRec(r, h.house, 1)); r._lin = true; }
+  IeL.saveHandoff(h);
+  if (h.to === ERA) startHeir(h); else location.href = eraPath(h.to) + "#ie";
+}
+// 綴り：家の欄（代々の記録。時代をまたいで一続き）
+function renderIeBook(){
+  const P = $("paneIe"); P.innerHTML = "";
+  const hs = IeL ? IeL.houses() : [];
+  if (!hs.length) { P.append(el("p", "empty", "まだ家の綴りがありません。過去帳の「家を継ぐ」で子の一生を続けると、代々の名と時代がここに残ります。時代をまたいでも、一続きです。")); return; }
+  hs.forEach(hh => {
+    const list = IeL.houseLineage(hh.id);
+    if (!list.length) return;
+    const last = list[list.length - 1], box = el("div", "ie-tree");
+    const t = el("h3", null, last.hn || "家");
+    t.append(el("small", null, list.length + "代　" + eraName(list[0].era) + (list[0].era !== last.era ? "〜" + eraName(last.era) : "")));
+    box.append(t);
+    const ol = el("ol");
+    list.forEach((x, k) => {
+      if (k && x.era !== list[k - 1].era) ol.append(el("li", "era", "― " + eraName(x.era) + "の世へ ―"));
+      const li = el("li"); li.append(el("b", null, "第" + x.gen + "代　" + x.name));
+      li.append(el("small", null, x.by + "〜" + x.dy + "年　" + x.label + "。数え" + x.ky + "、" + x.cause + "。『" + x.ep + "』"));
+      ol.append(li);
+    });
+    box.append(ol); P.append(box);
+  });
+}
+renderIeWait();
+// 前の時代のページから跡取りを連れてきたとき（#ie）は、そのまま家督の画面へ
+(function(){
+  if (!/#ie\b/.test(location.hash)) return;
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  const h = IeL && IeL.loadHandoff();
+  if (h && h.to === ERA) startHeir(h);
+})();
 </script>
 </body>
 </html>

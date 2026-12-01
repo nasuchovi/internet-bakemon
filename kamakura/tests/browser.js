@@ -5,6 +5,7 @@
    - 前の世（輪廻・地獄・極楽）の表示と、功徳による生まれ直し
    - 過去帳の綴り・図鑑、出典の画面
    - 幅320pxで横にはみ出さないこと
+   - 家を継ぐ：過去帳の「家を継ぐ」→家督の画面→跡取りの一生、家の綴り、表紙の案内、次の時代のページへの受け渡し
 ========================================================= */
 "use strict";
 const path = require("path");
@@ -167,6 +168,79 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
   ok(await p.isVisible("#screen-title.active"), "過去帳から表紙に戻れない");
   await p.click("#btnBorn"); await p.waitForTimeout(800);
   ok(await p.isVisible("#screen-birth.active"), "表紙に戻ったあと生まれられない");
+
+  // 家を継ぐ（docs/ie.md）：過去帳の「家を継ぐ」→ 家督の画面 → 跡取りの一生 → 過去帳。家の綴り・表紙の案内・試しモード・家が絶えたとき・次の時代へ
+  const G = "Kamakura", NEXT = "muromachi";
+  // 条件に合う一生を作って、過去帳を出す（want: 跡取りの行き先。"none" は生きている子がいない一生）
+  const deathWith = (want, year, test) => p.evaluate(([G, want, year, test]) => {
+    const E = window[G];
+    for (let i = 0; i < 4000; i++) {
+      const o = { status: E.BIRTH_KEYS[i % (E.BIRTH_KEYS.length - 1)] };
+      if (year) o.year = year + (i % 15);
+      const s = E.autoLife(o), c = E.heirCandidates(s, Ie);
+      if (want === "none" ? c.length : !(c.length && c[0].to === want)) continue;
+      S = s; if (test) S.test = true; RES = null; finish(); return true;
+    }
+    return false;
+  }, [G, want, year, test]);
+  await p.evaluate(() => { Ie.clearLineage(); Ie.clearHandoff(); });
+  ok(await deathWith(await p.evaluate(() => ERA), 0, false), "家を継ぐ：子のいる一生が作れない");
+  await p.waitForTimeout(500);
+  ok(await p.isVisible("#kIe"), "家を継ぐ：過去帳に「家を継ぐ」の欄が出ない");
+  ok(((await p.textContent("#kIeList")) || "").includes("として生きる"), "家を継ぐ：跡取りのボタンが出ない");
+  ok(await wide(p) <= 320, "家を継ぐ：過去帳の「家を継ぐ」の欄が横にはみ出す");
+  await p.click("#kIeList .btn");
+  await p.waitForTimeout(3600);
+  ok(await p.isVisible("#screen-heir.active"), "家を継ぐ：家督の画面が出ない");
+  ok(((await p.textContent("#ihHouse")) || "").includes("第二代"), "家を継ぐ：家督の画面に代が出ない");
+  for (const id of ["#ihPrev", "#ihRite", "#ihGot", "#ihWho", "#ihJoke"]) ok(((await p.textContent(id)) || "").trim().length > 1, "家を継ぐ：家督の画面の " + id + " が空");
+  ok(!/undefined|NaN/.test((await p.textContent("#screen-heir")) || ""), "家を継ぐ：家督の画面に undefined が混ざる");
+  ok(await wide(p) <= 320, "家を継ぐ：家督の画面が横にはみ出す");
+  ok(await p.evaluate(() => !Ie.loadHandoff()), "家を継ぐ：受け渡しデータが消えない");
+  await p.click("#btnHeirLive");
+  ok(await liveToDeath(p, true), "家を継ぐ：跡取りの一生が終わらない");
+  for (let k = 0; k < 20 && await p.isVisible("#endAsk.show"); k++) { await p.click("#eaNo"); await p.waitForTimeout(300); }
+  for (let k = 0; k < 40 && !(await p.isVisible("#screen-death.active")); k++) { if (await p.isVisible("#endAsk.show")) await p.click("#eaNo"); await p.waitForTimeout(250); }
+  ok(await p.isVisible("#screen-death.active"), "家を継ぐ：跡取りの過去帳が出ない");
+  ok(((await p.textContent("#kBirth")) || "").includes("家を継ぐ"), "家を継ぐ：過去帳に家を継いだことが出ない");
+  const lin = await p.evaluate(() => Ie.loadLineage().map(r => r.gen + ":" + r.house));
+  ok(lin.length === 2 && lin[0].startsWith("1:") && lin[1].startsWith("2:") && lin[0].slice(2) === lin[1].slice(2), "家を継ぐ：家の綴りに代々が残らない（" + lin.join(",") + "）");
+  // 綴りの「家」の欄
+  await p.click("#btnBook2"); await p.waitForTimeout(300);
+  await p.click("#tabIe"); await p.waitForTimeout(200);
+  ok(await p.isVisible("#paneIe .ie-tree"), "家を継ぐ：綴りの「家」の欄が出ない");
+  ok(((await p.textContent("#paneIe")) || "").includes("第2代"), "家を継ぐ：家の綴りに第2代が出ない");
+  ok(await wide(p) <= 320, "家を継ぐ：家の綴りが横にはみ出す");
+  await p.click("#tabLives"); await p.click("#btnBookBack"); await p.waitForTimeout(300);
+  // 家が絶えたとき・試しモード
+  ok(await deathWith("none", 0, false), "家を継ぐ：子のいない一生が作れない");
+  await p.waitForTimeout(300);
+  ok(((await p.textContent("#kIe")) || "").includes("家は、ここで絶えました"), "家を継ぐ：「家は、ここで絶えました」が出ない");
+  ok(await deathWith(await p.evaluate(() => ERA), 0, true), "家を継ぐ：試しモードの一生が作れない");
+  await p.waitForTimeout(300);
+  ok(((await p.textContent("#kIe")) || "").includes("試しモード") && !(await p.$("#kIeList .btn")), "家を継ぐ：試しモードでも家を継げてしまう");
+  // 表紙の案内：受け渡し中の跡取りがいれば「家を継いで、◯◯として生きる」
+  await p.evaluate((G) => { const E = window[G]; for (let i = 0; i < 4000; i++) { const s = E.autoLife({ status: E.BIRTH_KEYS[i % 3] }); const c = E.heirCandidates(s, Ie); if (c.length && c[0].to === ERA) { E.summary(s); Ie.saveHandoff(E.makeHandoff(s, c[0].i, Ie)); break; } } renderIeWait(); show("title"); }, G);
+  await p.waitForTimeout(300);
+  ok(await p.isVisible("#ieWait"), "家を継ぐ：表紙に跡取りの案内が出ない");
+  ok(((await p.textContent("#btnIeGo")) || "").includes("家を継いで、"), "家を継ぐ：表紙のボタンの文が違う");
+  ok(await wide(p) <= 320, "家を継ぐ：表紙の案内が横にはみ出す");
+  await p.click("#btnIeGo"); await p.waitForTimeout(3600);
+  ok(await p.isVisible("#screen-heir.active"), "家を継ぐ：表紙から家督の画面に進めない");
+  // 次の時代へ（その版のページへ移り、そこで家督の画面が出る）
+  if (NEXT) {
+    ok(await deathWith(NEXT, NEXT === "kamakura" ? 1150 : 1290, false), "家を継ぐ：次の時代へ移る跡取りが作れない");
+    await p.waitForTimeout(300);
+    ok(((await p.textContent("#kIeList")) || "").includes("の世へ）"), "家を継ぐ：次の時代へ移ることがボタンに出ない");
+    await Promise.all([p.waitForNavigation({ timeout: 10000 }).catch(() => null), p.click("#kIeList .btn")]);
+    await p.waitForTimeout(3800);
+    ok(p.url().includes("/" + NEXT + "/"), "家を継ぐ：次の時代のページへ移らない（" + p.url() + "）");
+    ok(await p.isVisible("#screen-heir.active"), "家を継ぐ：次の時代のページで家督の画面が出ない");
+    ok(((await p.textContent("#ihMove")) || "").includes("移りました"), "家を継ぐ：時代が移ったことが出ない");
+    ok(!/undefined|NaN/.test((await p.textContent("#screen-heir")) || ""), "家を継ぐ：次の時代の家督の画面に undefined が混ざる");
+    ok(await wide(p) <= 320, "家を継ぐ：次の時代の家督の画面が横にはみ出す");
+    ok(await p.evaluate(() => !Ie.loadHandoff()), "家を継ぐ：次の時代で受け渡しデータが消えない");
+  }
 
   for (const e of errs) problems.push("ページのエラー：" + e);
   await b.close();
