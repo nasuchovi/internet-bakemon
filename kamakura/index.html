@@ -1415,6 +1415,7 @@ $("btnLive").onclick = () => {
   paused = false; setPauseIcon();
   show("life");
   addRow(S.logs[0]);
+  if (S.guard && S.logs[1]) addRow(S.logs[1]); // 初めての一生なら、守りの一行も
   hud();
   sceneFx = {}; sceneAge = 0; sceneYear = S.year; sceneDead = false;
   drawScene(0); startSceneLoop();

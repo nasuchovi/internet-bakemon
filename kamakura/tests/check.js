@@ -485,6 +485,9 @@ for (const j of F.JOYS) {
 }
 if (feel.joy < 50) bad("小さな喜び", "ほとんど出ない（" + feel.joy + "）");
 // 時代の小さな出来事：絞り込みの規則にかかった数（0件なら規則が効いていない）
+// 出る年・土地が狭い出来事は、でたらめな一生では出ないこともあるので、足りなければ合った生まれで確かめる
+const ERA_SETUP = { "東大寺の勧進は1185〜1203年の畿内・京・西国だけ": { status: "kyomin", year: 1165 }, "板碑は東国・鎌倉だけ": { status: "gokenin" }, "犬追物は1200年以後の武家の男だけ": { status: "gokenin", sex: "m", year: 1220 }, "宋の青磁は京・鎌倉・九州・畿内だけ": { status: "kyomin" } };
+for (const why in ERA_SETUP) for (let i = 0; i < 400 && !feel.era[why]; i++) live(Object.assign({}, ERA_SETUP[why]));
 for (const why of ["東大寺の勧進は1185〜1203年の畿内・京・西国だけ", "板碑は東国・鎌倉だけ", "犬追物は1200年以後の武家の男だけ", "宋の青磁は京・鎌倉・九州・畿内だけ"]) if (!feel.era[why]) bad("時代の出来事の絞り込み", "一度も出ない：" + why);
 // 汎用の出来事は、時代の出来事より出にくい
 for (const id of ["kanbyo", "tabiso", "kitsune", "heike", "chanomi", "suzumushi"]) { const e = F.SMALL.find(x => x.id === id); if (!e || !(e.w < 1)) bad("汎用の出来事", "頻度が下がっていない：" + id); }
