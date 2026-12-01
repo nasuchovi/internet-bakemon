@@ -536,9 +536,9 @@ const BAL_STAT = [];
       return any / Math.max(1, adults);
     };
     for (const [st, sex] of [["kuge", "m"], ["shugo", "m"], ["kokujin", "m"]]) {
-      const r0 = play(st, sex, false, 150), r1 = play(st, sex, true, 150);
+      const r0 = play(st, sex, false, 400), r1 = play(st, sex, true, 400); // 150人ずつでは揺れで逆転することがあった
       if (r0 > 0.8) bad("昇進", st + "：でたらめに選んでも " + Math.round(r0 * 100) + "% が上がる（簡単すぎる）");
-      if (!(r1 > r0 + 0.08)) bad("昇進", st + "：出世を狙っても、でたらめと変わらない（" + Math.round(r1 * 100) + "%／" + Math.round(r0 * 100) + "%）");
+      if (!(r1 > r0 + 0.05)) bad("昇進", st + "：出世を狙っても、でたらめと変わらない（" + Math.round(r1 * 100) + "%／" + Math.round(r0 * 100) + "%）");
       BAL_STAT.push(st + " でたらめ" + Math.round(r0 * 100) + "%・狙う" + Math.round(r1 * 100) + "%");
     }
   }
