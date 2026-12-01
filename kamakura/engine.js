@@ -1919,7 +1919,7 @@ function chRise(s) {
 /* ---------------- 立身：立場の段と、次の段までの道のり ---------------- */
 // 武家の男は武功で段を上がる（郎従 → 非御家人の武士 → 御家人 → 新恩の地頭 → 守護代）。武功は段ごとに数え直す。
 // 百姓は財で上がる（作人 → 百姓 → 名主）。次の段まであとどれだけかを、いつも見せる
-const RISE_BUKE = { steps: ["郎従", "非御家人の武士", "御家人", "新恩の地頭", "守護代"], need: [14, 28, 32, 42] };
+const RISE_BUKE = { steps: ["郎従", "非御家人の武士", "御家人", "新恩の地頭", "守護代"], need: [12, 24, 26, 40] };
 function isWarrior(s) { return s.sex === "m" && (s.st === "bushi" || s.st === "gozoku" || s.st === "gokenin"); }
 function isGesu(s) { return s.st === "gozoku" && s.tier && s.tier.id === "gesu" && s.st === s.birthStatus; }
 function bukeStep(s) { if (s.st === "bushi") return 0; if (s.st === "gozoku") return 1; return s.flags.shugodai ? 4 : s.flags.onsho ? 3 : 2; }
@@ -2126,6 +2126,11 @@ function riseOpt(label, desc, fn, src, pre) { return { label, desc, k: "rise", p
 // ---- 公家・官人の男：位階（労を積んで叙位を待つ） ----
 const KAN_MILE = { 9: "叙爵（従五位下）", 14: "公卿（従三位）" };
 function kanNeed(s) {
+  // 元服して最初の叙位は、家の格の後押しで早めに来る。そこから先は本人しだい
+  if (!s.flags.kanFirst && s.rank < 14) return Math.round(kanNeed0(s) * 0.4);
+  return kanNeed0(s);
+}
+function kanNeed0(s) {
   const r = s.rank, b = s.birthStatus;
   if (r >= 14) return 20 + (r - 14) * 8;
   if (b === "kanjin" && r === 8) return 50;
@@ -2144,7 +2149,7 @@ function kanFee(s) { const k = STATUS[s.birthStatus] ? STATUS[s.birthStatus].sc 
 const SRC_JOGO = "Wikipedia「成功 (任官)」（朝廷の行事や寺社の修造の費用を任官希望者に負担させ、見返りに官職に叙任した売官の制度。源頼朝は御家人に「成功の重視」を命じた）";
 function kanSuffix(s) { return s.flags.sangi ? "・参議" : s.rank >= 14 ? "（公卿）" : s.flags.kanmu ? "・" + s.flags.kanmu : s.flags.kurodo ? "・五位蔵人" : s.flags.tenjo ? "・殿上人" : ""; }
 const HON = ["無品親王", "四品親王", "三品親王", "二品親王", "一品親王"];
-function shinnoNeed(h) { return [18, 26, 36, 50][h]; }
+function shinnoNeed(h) { return [14, 22, 32, 45][h]; }
 function kanTick(s) {
   const e = (s.plan && s.plan.eff) || {};
   if (s.st === "kouzoku") {
@@ -2159,7 +2164,7 @@ function kanTick(s) {
   }
   const cap = rankCap(s);
   if (s.rank >= cap) return;
-  roAdd(s, kanGain(s));
+  roAdd(s, s.flags.kanFirst ? kanGain(s) : Math.max(0.45, kanGain(s)));
   if (roCur(s) < kanNeed(s)) {
     if (R() < 0.05) {
       if (s.birthStatus === "kanjin" && s.rank === 8) log(s, "五位の壁です。叙爵の枠は、毎年わずかしかありません。前の人が上がるのを待つしかありません。", "bad");
@@ -2176,7 +2181,7 @@ function kanTick(s) {
   }
   if (canPay) s.wealth -= fee;
   const feeT = canPay ? "（叙位の礼と付け届けに 財 −" + fmtW(fee) + "）" : "";
-  s.flags.ro = 0; s.rank++;
+  s.flags.ro = 0; s.rank++; s.flags.kanFirst = 1;
   const r = s.rank;
   if (r === 9) { riseLog(s, (s.birthStatus === "kanjin" ? "長年の労が認められ、" : "") + "叙爵。従五位下に叙されました。ここからが「貴族」です。" + feeT, "昇進", "Wikipedia「叙爵」（六位から従五位下に上がることを、特に叙爵と呼んだ）"); s.flags.lp = "kan"; }
   else if (r === 14) { riseLog(s, RANKS[r] + "に叙され、公卿の仲間入りを果たしました。毎年の公卿の名簿『公卿補任』に、あなたの名が載ります。" + feeT, "昇進", "Wikipedia「公卿」（大臣・納言・参議と、従三位以上の者）"); s.flags.lp = "kan"; }
@@ -2666,7 +2671,7 @@ function ladderTick(s) {
     }
     return;
   }
-  if (st === "kouzoku" && !m) { const lv = nyoinLv(s); if (lv < 2 && a >= (lv === 0 && !s.flags.kisaki && !s.kokumo ? 20 : 28) && s.en >= nyoinNeed(s) && R() < (lv === 0 ? 0.025 : 0.01) * (planIs(s, ["nf_gyoji"]) ? 1.8 : 1)) s.flags.lp = "nyoin"; return; }
+  if (st === "kouzoku" && !m) { const lv = nyoinLv(s); if (lv < 2 && a >= (lv === 0 && !s.flags.kisaki && !s.kokumo ? 20 : 28) && s.en >= nyoinNeed(s) && R() < (lv === 0 ? 0.035 : 0.01) * (planIs(s, ["nf_gyoji"]) ? 1.8 : 1)) s.flags.lp = "nyoin"; return; }
   if ((st === "gokenin" || st === "gozoku") && !m) {
     const lv = bukefLv(s);
     if (lv === 0 && !s.flags.joryoNo && a >= 16 && s.en >= bukefNeed0(s) && R() < 0.07) s.flags.lp = "joryo";
@@ -3518,7 +3523,7 @@ function hpMult(s) { return clamp(1.6 - s.hp / 80, 0.45, 1.8); }
 /* ---------------- 豊かになったあとの重み（財の吸い込み口） ---------------- */
 // 財が増えるほど、出ていく先も増える。生まれた家の暮らしの手ざわりは変えず、その身分の「人並み」を超えた分にだけ掛ける。
 // RICH_T：その身分で人並みとみなす財（規模 sc の何倍か）。これを超えた分に、毎年の割合で掛かる。数値はゲーム用の割り切り
-const RICH_T = { kouzoku: 40, kugyo: 50, kizoku: 24, kanjin: 14, kyomin: 6, gokenin: 12, gozoku: 10, gyomin: 5, genin: 0, kugutsu: 6, hinin: 4, nomin: 5, so: 8, furo: 3, bushi: 5 };
+const RICH_T = { kouzoku: 40, kugyo: 50, kizoku: 24, kanjin: 14, kyomin: 12, gokenin: 12, gozoku: 10, gyomin: 8, genin: 0, kugutsu: 12, hinin: 4, nomin: 8, so: 8, furo: 3, bushi: 5 };
 function richT(s) {
   // 出家した人は、もとの家の格で数える（隠居して出家した人の蓄えまで、すぐに吸い上げはしない）
   const from = s.st === "so" && s.flags.shukkeFrom && STATUS[s.flags.shukkeFrom] ? s.flags.shukkeFrom : null;
@@ -3727,10 +3732,17 @@ function careerPay(x, rk) {
     const have = Math.max(0, x.wealth);
     x.wealth -= rk.cost;
     if (have >= rk.cost) out.push(rk.why + "に、財 " + fmtW(rk.cost) + " を使いました。");
-    else out.push(rk.why + "が足りず、" + (isCity(x) ? "借上" : "親類や名主") + "から財 " + fmtW(rk.cost - have) + " を借りました。返せなければ、利息がふくらみます。");
+    else { out.push(rk.why + "が足りず、" + (isCity(x) ? "借上" : "親類や名主") + "から財 " + fmtW(rk.cost - have) + " を借りました。返せなければ、利息がふくらみます。"); x.flags.cdebt = { y: x.year, who: isCity(x) ? "借上" : "貸してくれた親類" }; }
   }
   if (rk.f > 0 && rk.fail) x.flags.ctry = { id: rk.fail, y: x.year + 1 + Math.floor(R() * 3), p: rk.f, st0: x.st, r0: x.region };
   return out;
+}
+// 支度の借り：返し終えるか、取り立てが来るか
+function careerDebt(s) {
+  const d = s.flags.cdebt;
+  if (!d || !s.alive || s.forceDeath || s.year <= d.y) return;
+  if (s.wealth >= 0) { s.flags.cdebt = null; log(s, "道を変えたときの支度の借りを、ようやく返し終えました。利息のほうが、元の額より多かった気がします。", "n"); return; }
+  if (s.year - d.y >= 2 && R() < 0.3) { const c = 0.3 * sc(s); s.wealth -= c; adj(s, { en: -2 }); log(s, d.who + "が、道を変えたときの支度の借りを取り立てに来ました。返せる分はなく、利息だけが増えました（財 −" + fmtW(c) + "）。", "bad"); if (s.year - d.y >= 8) s.flags.cdebt = null; }
 }
 // しくじり：数年のうちに、うまくいかなかったことが分かる
 function careerTrial(s) {
@@ -4003,6 +4015,7 @@ function runYear(s) {
   ladderTick(s);
   fallYear(s);
   careerTrial(s);
+  careerDebt(s);
   bukeSplit(s);
   if (!s.flags.spendHint && a >= 15 && s.st !== "genin" && s.wealth >= 3 * sc(s)) { s.flags.spendHint = 1; log(s, "財が少し貯まってきました。画面下の「財を使う」から、いつでも使い道を選べます。", "n"); }
   if (a === 50 && !s.flags.raiseHint) {
@@ -5114,6 +5127,8 @@ function simulate(n, opt) {
 
 // node 側で wpick の regions 用に k を返せるよう調整
 const api = {
+  // 釣り合いの仕組み（tests/check.js から確かめる）
+  _bal: { richT, richOver, richUpkeep, richLoss, RICH_LOSS, fallYear, careerRisk, careerPay, careerTrial, CAREER_RISK, careerPaths, kanFee, kanTick, chOryo, chRisshin, shoenCutMul, EVENTS, bukeBorrow },
   heirCandidates, makeHandoff, INHERIT_FROM, ERA_ID, houseNameOf, lineageKids,
   tierById, BIRTH_KEYS, spendOptions, spend, setKanjin, nextKarma, REBIRTH_COST, newLife, advance, choose, summary, simulate, autoLife, wareki, REGION, STATUS, RANKS,
   riseInfo, curLabel, fmtW, kanjiNum, isMilestone, planOptions, setPlan, myName, renameSelf, kinAtHome, kinName,
