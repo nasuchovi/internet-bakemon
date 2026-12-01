@@ -251,6 +251,8 @@ button{font-family:inherit;color:inherit;}
 .row.k-rise .t{border:1px solid var(--kin);background:var(--paper2);padding:6px 10px;font-weight:700;color:var(--ink);}
 .row.k-rise .t::before{content:"立身　";color:var(--kin);font-weight:800;letter-spacing:.1em;}
 .row.k-birth .t{font-weight:700;}
+.row.k-surv .t{border-left:3px solid var(--moe);padding:2px 0 2px 10px;color:var(--ink);}
+.row.k-surv .t::before{content:"くぐり抜けた　";color:var(--moe);font-weight:800;font-size:11px;letter-spacing:.1em;}
 .row.k-death .t{color:var(--shu);font-weight:800;font-size:16px;}
 
 .ctrl{
@@ -298,6 +300,7 @@ button{font-family:inherit;color:inherit;}
 }
 @keyframes up{from{transform:translateY(30px);opacity:.4;}to{transform:none;opacity:1;}}
 .choice .c-kind{font-size:11px;letter-spacing:.3em;color:var(--shu);font-weight:700;}
+.choice .c-kind.kake::before{content:"◆ ";}
 .choice h3{font-size:21px;font-weight:800;letter-spacing:.08em;margin:2px 0 6px;}
 .choice .c-lead{font-size:14px;color:var(--ink);margin-bottom:12px;}
 .choice .c-src{font-size:11.5px;color:var(--ink-soft);margin:-6px 0 10px;}
@@ -421,6 +424,11 @@ button{font-family:inherit;color:inherit;}
 .hud-who .hud-name{font-size:14px;}
 .hud-rise{flex-wrap:wrap;margin-top:4px;padding:3px 8px;font-size:12px;gap:1px 6px;}
 .hud-rise .nx,.hud-rise small{white-space:nowrap;}
+.hud-next{display:block;font-size:10.5px;color:var(--ink-soft);white-space:nowrap;}
+.guard-note{border-left:3px solid var(--moe);padding:2px 0 2px 10px;margin-top:10px;}
+.dex li.done::before{content:"済 ";color:var(--moe);font-weight:800;}
+.dex li.goal-no::before{content:"未 ";}
+.surv-list{display:block;}
 .hud-rise .tr{flex:1 1 36px;min-width:30px;}
 .bars{margin-top:6px;}
 .risk-row{margin-top:5px;}
@@ -577,6 +585,7 @@ button{font-family:inherit;color:inherit;}
             <div class="r-num" id="bOdds">この生まれは、およそ<br><b>100</b>人に<b>86</b>人</div>
           </div>
           <p class="comment" id="bComment"></p>
+          <p class="note guard-note" id="bGuard" hidden></p>
         </div>
       </div>
       <button class="btn" id="btnLive" style="opacity:0;pointer-events:none">生 き る</button>
@@ -604,7 +613,7 @@ button{font-family:inherit;color:inherit;}
         </div>
         <div class="hud-top">
           <div class="hud-age"><small>数え</small><span id="hAge">1</span><small style="margin-left:2px">歳</small></div>
-          <div class="hud-when"><b id="hWareki"></b>（<span id="hYear"></span>）<br><span id="hRegion"></span></div>
+          <div class="hud-when"><b id="hWareki"></b>（<span id="hYear"></span>）<br><span id="hRegion"></span><span class="hud-next" id="hNext" hidden></span></div>
         </div>
         <div class="hud-who"><b id="hName" class="hud-name"></b>　身分：<b id="hWho"></b></div>
         <button type="button" class="hud-rise" id="hRise" data-tip="rise" hidden><span class="rl">立場</span><b id="hRiseName"></b><span class="nx" id="hRiseNext"></span><span class="tr"><span class="fl" id="hRiseFill"></span></span><small id="hRiseNum"></small></button>
@@ -663,6 +672,7 @@ button{font-family:inherit;color:inherit;}
         <dt>連れ合い</dt><dd id="kSpouse"></dd>
         <dt>子</dt><dd id="kKids"></dd>
         <dt>最期の年</dt><dd id="kLast"></dd>
+        <dt id="kSurvT">くぐり抜けたもの</dt><dd id="kSurv"></dd>
         <dt>史料</dt><dd id="kRecord"></dd>
       </dl>
       <div class="jisei" id="kJisei"></div>
@@ -1061,7 +1071,8 @@ function saveBook(b){ try { localStorage.setItem(BOOK_KEY, JSON.stringify(b.slic
 function recordLife(r){
   if (S && S.test) return; // 試しモードの人生は記録しない
   const b = loadBook();
-  b.push({ gen: r.ie ? r.ie.gen : 0, name: r.name, ep: r.epithet, by: r.birthYear, bw: r.birthWareki, dy: r.deathYear, ky: r.kyonen, cause: r.cause, bl: r.birthLabel, region: r.region, st: r.birthStatus, tier: r.tierId, tierLabel: r.tier ? r.tier.label : "", ojo: r.ojo.t, hist: r.seenHist, odds: r.birthP, paths: r.paths || [] });
+  b.push({ gen: r.ie ? r.ie.gen : 0, name: r.name, ep: r.epithet, by: r.birthYear, bw: r.birthWareki, dy: r.deathYear, ky: r.kyonen, cause: r.cause, bl: r.birthLabel, region: r.region, st: r.birthStatus, tier: r.tierId, tierLabel: r.tier ? r.tier.label : "", ojo: r.ojo.t, hist: r.seenHist, odds: r.birthP, paths: r.paths || [],
+    surv: (r.survived || []).map(x => x.n), top: !!r.top, eg: r.eraGoals || [] });
   saveBook(b);
 }
 let bookFrom = "title";
@@ -1094,6 +1105,7 @@ function renderBook(){
     row.append(el("span", "ep", "第" + (b.length - i) + "の生　" + (x.gen ? "家の第" + x.gen + "代　" : "") + "『" + x.ep + "』"));
     row.append(el("b", null, x.name));
     row.append(el("small", null, x.bw + "（" + x.by + "年）、" + x.region + "の" + x.bl + (x.tierLabel ? "（" + x.tierLabel + "）" : "") + "。数え" + x.ky + "、" + (/[でて]$/.test(x.cause) ? x.cause + "死去。" : x.cause + "により死去。") + x.ojo + "。"));
+    if (x.surv && x.surv.length) row.append(el("small", "surv-list", "くぐり抜けたもの：" + x.surv.join("・")));
     L.append(row);
   });
   // 図鑑
@@ -1121,6 +1133,15 @@ function renderBook(){
   // そろえられる記録の合計
   const haveAll = commonB.filter(x => seenB.has(x.key)).length + commonP.filter(x => seenP.has(x.id)).length + (3 - Object.values(oj).filter(v => !v).length);
   const totAll = commonB.length + commonP.length + 3;
+  // めあて：家のめあて（common/ie.js）と、江戸の世のめあて。済んだものと、まだのもの
+  const hg = IeL && IeL.houseGoals ? IeL.houseGoals() : [];
+  const eg = H.ERA_GOALS.map(g => ({ id: g.id, label: g.label, done: b.some(x => (x.eg || []).includes(g.id) || H.eraGoalsOf(x).includes(g.id)) }));
+  const goals = hg.concat(eg);
+  sec("めあて", goals.filter(g => g.done).length, goals.length);
+  note("家のめあては時代をまたいで、江戸の世のめあては、この時代の一生で果たします。");
+  const glist = (title, items) => { if (!items.length) return; D.append(el("h4", null, title)); const u = el("ul", "goals"); items.forEach(g => u.append(el("li", g.done ? "done" : "no goal-no", g.label))); D.append(u); };
+  glist("家のめあて", hg);
+  glist("江戸の世のめあて", eg);
   sec("そろえられる記録", haveAll, totAll);
   note("生まれ（よく出るもの）・たどった道・往生判定の合計です。幻の生まれや幻の道は、そろわなくて当たり前の記録です。");
 
@@ -1211,7 +1232,10 @@ function testOptions(){
 }
 function startBirth(reborn){
   const topt = testOptions();
-  S = H.newLife(Object.assign({ shuku: KARMA.shuku }, topt || {}));
+  // 初めて遊ぶ人だけ（この版の綴りも家の綴りも空で、試しモードでもない）、数え十五までは死なないようにする
+  const IeW = window.Ie || null;
+  const first = !topt && !loadBook().length && !(IeW && IeW.loadLineage && IeW.loadLineage().length);
+  S = H.newLife(Object.assign({ shuku: KARMA.shuku }, topt || {}, first ? { guardChild: true } : {}));
   if (topt) S.test = true;
   if (!reborn) lifeNo++;
   renderPrev(reborn);
@@ -1225,6 +1249,8 @@ function startBirth(reborn){
   $("bOdds").innerHTML = "この生まれは、およそ<br><b>" + fmtInt(op.a) + "</b>人に<b>" + op.b + "</b>人";
   $("bStamp").textContent = stampFor(odds);
   $("bComment").textContent = COMMENT[st];
+  $("bGuard").hidden = !S.guardChild;
+  $("bGuard").textContent = S.guardChild ? H.GUARD_TEXT : "";
   const tier = S.tier;
   $("bl3b").hidden = !tier;
   if (tier) {
@@ -1548,6 +1574,7 @@ function hud(r){
   $("hWareki").textContent = H.wareki(year);
   $("hYear").textContent = year + "年";
   $("hRegion").textContent = H.REGION[S.region];
+  renderNextEra(year);
   $("hName").textContent = H.myName(S);
   $("hWho").textContent = H.curLabel(S) + (S.married && S.spouseAlive ? "・既婚" : "") + (S.children.filter(c => c.alive).length ? "・子" + S.children.filter(c => c.alive).length + "人" : "");
   const set = (k, v) => { $("v" + k).textContent = Math.round(v); $("f" + k).style.width = clamp(v, 0, 100) + "%"; };
@@ -1564,6 +1591,12 @@ function hud(r){
   z.classList.toggle("neg", S.wealth < 0);
 }
 function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+// 次の時代までの年数（Ie.nextEra）。江戸は最後の版なので、ふだんは出ない
+function renderNextEra(year){
+  const ne = IeL && IeL.nextEra ? IeL.nextEra(year, H.ERA_ID) : null, b = $("hNext");
+  b.hidden = !ne || !(ne.left > 0);
+  if (!b.hidden) b.textContent = ne.name + "の世まで あと" + ne.left + "年";
+}
 // 立場と、次の段までの道のり（目の前の目標）
 function renderRise(){
   const i = S && H.riseInfo ? H.riseInfo(S) : null, box = $("hRise");
@@ -1574,15 +1607,16 @@ function renderRise(){
   $("hRiseNext").textContent = i.next ? "→ 次は「" + i.next + "」" : "（これより上の段はない）";
   box.querySelector(".tr").hidden = !i.need;
   $("hRiseFill").style.width = (i.need ? clamp(i.cur / i.need * 100, 0, 100) : 100) + "%";
-  $("hRiseNum").textContent = i.need ? i.metric + " " + (money ? H.fmtW(i.cur) : i.cur) + "／" + (money ? H.fmtW(i.need) : i.need) : (i.metric ? i.metric + " " + (money ? H.fmtW(i.cur) : i.cur) : "");
+  $("hRiseNum").textContent = i.short != null ? i.short : (i.need ? i.metric + " " + (money ? H.fmtW(i.cur) : i.cur) + "／" + (money ? H.fmtW(i.need) : i.need) : "");
   box.dataset.how = i.how || "";
 }
 
 /* ---------- 選択 ---------- */
-const KIND = { plan: "過ごし方を選ぶ", spend: "財の使い道", branch: "人生の分岐点", event: "出来事" };
+const KIND = { plan: "過ごし方を選ぶ", spend: "財の使い道", branch: "人生の分岐点", event: "出来事", kake: "賭けどころ" };
 function openChoice(c){
   hud();
   $("cKind").textContent = KIND[c.kind] || "";
+  $("cKind").className = "c-kind" + (c.kind === "kake" ? " kake" : "");
   $("cTitle").textContent = c.title;
   $("cLead").textContent = c.lead;
   $("cSrc").hidden = !c.src;
@@ -1661,6 +1695,13 @@ function finish(){
     d1.textContent = "その年の危うさ：" + ["穏やか", "やや危うい", "危うい", "とても危うい"][ly.level || 0] + (ly.reasons.length ? "（" + ly.reasons.join("・") + "）" : "") + (ly.level === 0 ? "。避けようのない死もあります。" : "");
     $("kLast").append(b1, d1);
   }
+  const sv = r.survived || [];
+  $("kSurv").innerHTML = "";
+  if (sv.length) {
+    const b2 = document.createElement("b"); b2.textContent = sv.map(x => x.n + (/年）$/.test(x.n) ? "" : "（" + x.y + "年）")).join("・");
+    const d2 = document.createElement("span"); d2.className = "d"; d2.textContent = "この一生がくぐり抜けた、大きな出来事です。";
+    $("kSurv").append(b2, d2);
+  } else $("kSurv").textContent = r.age < 15 ? "（まだ、幼すぎました）" : "（名のある大きな災いには、出会わずに済みました）";
   const rec = recordText(S, r);
   $("kRecord").innerHTML = "<b></b><span class='d'></span>";
   $("kRecord").querySelector("b").textContent = rec[0];

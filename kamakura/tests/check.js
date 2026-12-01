@@ -14,6 +14,9 @@
    - 家業とほかの職への道：どの生まれ×性別にも、一人前の分岐に「家業を継ぐ」とほかの道が2つ以上あること
    - 釣り合い：豊かになったあとの吸い込み口（体面の出費・財に比例する損）、職を変えるときの出費としくじり、
      上がったあとに下がる出来事（解官・勘事・没収など）、時代の出来事が年・地域・身分で絞られていること
+   - 手触り：節目の賭け（その場の結果と後日談）、くぐり抜けたものの記録、小さな喜び（財を増やさない）、
+     時代の小さな出来事の絞り込み、時代のめあて、段の積もりの表示、初めての一生の守り（指定がなければ確率は今のまま）、
+     公家の「一度でも昇進した」割合（55〜65%を目安）と、出世をめざす過ごし方のほうが上がりやすいこと
    問題があれば一覧を出して終了コード1で終わる。
 ========================================================= */
 "use strict";
@@ -94,6 +97,49 @@ function eraCheck(r, s, ctx) {
   }
   if (r.choice && r.choice.title === "家領の荘園 ― 地頭の押領") { balStat.oryo++; if (!["kouzoku", "kugyo", "kizoku"].includes(s.st) || s.year < 1200 || s.year > 1336) bad("時代の出来事", "地頭の押領の選択が公家以外か、年の外に出た：" + s.st + " " + s.year, ctx); }
 }
+// ---------------- 手触り（節目の賭け・くぐり抜けたもの・時代の出来事） ----------------
+const feel = { kake: {}, later: 0, kgLine: 0, kgRec: 0, joy: 0, era: {}, ryoto: 0 };
+// 時代の小さな出来事と賭け：出てよい年・土地・身分（選択の題で見分け、出た時点の状態で確かめる）
+const FEEL_RULES = [
+  [/^東大寺の勧進$/, (s) => s.year >= 1185 && s.year <= 1203 && ["kinai", "kyo", "saigoku"].includes(s.region), "東大寺の勧進は1185〜1203年の畿内・京・西国だけ"],
+  [/^板碑$/, (s) => ["togoku", "kamakura"].includes(s.region), "板碑は東国・鎌倉だけ"],
+  [/^犬追物$/, (s) => ["gokenin", "gozoku", "bushi"].includes(s.st) && s.sex === "m" && s.year >= 1200, "犬追物は1200年以後の武家の男だけ"],
+  [/^宋の青磁$/, (s) => ["kyo", "kamakura", "kyushu", "kinai"].includes(s.region), "宋の青磁は京・鎌倉・九州・畿内だけ"],
+  [/二つの皇統/, (s) => s.year >= 1272 && s.year <= 1316 && s.region === "kyo" && ["kugyo", "kizoku", "kanjin"].includes(s.st), "二つの皇統の賭けは1272〜1316年の京の公家・官人だけ"],
+  [/鎮西へ下る/, (s) => s.year >= 1271 && s.year <= 1284 && s.st === "gokenin", "鎮西へ下る賭けは1271〜1284年の御家人だけ"],
+  [/百姓の申状/, (s) => s.st === "nomin" && s.year >= 1220 && s.year <= 1333, "百姓の申状は1220〜1333年の百姓だけ"],
+  [/蔵を開くか/, (s) => s.flags.badY === s.year - 1 || [1230, 1231, 1258, 1259].includes(s.year), "蔵を開く賭けは凶作・飢饉の年だけ"],
+  [/門前の人々/, (s) => s.st === "so", "門前の人々は僧尼だけ"],
+  [/^節目の賭け ― 焼け跡/, (s) => s.flags.fireY === s.year - 1, "焼け跡の賭けは家が焼けた翌年だけ"]
+];
+function feelChoice(c, s, ctx) {
+  for (const [re, ok, why] of FEEL_RULES) if (re.test(c.title)) { feel.era[why] = (feel.era[why] || 0) + 1; if (!ok(s)) bad("時代の出来事の絞り込み", why + "：" + s.year + "年・" + s.st + "・" + s.region, ctx); }
+  if (c.kind !== "kake") return;
+  feel.kake[c.kakeId] = (feel.kake[c.kakeId] || 0) + 1;
+  if (!c.src) bad("賭けの選択", "出典がない：" + c.title, ctx);
+  if (!/^節目の賭け ― /.test(c.title)) bad("賭けの選択", "題の形：" + c.title, ctx);
+  if (c.options.length < 2) bad("賭けの選択", "選択肢が一つ：" + c.title, ctx);
+  // 賭けるもの（財・縁・体・徳など）と、起こりうることを、少なくとも一つの選択肢に書く
+  if (!c.options.some(o => /財|縁|体|徳/.test(o.desc || "") && /かも|こと|ことも|見込み|いずれ|返/.test(o.desc || ""))) bad("賭けの選択", "賭けるものと、起こりうることが書かれていない：" + c.title, ctx);
+}
+function feelLogs(r, s, ctx) {
+  for (const l of r.logs || []) {
+    if (l.pre === "後日") feel.later++;
+    if (l.k === "kg") feel.kgLine++;
+    if (l.joy) feel.joy++;
+  }
+}
+function feelSummary(r, s, ctx) {
+  const kg = r.kuguri || [];
+  feel.kgRec += kg.length;
+  const seenT = new Set();
+  for (const x of kg) {
+    checkText(x.t, "くぐり抜けたもの", ctx);
+    if (seenT.has(x.t)) bad("くぐり抜けたもの", "同じものが二度：" + x.t, ctx);
+    seenT.add(x.t);
+    if (!(x.y >= r.birthYear && x.y < r.deathYear)) bad("くぐり抜けたもの", "死んだ年か生まれる前の出来事：" + x.t + "（" + x.y + "年、" + r.birthYear + "〜" + r.deathYear + "）", ctx);
+  }
+}
 function live(opt, E, ctx0) {
   E = E || H;
   const s = opt._pre || E.newLife(opt);
@@ -114,8 +160,10 @@ function live(opt, E, ctx0) {
       if (Math.random() < 0.05) { const y = E.yojoInfo(s); if (y && y.can) E.yojo(s); }
       const r = E.advance(s);
       if (E === H) eraCheck(r, s, ctx);
+      if (E === H) feelLogs(r, s, ctx);
       if (r.choice) {
         checkChoice(r.choice, ctx);
+        if (E === H) feelChoice(r.choice, s, ctx);
         const ok = r.choice.options.map((o, i) => o.disabled ? -1 : i).filter(i => i >= 0);
         if (!ok.length) { bad("選べない選択", r.choice.title, ctx); break; }
         E.choose(s, ok[Math.floor(Math.random() * ok.length)]);
@@ -135,6 +183,7 @@ function live(opt, E, ctx0) {
   for (const k of ["name", "epithet", "cause", "finalLabel", "birthLabel"]) checkText(r[k], "過去帳の" + k, ctx);
   if (!["gokuraku", "rinne", "jigoku"].includes(r.ojo.k)) bad("往生判定", r.ojo.k, ctx);
   checkAlbum(r, ctx, E);
+  if (E === H) feelSummary(r, s, ctx);
   return s;
 }
 
@@ -381,6 +430,128 @@ const B = H._bal;
     const kf = H.newLife({ status: "kizoku", sex: "m" }); kf.rank = 5; const f5 = B.kanFee(kf); kf.rank = 12; if (!(B.kanFee(kf) > f5 && f5 > 0)) bad("昇進の費え", "叙位の付け届けが位に応じていない");
   } finally { Math.random = realR; }
 })();
+// ---------------- 手触りの確かめ ----------------
+const F = H._feel, t2 = Date.now();
+// 節目の賭け：どの賭けも、それに合う生まれ・年で出ること。後日談が返ってくること
+const KAKE_SETUP = {
+  tera: { status: "nomin" }, kura: { status: "gozoku", year: 1205 }, atome: { status: "gozoku", sex: "m" }, yakeato: { status: "kyomin" }, tanomoshi: { status: "kyomin" },
+  chinzei: { status: "gokenin", sex: "m", year: 1240 }, ryoto: { status: "kizoku", sex: "m", year: 1245 }, moshijo: { status: "nomin", year: 1230 }, kanjinso: null,
+  kariage: { status: "kyomin" }, menoto: { status: "gokenin", sex: "f" }, areta: { status: "nomin" }, segyo: null, zenkoji: { status: "nomin" }
+};
+for (let i = 0; i < 1500; i++) {
+  const ids = H.KAKE_IDS.filter(id => KAKE_SETUP[id] && !(feel.kake[id] >= 2));
+  if (!ids.length) break;
+  live(Object.assign({}, KAKE_SETUP[ids[i % ids.length]]));
+}
+// 僧の賭け：出家した人で確かめる
+for (let i = 0; i < 400 && !(feel.kake.kanjinso && feel.kake.segyo); i++) {
+  const s = H.newLife({ status: "nomin", sex: "m", year: 1215 }); s.noAlbum = true; s.st = "so"; s.flags.sect = "ritsu"; s.age = 24; s.year += 24;
+  live({ _pre: s }, H, { st: "so", year: s.birthYear });
+}
+for (const id of H.KAKE_IDS) if (!feel.kake[id]) bad("賭けの選択", "一度も出ない：" + id);
+if (feel.later < 30) bad("賭けの選択", "後日談がほとんど返ってこない（" + feel.later + "）");
+// 賭けの後日談：選んだ道ごとの結果の関数がそろっていること
+for (const k of F.KAKE) {
+  if (k.id === "ryoto") continue; // 院政が入れ替わる年に返る（RYOTO_SWAP）
+  if (!k.later || !Object.keys(k.later).length) bad("賭けの選択", "後日談がない：" + k.id);
+}
+// 二つの皇統：入れ替わりの年に、ついた側の浮き沈みが返ってくる
+for (const side of ["j", "d"]) {
+  const s = H.newLife({ status: "kizoku", sex: "m", year: 1250 }); s.noAlbum = true; s.flags.ryoto = side; s.flags.genpuku = 1; s.year = 1287; s.age = 37; s.yearLogs = [];
+  F.kakeLater(s);
+  const l = s.yearLogs.find(x => x.pre === "後日");
+  if (!l || l.k !== (side === "j" ? "good" : "bad")) bad("賭けの選択", "二つの皇統の後日談（1287年・" + side + "）：" + (l ? l.k : "なし"));
+}
+// くぐり抜けたもの：一生の中で記され、出来事の名がそろっていること
+if (feel.kgLine < 100) bad("くぐり抜けたもの", "生き延びた一行が少なすぎる（" + feel.kgLine + "）");
+if (feel.kgRec < 100) bad("くぐり抜けたもの", "過去帳に残る記録が少なすぎる（" + feel.kgRec + "）");
+{ // 寛喜の飢饉を越えた人には「寛喜の飢饉」が残る
+  let n = 0, got = 0;
+  for (let i = 0; i < 300; i++) { const s = H.autoLife({ status: "kugyo", year: 1215 }); if (s.year >= 1233) { n++; if ((s.kuguri || []).some(x => x.t === "寛喜の飢饉")) got++; } }
+  if (n > 20 && got / n < 0.95) bad("くぐり抜けたもの", "寛喜の飢饉を越えた人に記録がない（" + got + "/" + n + "）");
+}
+// 小さな喜び：財を増やさない
+for (const j of F.JOYS) {
+  for (const st of ["nomin", "kizoku", "gokenin", "so", "kyomin", "hinin"]) {
+    const s = H.newLife({ status: st === "so" ? "nomin" : st, year: 1250 }); s.age = 40; s.year = 1290; s.region = st === "kizoku" ? "kyo" : s.region;
+    if (st === "so") s.st = "so";
+    s.children.push({ y: 1287, sex: "m", alive: true, nm: s.nm, kids: [{ y: 1286, sex: "f", alive: true, nm: s.nm }] });
+    let ok = false; try { ok = j.when(s); } catch (e) { bad("小さな喜び", j.id + "：" + e.message); }
+    if (!ok) continue;
+    const w = s.wealth, r = j.fx(s);
+    if (s.wealth !== w) bad("小さな喜び", "財が動く：" + j.id);
+    checkText(r[0], "小さな喜びの文（" + j.id + "）");
+  }
+}
+if (feel.joy < 50) bad("小さな喜び", "ほとんど出ない（" + feel.joy + "）");
+// 時代の小さな出来事：絞り込みの規則にかかった数（0件なら規則が効いていない）
+for (const why of ["東大寺の勧進は1185〜1203年の畿内・京・西国だけ", "板碑は東国・鎌倉だけ", "犬追物は1200年以後の武家の男だけ", "宋の青磁は京・鎌倉・九州・畿内だけ"]) if (!feel.era[why]) bad("時代の出来事の絞り込み", "一度も出ない：" + why);
+// 汎用の出来事は、時代の出来事より出にくい
+for (const id of ["kanbyo", "tabiso", "kitsune", "heike", "chanomi", "suzumushi"]) { const e = F.SMALL.find(x => x.id === id); if (!e || !(e.w < 1)) bad("汎用の出来事", "頻度が下がっていない：" + id); }
+// 時代のめあて：綴りの記録から決まる
+{
+  const G = H.eraGoals([{ by: 1220, dy: 1290, ky: 71, kg: ["寛喜の飢饉", "文永の役", "正嘉地震"], top: true, mago: 2, kw: 1 }]);
+  if (G.length < 4 || G.length > 8) bad("めあて", "時代のめあての数：" + G.length);
+  const off = G.filter(g => !g.done && g.id !== "bakumetsu").map(g => g.id);
+  if (off.length) bad("めあて", "満たした記録なのに済まない：" + off.join(","));
+  if (G.find(g => g.id === "bakumetsu").done) bad("めあて", "1290年に亡くなった人が幕府の終わりを見届けた");
+  if (H.eraGoals([]).some(g => g.done)) bad("めあて", "空の綴りで済んだものがある");
+  for (const g of G) checkText(g.label, "めあての文");
+}
+// 次の時代までの年数：common/ie.js の Ie.nextEra（表示は index.html）
+{ const nx = Ie.nextEra(1300, H.ERA_ID); if (!nx || nx.name !== "室町" || nx.left !== 36) bad("次の時代まで", JSON.stringify(nx)); }
+// 段の積もりの表示：次の段があれば、数の積もりか、要るものの短い一文が出る
+{
+  const miss = {};
+  for (const st of BIRTHS) for (let i = 0; i < 25; i++) {
+    const s = H.newLife({ status: st, sex: i % 2 ? "f" : "m" }); s.noAlbum = true; let g = 0;
+    while (s.alive && g++ < 2000) {
+      const r = H.advance(s); if (r.choice) { const ok = r.choice.options.map((o, j) => o.disabled ? -1 : j).filter(j => j >= 0); H.choose(s, ok[Math.floor(Math.random() * ok.length)]); }
+      const ri = H.riseInfo(s); if (!ri || !ri.next) continue;
+      const t = H.riseShort(ri);
+      if (!t) miss[s.st + ":" + ri.name + "→" + ri.next] = 1;
+      else if (t.length > 16 || /undefined|NaN/.test(t)) bad("段の積もり", "表示が長すぎるか崩れている：" + t);
+    }
+  }
+  if (Object.keys(miss).length) bad("段の積もり", "次の段があるのに何も出ない：" + Object.keys(miss).slice(0, 5).join("、"));
+}
+// 初めての一生の守り：数え15まで死なない。指定がなければ今までどおり（上の平均寿命・5歳未満の検査）
+{
+  let young = 0, line = 0;
+  for (let i = 0; i < 1500; i++) {
+    const s = H.autoLife({ guardChild: true });
+    if (s.age < 14) young++;
+    if (s.logs.some(l => /初めての一生なので/.test(l.t))) line++;
+  }
+  if (young) bad("初めての一生の守り", "数え15より前に死んだ（" + young + "人）");
+  if (line < 1500) bad("初めての一生の守り", "正直な一行が出ていない");
+  let u5 = 0; for (let i = 0; i < 1500; i++) if (H.autoLife({}).age < 5) u5++;
+  if (u5 / 1500 < 0.27) bad("初めての一生の守り", "指定がないのに幼い死が減った（" + (u5 / 15).toFixed(0) + "%）");
+}
+// 公家の昇進：一度でも上がった割合（成人のうち）。でたらめと、出世をめざす過ごし方を選び続けた場合
+const PROMO = ["n_in", "n_work", "k_kagyo", "nf_nyobo", "nf_gyoji"];
+function riseShare(st, promo, n) {
+  let adults = 0, any = 0;
+  for (let i = 0; i < n; i++) {
+    const s = H.newLife({ status: st, sex: i % 2 ? "f" : "m" }); s.noAlbum = true; let g = 0, rose = 0;
+    while (s.alive && g++ < 2000) {
+      if (s.age >= 15 && H.isMilestone(s.age) && s.flags._ap !== s.age) { s.flags._ap = s.age; const o = H.planOptions(s); let pk = o[Math.floor(Math.random() * o.length)]; if (promo) pk = o.find(x => PROMO.includes(x.id)) || pk; if (pk) H.setPlan(s, pk.id); if (Math.random() < 0.5) { const so = H.spendOptions(s).filter(x => !x.disabled); if (so.length) H.spend(s, so[Math.floor(Math.random() * so.length)].label); } }
+      const r = H.advance(s);
+      if (r.choice) { const ok = r.choice.options.map((o, j) => o.disabled ? -1 : j).filter(j => j >= 0); H.choose(s, ok[Math.floor(Math.random() * ok.length)]); }
+      if (r.logs && r.logs.some(l => l.k === "rise")) rose = 1;
+    }
+    if (s.age >= 15) { adults++; any += rose; }
+  }
+  return any / Math.max(1, adults);
+}
+const riseTxt = [];
+for (const st of ["kouzoku", "kugyo", "kizoku", "kanjin"]) {
+  const a = riseShare(st, false, 500), p = riseShare(st, true, 500);
+  riseTxt.push(st + " " + Math.round(a * 100) + "%（出世狙い " + Math.round(p * 100) + "%）");
+  if (a < 0.5 || a > 0.7) bad("公家の昇進", st + "：一度でも上がった割合 " + Math.round(a * 100) + "%（目安55〜65%、ぶれを見て50〜70%で検査）");
+  if (p <= a) bad("公家の昇進", st + "：出世をめざす過ごし方のほうが上がりにくい（" + Math.round(p * 100) + "% ≤ " + Math.round(a * 100) + "%）");
+}
+console.log("手触り：賭け " + JSON.stringify(feel.kake) + "　後日談 " + feel.later + "　生き延びた一行 " + feel.kgLine + "　くぐり抜けたもの " + feel.kgRec + "　小さな喜び " + feel.joy + "　時代の出来事 " + JSON.stringify(feel.era) + "　公家の昇進 " + riseTxt.join("・") + "（" + ((Date.now() - t2) / 1000).toFixed(1) + "秒）");
 // 一生を流した中で、吸い込み口と下がる出来事が実際に起きていること
 if (balStat.sink < 20) bad("財の吸い込み口", "体面の出費の記録が少なすぎる（" + balStat.sink + "）");
 if (Object.values(balStat.falls).reduce((a, b) => a + b, 0) < 20) bad("下がる出来事", "下がる出来事が少なすぎる（" + JSON.stringify(balStat.falls) + "）");

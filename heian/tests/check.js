@@ -12,6 +12,8 @@
    - 子の結婚と孫・孫を跡取りにする受け渡し・家系図の記録（docs/ie.md 8・9）
    - 家業とほかの道：どの生まれにも一人前の分岐に家業のほかの道があり、選んでも立場の段と過ごし方が崩れないこと（docs/ie.md 10）
    - 釣り合い：職を変える道の出費としくじり、貴族・官人の失脚（位が高いほど起きやすい）と昇進の多さ、財の吸い込み口、時代の出来事が年と身分で絞られていること
+   - 手触り：賭けどころ（年・地域・身分で絞られ、賭けるものが書かれ、後日談が返る）、くぐり抜けたものの記録、時代の小さな出来事の絞り込み、
+     めあて（綴りの記録から判定）、次の時代までの年数、段の積もり（数か要るもの）、初回の守り（指定がなければ確率は今のまま）、よい:悪いの比
    問題があれば一覧を出して終了コード1で終わる。
 ========================================================= */
 "use strict";
@@ -499,6 +501,122 @@ if (ieStat.gen3 < 5) bad("家を継ぐ", "孫の代まで続いた家が少な�
 if (ieStat.grand < 15) bad("孫の受け渡し", "孫を跡取りにした受け渡しが少なすぎる（" + ieStat.grand + "）");
 if (!(ieStat.heirCareer >= 10)) bad("家督のあとの道", "家督のあとの選択が少なすぎる（" + ieStat.heirCareer + "）");
 console.log("家を継ぐ：跡取りの一生 " + ieStat.lives + " 回（同じ版 " + ieStat.here + "・次の版 " + ieStat.moved + "・孫の代 " + ieStat.gen3 + "・家が絶えた " + ieStat.none + "・孫が継いだ " + ieStat.grand + "（うち次の版 " + ieStat.grandMoved + "）・家督のあとの選択 " + (ieStat.heirCareer || 0) + "）行き先 " + JSON.stringify(ieStat.to) + "　家の綴り " + Ie.loadLineage().length + " 件（" + ((Date.now() - t1) / 1000).toFixed(1) + "秒）");
+
+// ---------------- 手触り：賭けどころ・くぐり抜けたもの・時代の出来事の絞り込み・めあて・次の時代・段の積もり・初回の守り ----------------
+{
+  const t2 = Date.now();
+  const pickOk = (c) => { const ok = c.options.map((o, i) => o.disabled ? -1 : i).filter(i => i >= 0); return ok[Math.floor(Math.random() * ok.length)]; };
+  // 1) 賭けどころ：数年に一度出て、選択肢に賭けるものが書かれ、後日談が返ってくる。年・地域・身分で絞られている
+  const KK_RULE = {
+    joso: (c) => c.year >= 974 && c.year <= 1045 && c.sex === "m",
+    yoshiie: (c) => c.year >= 1063 && c.year <= 1090 && ["togoku", "michinoku"].includes(c.region),
+    oban: (c) => c.year >= 1150 && c.year <= 1183 && c.st === "bushi",
+    kyozuka: (c) => c.year >= 1007,
+    ronin: (c) => c.year >= 800 && c.year <= 1000 && c.st === "nomin",
+    tsumadoi: (c) => c.year < 1100,
+    miyazukae: (c) => c.year >= 950 && (c.st === "kanjin" || c.st === "kizoku"),
+    yakeato: (c) => c.region === "kyo",
+    karamono: (c) => c.st === "kyomin",
+    kanjin: (c) => c.st === "so" && c.year >= 900,
+    kawara: (c) => c.st === "so",
+    kugutsu: (c) => c.st === "kugutsu",
+    ukesaku: (c) => c.st === "nomin" && c.year >= 900,
+    seki: (c) => c.st === "nomin" || c.st === "gozoku",
+    kura: (c) => ["gozoku", "nomin", "bushi"].includes(c.st),
+    tera: (c) => !["genin", "kouzoku", "kugyo"].includes(c.st)
+  };
+  const SM_RULE = {
+    hashi: (c) => c.year >= 938, inari: (c) => ["kyo", "kinai"].includes(c.region),
+    goryoe: (c) => c.region === "kyo" && c.year >= 863 && c.epi, kangaku: (c) => c.year >= 964 && c.year <= 1100,
+    handen: (c) => c.st === "nomin" && c.year >= 800 && c.year <= 902
+  };
+  const seenK = {}, seenS = {}, cbK = {};
+  let adultYears = 0, kakeN = 0, adultChoices = 0, betN = 0, betOpts = 0, trialLives = 0, trialLines = 0, trialMis = 0, joyN = 0, goodN = 0, badN = 0, guardDead = 0, guardN = 0, riseMiss = 0;
+  const STS = ["nomin", "nomin", "nomin", "gozoku", "kyomin", "kanjin", "kizoku", "gyomin", "kugutsu", "fushu"];
+  for (let i = 0; i < 1500; i++) {
+    const st = STS[i % STS.length], s = H.newLife({ status: st, sex: i % 2 ? "m" : "f", year: 794 + Math.floor(Math.random() * 377) });
+    let g = 0;
+    while (s.alive && g++ < 900) {
+      const c = { year: s.year, st: s.st, region: s.region, sex: s.sex, epi: false };
+      if (s.age >= 15 && H.isMilestone(s.age) && s.flags._ck2 !== s.age) { s.flags._ck2 = s.age; const o = H.planOptions(s); if (o.length) H.setPlan(s, o[Math.floor(Math.random() * o.length)].id); }
+      const r = H.advance(s);
+      if (r.choice) {
+        const ch = r.choice;
+        if (s.age >= 15) adultChoices++;
+        if (ch.kind === "kake") {
+          kakeN++;
+          const id = ch.evId.replace(/^kk_/, "");
+          seenK[id] = (seenK[id] || 0) + 1;
+          if (KK_RULE[id] && !KK_RULE[id](c)) bad("賭けどころ", id + "が場違い（" + c.year + "年・" + c.st + "・" + c.region + "）");
+          if (!ch.src) bad("賭けどころ", id + "に出典がない");
+          if (ch.options.length < 2) bad("賭けどころ", id + "の選択肢が一つしかない");
+          const bets = ch.options.filter(o => /賭けるもの：/.test(o.desc || ""));
+          if (!bets.length) bad("賭けどころ", id + "に「賭けるもの」を書いた選択肢がない");
+          for (const o of bets) if (!/（|。|しくじ|かも|分かる|後日|数年|翌年|その場/.test(o.desc)) bad("賭けどころ", id + "の「" + o.label + "」に、起こりうることが書かれていない");
+          const k = pickOk(ch); betOpts++;
+          if (/賭けるもの：/.test(ch.options[k].desc || "")) betN++;
+          H.choose(s, k);
+        } else {
+          if (ch.evId && SM_RULE[ch.evId]) { seenS[ch.evId] = (seenS[ch.evId] || 0) + 1; c.epi = H.yearTagsOf ? H.yearTagsOf(s).has("epidemic") : true; if (!SM_RULE[ch.evId](c)) bad("時代の出来事", "「" + ch.title + "」が場違い（" + c.year + "年・" + c.st + "・" + c.region + "）"); }
+          H.choose(s, pickOk(ch));
+        }
+        continue;
+      }
+      if (s.age >= 15 && r.logs) adultYears++;
+      for (const l of r.logs || []) {
+        if (l.k === "good") goodN++; if (l.k === "bad") badN++;
+        if (/を、生き延びました|あなたは、生き延びました|の焼け跡に、新しい柱が立ちました|から、一年が経ちました。崩れた家/.test(l.t)) { trialLines++; if (l.k !== "good") bad("くぐり抜けたもの", "一行が good でない：" + l.t.slice(0, 30)); }
+      }
+      if (s.alive && s.age >= 15) { const ri = H.riseInfo(s); if (ri && ri.next && !ri.need && !ri.req) { riseMiss++; bad("段の積もり", "数でも要るものでもない段：" + ri.name + "→" + ri.next); } if (ri && ri.need && !(ri.cur >= 0 || ri.cur < 0)) bad("段の積もり", "積もりの値がない：" + ri.name); }
+    }
+    for (const id of Object.keys(s.flags)) if (/^cb_kk_/.test(id)) cbK[id] = (cbK[id] || 0) + 1;
+    const rs = H.summary(s);
+    if (!Array.isArray(rs.trials) || typeof rs.top !== "boolean" || !(rs.kakeBet >= 0)) bad("くぐり抜けたもの", "過去帳の項目（trials/top/kakeBet）がない");
+    if (rs.trials.length) { trialLives++; for (const nm of rs.trials) if (!s.logs.some(l => l.k === "good" && l.t.includes(nm))) trialMis++; }
+  }
+  if (trialMis) bad("くぐり抜けたもの", "過去帳に載った災いの一行が、記録にない（" + trialMis + "）");
+  const kRate = kakeN / Math.max(1, adultYears);
+  if (kRate < 0.08 || kRate > 0.35) bad("賭けどころ", "大人の一年あたりの賭けどころが想定外（" + kRate.toFixed(3) + "／年。想定0.08〜0.35）");
+  for (const id of Object.keys(KK_RULE)) if (!seenK[id] && !["yoshiie", "oban", "miyazukae", "kawara", "yakeato", "kura"].includes(id)) bad("賭けどころ", id + "が一度も出ない");
+  const cbN = Object.values(cbK).reduce((a, b) => a + b, 0);
+  if (cbN < kakeN * 0.15) bad("賭けどころ", "後日談がほとんど返ってこない（" + cbN + "/" + kakeN + "）");
+  for (const id of Object.keys(SM_RULE)) if (!seenS[id] && id !== "goryoe") bad("時代の出来事", id + "が一度も出ない");
+  if (!(goodN * 1.4 < badN && goodN * 2.3 > badN)) bad("小さな喜び", "よい出来事と悪い出来事の比が想定外（" + goodN + ":" + badN + "）");
+  // 特定の災い：延喜15年（915）の疱瘡の年を生き延びたら、翌年に一行が出て、過去帳に載る
+  let k915 = 0, k915ok = 0;
+  for (let i = 0; i < 300 && k915 < 40; i++) {
+    const s = H.newLife({ status: "kizoku", year: 905 }); let g = 0;
+    while (s.alive && s.year <= 916 && g++ < 400) { const r = H.advance(s); if (r.choice) H.choose(s, pickOk(r.choice)); }
+    if (!s.alive || s.year < 917) continue;
+    k915++;
+    const rs = H.summary(s);
+    if (rs.trials.includes("延喜の疱瘡") && s.logs.some(l => l.year === 916 && l.k === "good" && /延喜の疱瘡/.test(l.t))) k915ok++;
+  }
+  if (!k915 || k915ok < k915) bad("くぐり抜けたもの", "915年の疱瘡を生き延びた人の記録が足りない（" + k915ok + "/" + k915 + "）");
+  // 2) めあて：綴りの記録から判定され、済み・まだが分かる
+  const EG = H.eraGoals([]);
+  if (EG.length < 4 || EG.length > 8 || EG.some(g => g.done || !g.label)) bad("めあて", "時代のめあてが4〜8個でない、または空の綴りで済みになっている");
+  const one = (x) => H.eraGoals([x]).filter(g => g.done).map(g => g.id);
+  const tests = [[{ tr: ["a"] }, "trial1"], [{ tr: ["a", "b", "c"] }, "trial3"], [{ dy: 1185 }, "kamakura"], [{ top: true }, "top"], [{ kk: 3 }, "kake"], [{ gr: 1 }, "mago"], [{ ky: 70 }, "long"], [{ ojo: "極楽往生" }, "gokuraku"]];
+  for (const [x, id] of tests) if (!one(x).includes(id)) bad("めあて", id + "が判定されない");
+  if (one({ ky: 40, dy: 1100, tr: [], ojo: "六道輪廻" }).length) bad("めあて", "何もしていない一生で、めあてが済みになる");
+  const hg = Ie.houseGoals && Ie.houseGoals();
+  if (!Array.isArray(hg) || !hg.length) bad("めあて", "家のめあて（Ie.houseGoals）が取れない");
+  // 3) 次の時代までの年数（共通部品）
+  const ne = Ie.nextEra(1100, H.ERA_ID);
+  if (!ne || ne.id !== "kamakura" || ne.left !== 85) bad("次の時代", "1100年の平安から次の時代までが取れない：" + JSON.stringify(ne));
+  // 4) 初回の守り：指定すれば数え15まで死なない。指定がなければ確率は今のまま（平均寿命・5歳未満の検査は上で）
+  for (let i = 0; i < 1500; i++) {
+    const s = H.newLife({ guardChild: true }); guardN++; let g = 0;
+    if (!s.logs.some(l => /初めての一生なので/.test(l.t))) bad("初回の守り", "最初の記録に守りの一行がない");
+    while (s.alive && s.age < 16 && g++ < 400) { const r = H.advance(s); if (r.choice) H.choose(s, pickOk(r.choice)); }
+    if (!s.alive && s.age < 14) { guardDead++; if (guardDead < 3) bad("初回の守り", "守りがあるのに数え" + (s.age + 1) + "で死んだ（" + s.cause + "）"); }
+  }
+  let plainDead = 0;
+  for (let i = 0; i < 1500; i++) { const s = H.newLife({}); if (s.guardChild) bad("初回の守り", "指定していないのに守りがついた"); let g = 0; while (s.alive && s.age < 5 && g++ < 200) { const r = H.advance(s); if (r.choice) H.choose(s, pickOk(r.choice)); } if (!s.alive) plainDead++; }
+  if (plainDead / 1500 < 0.25) bad("初回の守り", "守りの指定がないのに、5歳までの死亡が減っている（" + (plainDead / 15).toFixed(0) + "%）");
+  console.log("手触り：賭けどころ " + kakeN + "（大人の一年あたり " + kRate.toFixed(3) + "・後日談 " + cbN + "・打って出た " + betN + "/" + betOpts + "）" + JSON.stringify(seenK) + "　時代の小さな出来事 " + JSON.stringify(seenS) + "　くぐり抜けた一生 " + trialLives + "（一行 " + trialLines + "・915年の疱瘡 " + k915ok + "/" + k915 + "）　よい:悪い " + goodN + ":" + badN + "（1:" + (badN / Math.max(1, goodN)).toFixed(2) + "）　初回の守り " + guardN + " 人中、数え15前の死 " + guardDead + "・守りなしの5歳まで死亡 " + (plainDead / 15).toFixed(0) + "%（" + ((Date.now() - t2) / 1000).toFixed(1) + "秒）");
+}
 
 console.log("人生 " + (BIRTHS.length * N_EACH + N_RANDOM) + " 回（" + ((Date.now() - t0) / 1000).toFixed(1) + "秒）　平均寿命 " + mean.toFixed(1) + "歳　5歳未満 " + (under5 * 100).toFixed(0) + "%　恵まれた生まれ +70:" + (up * 100).toFixed(1) + "% 0:" + (base * 100).toFixed(1) + "% -60:" + (down * 100).toFixed(1) + "%");
 if (problems.length) {

@@ -8,6 +8,8 @@
    - 家を継ぐ：過去帳の「家を継ぐ」→家督の画面→跡取りの一生、家の綴り、表紙の案内、次の時代のページへの受け渡し
    - 孫を跡取りにする（過去帳の「孫を跡取りにする」→家督の画面に祖父母と間の子）、家系図（common/kakeizu.js）の表示と幅320px
    - 一人前を過ぎた跡取りの「家業を続ける／家は守りつつ、別の道に進む」
+   - 手触り：初めての一生の守り（最初の一生だけ）、次の時代までの年数、立場の行の積もり、節目の賭けの画面、
+     過去帳の「くぐり抜けたもの」と綴りの記録、図鑑の「めあて」
 ========================================================= */
 "use strict";
 const path = require("path");
@@ -48,10 +50,16 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
   ok(await wide(p) <= 320, "表紙が横にはみ出す");
 
   // 長生きしやすい生まれで一生を通す
+  let nLife = 0;
   for (const [st, ans] of [["kizoku", "#eaYes"], ["nomin", "#eaNo"], ["genin", "#eaYes"], ["gokenin", "#eaYes"], ["hinin", "#eaYes"], ["kugutsu", "#eaNo"]]) {
     await p.evaluate((x) => { if (!window._origNew) window._origNew = Kamakura.newLife; Kamakura.newLife = (o) => window._origNew(Object.assign({}, o, { status: x })); }, st);
     if (await p.isVisible("#btnAgain")) await p.click("#btnAgain"); else await p.click("#btnBorn");
     await p.waitForTimeout(6500);
+    // 初めての一生の守り：綴りが空の最初の一生だけ。正直な一行が最初の記録に出る
+    const gd = await p.evaluate(() => ({ g: S.guard || 0, line: S.logs.some(l => /初めての一生なので/.test(l.t)) }));
+    if (nLife === 0) ok(gd.g === 1 && gd.line, "初めての一生なのに守りの指定か一行がない");
+    else ok(!gd.g && !gd.line, st + "：二度目の一生なのに守りがついている");
+    nLife++;
     ok(await wide(p) <= 320, st + "：生まれの画面が横にはみ出す");
     ok(await liveToDeath(p), st + "：一生が終わらない");
     ok(await wide(p) <= 320, st + "：一生の画面が横にはみ出す");
@@ -67,6 +75,9 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
     ok(await p.isVisible("#screen-death.active"), st + "：過去帳が出ない");
     ok(((await p.textContent("#kOjoBox")) || "").includes("次の生へ"), st + "：持ち越しの表示がない");
     ok(await wide(p) <= 320, st + "：過去帳が横にはみ出す");
+    ok(((await p.textContent("#kKuguri")) || "").trim().length > 0, st + "：過去帳の「くぐり抜けたもの」が空");
+    const rec = await p.evaluate(() => { const b = loadBook(); return b[b.length - 1]; });
+    ok(rec && Array.isArray(rec.kg) && "top" in rec && "mago" in rec && "kw" in rec, st + "：綴りの記録に、めあての項目がない");
   }
   await p.evaluate(() => { Kamakura.newLife = window._origNew; });
 
@@ -98,6 +109,26 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
     if (await p.evaluate(() => S.age >= 16 || !S.alive)) break;
     if (await p.isVisible("#choiceBg.show")) { const o = await p.$$("#cOpts .opt:not([disabled])"); if (o.length) await o[0].click(); }
     await p.waitForTimeout(25);
+  }
+  // 次の時代までの年数（年の表示の近く）と、立場の行の積もり
+  if (await p.evaluate(() => S.alive && !document.getElementById("choiceBg").classList.contains("show"))) {
+    const hd = await p.evaluate(() => { hud(); const n = document.getElementById("hNext"); const ri = Kamakura.riseInfo(S); return { year: S.year, hidden: n.hidden, t: n.textContent, num: document.getElementById("hRiseNum").textContent, next: ri && ri.next, short: ri ? Kamakura.riseShort(ri) : "" }; });
+    if (hd.year < 1336) ok(!hd.hidden && hd.t === "室町の世まで あと" + (1336 - hd.year) + "年", "次の時代までの表示：" + hd.year + "年「" + hd.t + "」");
+    else ok(hd.hidden, "室町の世になったのに、次の時代までの表示が残る");
+    if (hd.next) ok(hd.num && hd.num === hd.short, "立場の行に次の段までの積もりが出ない（" + hd.num + "）");
+    ok(await wide(p) <= 320, "次の時代までの表示で、一生の画面が横にはみ出す");
+    await p.evaluate(() => { window._yy = S.year; S.year = 1340; hud(); });
+    ok(await p.evaluate(() => document.getElementById("hNext").hidden), "1340年なのに、次の時代までの表示が出る");
+    await p.evaluate(() => { S.year = window._yy; hud(); });
+    // 節目の賭けの画面：選択肢に賭けるものが書かれ、選ぶと後日談の種が積まれる
+    await p.evaluate(() => { paused = true; clearTimeout(timer); setPauseIcon(); const k = Kamakura._feel.KAKE.find(x => x.id === "tanomoshi"); const c = Object.assign({ kind: "kake", kakeId: k.id }, k.build(S)); S.queue.unshift(c); openChoice(c); });
+    await p.waitForTimeout(300);
+    ok(((await p.textContent("#cKind")) || "").includes("賭け"), "賭けの選択の見出しが出ない");
+    ok(((await p.textContent("#cOpts")) || "").includes("財"), "賭けの選択肢に賭けるものが書かれていない");
+    ok(await wide(p) <= 320, "賭けの選択が横にはみ出す");
+    await p.click("#cOpts .opt");
+    ok(await p.evaluate(() => (S.flags.kkL || []).some(x => x.id === "tanomoshi")), "賭けを選んでも、後日談の種が積まれない");
+    await p.evaluate(() => { if (paused) togglePause(); });
   }
   if (await p.evaluate(() => S.alive)) {
     // 一時停止して、開いている選択を片づけてから試す
@@ -157,6 +188,11 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
   ok(await p.isVisible("#screen-book.active"), "綴りの画面が出ない");
   await p.click("#tabDex"); await p.waitForTimeout(200);
   ok(await wide(p) <= 320, "図鑑が横にはみ出す");
+  // 図鑑の「めあて」：家のめあてと、この時代のめあて。済んだものと、まだのもの
+  const goal = await p.evaluate(() => ({ t: document.getElementById("paneDex").textContent, done: document.querySelectorAll("#paneDex ul.goals li.done").length, all: document.querySelectorAll("#paneDex ul.goals li").length }));
+  ok(goal.t.includes("めあて") && goal.t.includes("家のめあて") && goal.t.includes("鎌倉の世のめあて"), "図鑑に「めあて」の節がない");
+  ok(goal.all >= 9 && goal.all <= 13, "めあての数がおかしい（" + goal.all + "）");
+  ok(goal.done >= 1, "一生を何度も終えたのに、済んだめあてが一つもない");
   await p.click("#btnBookBack"); await p.waitForTimeout(300);
   await p.click("#btnSrc2"); await p.waitForTimeout(300);
   ok(await p.isVisible("#screen-src.active"), "出典の画面が出ない");

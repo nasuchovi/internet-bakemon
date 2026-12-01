@@ -9,6 +9,8 @@
    - 孫を跡取りにする受け渡しと、家系図（綴りの「家」の欄。common/kakeizu.js）
    - 一人前の分岐・家督のあとの分岐（家業と、ほかの職への道）が幅320pxで崩れないこと
    - ドット絵：生まれ・暮らし向きごとの住まいがエラーなく描けること
+   - 手触り：初めての一生の守りの一行（初回だけ）、賭けどころの選択の見出し、過去帳の「くぐり抜けたもの」、
+     図鑑の「めあて」、立場の行の積もり具合、次の時代までの年数（江戸では出ない。出るときも幅320pxで崩れない）
 ========================================================= */
 "use strict";
 const path = require("path");
@@ -54,6 +56,10 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
     if (await p.isVisible("#btnAgain")) await p.click("#btnAgain"); else await p.click("#btnBorn");
     await p.waitForTimeout(6500);
     ok(await wide(p) <= 320, st + "：生まれの画面が横にはみ出す");
+    // 初めての一生（綴りも家の綴りも空）だけ、数え十五までの守りがつき、生まれの画面に正直な一行が出る
+    const gv = await p.isVisible("#bGuard"), gt = (await p.textContent("#bGuard")) || "";
+    if (st === "kuge") { ok(gv && /初めての一生/.test(gt) && /3人に1人/.test(gt), "初回の守りの一行が出ない"); ok(await p.evaluate(() => !!S.guardChild), "初回なのに守りがつかない"); }
+    else { ok(!gv, st + "：二度目の一生なのに守りの一行が出る"); ok(await p.evaluate(() => !S.guardChild), st + "：二度目の一生なのに守りがつく"); }
     ok(await liveToDeath(p), st + "：一生が終わらない");
     ok(await wide(p) <= 320, st + "：一生の画面が横にはみ出す");
     if (await p.isVisible("#endAsk.show")) {
@@ -67,6 +73,10 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
     await p.waitForTimeout(800);
     ok(await p.isVisible("#screen-death.active"), st + "：過去帳が出ない");
     ok(((await p.textContent("#kOjoBox")) || "").includes("次の生へ"), st + "：持ち越しの表示がない");
+    ok(((await p.textContent("#kSurv")) || "").trim().length > 0, st + "：過去帳の「くぐり抜けたもの」が空");
+    const sv = await p.evaluate(() => (RES.survived || []).map(x => x.n));
+    for (const n of sv) ok(((await p.textContent("#kSurv")) || "").includes(n), st + "：くぐり抜けたもの「" + n + "」が過去帳に出ない");
+    ok(await p.evaluate(() => { const b = loadBook(); const x = b[b.length - 1]; return Array.isArray(x.surv) && Array.isArray(x.eg); }), st + "：綴りの記録に、くぐり抜けたもの・めあてがない");
     ok(await wide(p) <= 320, st + "：過去帳が横にはみ出す");
   }
   await p.evaluate(() => { Edo.newLife = window._origNew; });
@@ -158,6 +168,10 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
   ok(await p.isVisible("#screen-book.active"), "綴りの画面が出ない");
   await p.click("#tabDex"); await p.waitForTimeout(200);
   ok(await wide(p) <= 320, "図鑑が横にはみ出す");
+  // 図鑑の「めあて」：家のめあて（Ie.houseGoals）と、江戸の世のめあて。済んだもの・まだのものが分かる
+  const gl = await p.evaluate(() => { const h = [...document.querySelectorAll("#paneDex h3")].map(x => x.firstChild.textContent); const li = [...document.querySelectorAll("#paneDex ul.goals li")]; return { h, n: li.length, done: li.filter(x => x.classList.contains("done")).length, no: li.filter(x => x.classList.contains("goal-no")).length, want: Ie.houseGoals().length + Edo.ERA_GOALS.length }; });
+  ok(gl.h.includes("めあて"), "図鑑に「めあて」の節がない");
+  ok(gl.n === gl.want && gl.done + gl.no === gl.n, "めあての数が合わない（" + gl.n + "／" + gl.want + "）");
   await p.click("#btnBookBack"); await p.waitForTimeout(300);
   await p.click("#btnSrc2"); await p.waitForTimeout(300);
   ok(await p.isVisible("#screen-src.active"), "出典の画面が出ない");
@@ -339,6 +353,46 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
       await p.click("#btnHeirLive");
       ok(await liveToDeath(p, true), "室町から：跡取りの一生が終わらない");
     }
+  }
+
+  // 手触り：一生の画面の小さな表示（幅320px）
+  {
+    await p.evaluate(() => { const o = window._origNew || Edo.newLife; Edo.newLife = (x) => o(Object.assign({}, x, { status: "hyakusho", sex: "m" })); });
+    await p.evaluate(() => { clearTimeout(timer); document.getElementById("endAsk").classList.toggle("show", false); document.getElementById("choiceBg").classList.toggle("show", false); startBirth(false); });
+    await p.waitForTimeout(6500);
+    await p.evaluate(() => document.getElementById("btnLive").click());
+    await p.evaluate(() => { SPEED.fast = 5; QUIET.fast = 5; speed = "fast"; });
+    for (let i = 0; i < 3000; i++) {
+      if (await p.evaluate(() => !S.alive || (S.age >= 30 && !document.getElementById("choiceBg").classList.contains("show")))) break;
+      if (await p.isVisible("#choiceBg.show")) { const o = await p.$$("#cOpts .opt:not([disabled])"); if (o.length) await o[0].click(); }
+      await p.waitForTimeout(20);
+    }
+    if (await p.evaluate(() => S.alive)) {
+      await p.evaluate(() => { paused = true; clearTimeout(timer); setPauseIcon(); hud(); });
+      // 江戸は最後の版なので、次の時代までの年数は出ない
+      ok(!(await p.isVisible("#hNext")), "江戸なのに、次の時代までの年数が出る");
+      // 出るとき（仮に次の版があるとして）も、幅320pxで崩れない
+      await p.evaluate(() => { window._ne = Ie.nextEra; Ie.nextEra = () => ({ id: "x", name: "明治", from: 1868, left: 123 }); hud(); });
+      ok(await p.isVisible("#hNext") && /明治の世まで あと123年/.test(await p.textContent("#hNext")), "次の時代までの年数が出ない");
+      ok(await wide(p) <= 320, "次の時代までの年数で一生の画面が横にはみ出す");
+      ok(await p.evaluate(() => { const r = document.getElementById("hNext").getBoundingClientRect(); return r.right <= document.documentElement.clientWidth + 0.5; }), "次の時代までの年数が画面からはみ出す");
+      await p.evaluate(() => { Ie.nextEra = window._ne; hud(); });
+      // 立場の行に、次の段までの積もり具合
+      const ri = await p.evaluate(() => { const i = Edo.riseInfo(S); return { vis: !document.getElementById("hRise").hidden, next: i && i.next, short: i && i.short, num: document.getElementById("hRiseNum").textContent }; });
+      if (ri.vis && ri.next) ok(ri.num && ri.num === ri.short, "立場の行に積もり具合が出ない（" + ri.num + "）");
+      ok(await wide(p) <= 320, "立場の行で一生の画面が横にはみ出す");
+      // 賭けどころの選択：見出しが「賭けどころ」になり、選択肢に賭けるものが書いてある
+      const kk = await p.evaluate(() => { const k = Edo._feel.kakeById("iseko"), b = Object.assign({ kind: "kake", evId: "kk_iseko" }, k.build(S)); S.queue.unshift(b); openChoice(b); return document.getElementById("cKind").textContent; });
+      ok(kk === "賭けどころ", "賭けどころの見出しが出ない（" + kk + "）");
+      ok(((await p.textContent("#cOpts")) || "").includes("賭け："), "賭けどころの選択肢に、賭けるものが書いていない");
+      ok(await wide(p) <= 320, "賭けどころの選択が横にはみ出す");
+      const o = await p.$$("#cOpts .opt:not([disabled])"); if (o.length) await o[0].click();
+      await p.evaluate(() => { if (paused) togglePause(); });
+    }
+    ok(await liveToDeath(p, true), "手触り：一生が終わらない");
+    if (await p.isVisible("#endAsk.show")) await p.click("#eaNo");
+    await p.waitForTimeout(800);
+    await p.evaluate(() => { Edo.newLife = window._origNew || Edo.newLife; });
   }
 
   // ドット絵：生まれ・暮らし向き・年頃ごとに描いてみる

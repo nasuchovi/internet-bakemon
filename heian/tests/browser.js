@@ -7,6 +7,7 @@
    - 幅320pxで横にはみ出さないこと
    - 家を継ぐ：過去帳の「家を継ぐ」→家督の画面→跡取りの一生、家の綴り、表紙の案内、次の時代のページへの受け渡し
    - 孫を跡取りにする（祖父母の跡を継ぐ）、家系図（common/kakeizu.js）、家督のあとの「家業を続ける／別の道」、一人前の分岐の道
+   - 手触り：初回の守りの一行、「鎌倉の世まで あと◯年」、立場の行の積もり（数でない段は要るもの）、賭けどころの選択、過去帳の「くぐり抜けたもの」、図鑑のめあて
 ========================================================= */
 "use strict";
 const path = require("path");
@@ -323,6 +324,64 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
     ok(!/undefined|NaN/.test((await p.textContent("#screen-heir")) || ""), "家を継ぐ：次の時代の家督の画面に undefined が混ざる");
     ok(await wide(p) <= 320, "家を継ぐ：次の時代の家督の画面が横にはみ出す");
     ok(await p.evaluate(() => !Ie.loadHandoff()), "家を継ぐ：次の時代で受け渡しデータが消えない");
+  }
+
+  // 手触り：初回の守り・次の時代までの年数・段の積もり・賭けどころ・くぐり抜けたもの・図鑑のめあて（幅320）
+  {
+    const q = await b.newPage({ viewport: { width: 320, height: 640 } });
+    q.on("pageerror", (e) => errs.push(e.message));
+    q.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
+    await q.goto(URL);
+    await q.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await q.reload(); await q.waitForTimeout(400);
+    await q.evaluate(() => { const o = Heian.newLife; Heian.newLife = (x) => o(Object.assign({}, x, x && x.heir ? {} : { status: "kizoku", sex: "m", year: 1120 })); });
+    await q.click("#btnBorn"); await q.waitForTimeout(6500);
+    ok(await q.isVisible("#bGuard") && /初めての一生/.test((await q.textContent("#bGuard")) || ""), "初回の守り：生まれの画面に一行が出ない");
+    ok(await q.evaluate(() => !!S.guardChild), "初回の守り：初めての一生に守りがつかない");
+    ok(await wide(q) <= 320, "初回の守り：生まれの画面が横にはみ出す");
+    await q.evaluate(() => document.getElementById("btnLive").click());
+    await q.evaluate(() => { SPEED.fast = 5; QUIET.fast = 5; speed = "fast"; });
+    let sawKake = false, pushed = false;
+    for (let i = 0; i < 4000; i++) {
+      if (!(await q.evaluate(() => S.alive && S.age < 24))) break;
+      if (!pushed && await q.evaluate(() => S.age >= 8 && !document.getElementById("choiceBg").classList.contains("show"))) {
+        await q.evaluate(() => { const k = Heian._KAKE.find(x => x.id === "seki"); S.queue.unshift(Object.assign({ kind: "kake", evId: "kk_seki" }, k.build(S))); });
+        pushed = true;
+      }
+      if (await q.isVisible("#choiceBg.show")) {
+        if ((await q.textContent("#cKind")) === "賭けどころ") { sawKake = true; ok(/賭けるもの：/.test((await q.textContent("#cOpts")) || ""), "賭けどころ：選択肢に賭けるものが出ない"); ok(await wide(q) <= 320, "賭けどころ：選択の画面が横にはみ出す"); }
+        await q.evaluate(() => { const o = document.querySelector("#cOpts .opt:not([disabled])"); if (o) o.click(); });
+      }
+      await q.waitForTimeout(20);
+    }
+    ok(sawKake, "賭けどころ：「賭けどころ」の選択が出ない");
+    if (await q.evaluate(() => S.alive)) {
+      await q.evaluate(() => { paused = true; hud(); });
+      ok(/^鎌倉の世まで あと\d+年$/.test(((await q.textContent("#hNextEra")) || "").trim()) && await q.isVisible("#hNextEra"), "次の時代：一生の画面に「鎌倉の世まで あと◯年」が出ない");
+      ok(await q.isVisible("#hRise") && ((await q.textContent("#hRiseNum")) || "").trim().length > 0, "段の積もり：立場の行に積もりが出ない");
+      await q.evaluate(() => { S.sex = "f"; S.married = false; S.flags.nyobo = 0; hud(); });
+      ok(/要るもの：/.test((await q.textContent("#hRiseNum")) || ""), "段の積もり：数でない段に、要るものが出ない");
+      ok(await wide(q) <= 320, "段の積もり：立場の行が横にはみ出す");
+      await q.evaluate(() => { S.sex = "m"; S.year = 1190; hud(); });
+      ok(!(await q.isVisible("#hNextEra")), "次の時代：鎌倉の世に入ってからも年数が出る");
+      await q.evaluate(() => { S.year = S.birthYear + S.age; paused = false; schedule(50); });
+    }
+    ok(await liveToDeath(q, true), "手触り：一生が終わらない");
+    if (await q.isVisible("#endAsk.show")) await q.click("#eaNo");
+    await q.waitForTimeout(1200);
+    const kt = ((await q.textContent("#kTrials")) || "").trim();
+    ok(kt.length > 0 && !/undefined|NaN/.test(kt), "くぐり抜けたもの：過去帳の欄が空かおかしい");
+    ok(await q.evaluate(() => Array.isArray(JSON.parse(localStorage.getItem(BOOK_KEY) || "[]").slice(-1)[0].tr)), "くぐり抜けたもの：綴りの記録に残らない");
+    ok(await wide(q) <= 320, "くぐり抜けたもの：過去帳が横にはみ出す");
+    await q.click("#btnBook2"); await q.waitForTimeout(300); await q.click("#tabDex"); await q.waitForTimeout(200);
+    const dx = (await q.textContent("#paneDex")) || "";
+    ok(/めあて/.test(dx) && /平安の世のめあて/.test(dx) && /家のめあて/.test(dx), "めあて：図鑑にめあての節が出ない");
+    ok(await q.evaluate(() => document.querySelectorAll("#paneDex .goal-done, #paneDex .goal-todo").length >= 9), "めあて：済み・まだの印がつかない");
+    ok(await wide(q) <= 320, "めあて：図鑑が横にはみ出す");
+    await q.click("#btnBookBack"); await q.waitForTimeout(300);
+    await q.click("#btnAgain"); await q.waitForTimeout(800);
+    ok(await q.evaluate(() => !S.guardChild) && !(await q.isVisible("#bGuard")), "初回の守り：二度目の一生にも守りがつく");
+    await q.close();
   }
 
   for (const e of errs) problems.push("ページのエラー：" + e);
