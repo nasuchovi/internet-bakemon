@@ -14,7 +14,7 @@
    - 家業とほかの職への道：どの生まれ×性別にも、一人前の分岐に「家業を継ぐ」とほかの道が2つ以上あること
    - 釣り合い：豊かになったあとの吸い込み口（体面の出費・財に比例する損）、職を変えるときの出費としくじり、
      上がったあとに下がる出来事（解官・勘事・没収など）、時代の出来事が年・地域・身分で絞られていること
-   - 手触り：節目の賭け（その場の結果と後日談）、くぐり抜けたものの記録、小さな喜び（財を増やさない）、
+   - 手触り：賭けどころ（その場の結果と後日談）、くぐり抜けたものの記録、小さな喜び（財を増やさない）、
      時代の小さな出来事の絞り込み、時代のめあて、段の積もりの表示、初めての一生の守り（指定がなければ確率は今のまま）、
      公家の「一度でも昇進した」割合（55〜65%を目安）と、出世をめざす過ごし方のほうが上がりやすいこと
    問題があれば一覧を出して終了コード1で終わる。
@@ -97,7 +97,7 @@ function eraCheck(r, s, ctx) {
   }
   if (r.choice && r.choice.title === "家領の荘園 ― 地頭の押領") { balStat.oryo++; if (!["kouzoku", "kugyo", "kizoku"].includes(s.st) || s.year < 1200 || s.year > 1336) bad("時代の出来事", "地頭の押領の選択が公家以外か、年の外に出た：" + s.st + " " + s.year, ctx); }
 }
-// ---------------- 手触り（節目の賭け・くぐり抜けたもの・時代の出来事） ----------------
+// ---------------- 手触り（賭けどころ・くぐり抜けたもの・時代の出来事） ----------------
 const feel = { kake: {}, later: 0, kgLine: 0, kgRec: 0, joy: 0, era: {}, ryoto: 0 };
 // 時代の小さな出来事と賭け：出てよい年・土地・身分（選択の題で見分け、出た時点の状態で確かめる）
 const FEEL_RULES = [
@@ -110,14 +110,15 @@ const FEEL_RULES = [
   [/百姓の申状/, (s) => s.st === "nomin" && s.year >= 1220 && s.year <= 1333, "百姓の申状は1220〜1333年の百姓だけ"],
   [/蔵を開くか/, (s) => s.flags.badY === s.year - 1 || [1230, 1231, 1258, 1259].includes(s.year), "蔵を開く賭けは凶作・飢饉の年だけ"],
   [/門前の人々/, (s) => s.st === "so", "門前の人々は僧尼だけ"],
-  [/^節目の賭け ― 焼け跡/, (s) => s.flags.fireY === s.year - 1, "焼け跡の賭けは家が焼けた翌年だけ"]
+  [/^賭け:焼け跡$/, (s) => s.flags.fireY === s.year - 1, "焼け跡の賭けは家が焼けた翌年だけ"]
 ];
 function feelChoice(c, s, ctx) {
-  for (const [re, ok, why] of FEEL_RULES) if (re.test(c.title)) { feel.era[why] = (feel.era[why] || 0) + 1; if (!ok(s)) bad("時代の出来事の絞り込み", why + "：" + s.year + "年・" + s.st + "・" + s.region, ctx); }
+  const tt = (c.kind === "kake" ? "賭け:" : "") + c.title; // 賭けの題は、ほかの出来事の題と見分ける
+  for (const [re, ok, why] of FEEL_RULES) if (re.test(tt)) { feel.era[why] = (feel.era[why] || 0) + 1; if (!ok(s)) bad("時代の出来事の絞り込み", why + "：" + s.year + "年・" + s.st + "・" + s.region, ctx); }
   if (c.kind !== "kake") return;
   feel.kake[c.kakeId] = (feel.kake[c.kakeId] || 0) + 1;
   if (!c.src) bad("賭けの選択", "出典がない：" + c.title, ctx);
-  if (!/^節目の賭け ― /.test(c.title)) bad("賭けの選択", "題の形：" + c.title, ctx);
+  if (!c.title || /^節目/.test(c.title)) bad("賭けの選択", "題の形：" + c.title, ctx);
   if (c.options.length < 2) bad("賭けの選択", "選択肢が一つ：" + c.title, ctx);
   // 賭けるもの（財・縁・体・徳など）と、起こりうることを、少なくとも一つの選択肢に書く
   if (!c.options.some(o => /財|縁|体|徳/.test(o.desc || "") && /かも|こと|ことも|見込み|いずれ|返/.test(o.desc || ""))) bad("賭けの選択", "賭けるものと、起こりうることが書かれていない：" + c.title, ctx);
@@ -432,7 +433,7 @@ const B = H._bal;
 })();
 // ---------------- 手触りの確かめ ----------------
 const F = H._feel, t2 = Date.now();
-// 節目の賭け：どの賭けも、それに合う生まれ・年で出ること。後日談が返ってくること
+// 賭けどころ：どの賭けも、それに合う生まれ・年で出ること。後日談が返ってくること
 const KAKE_SETUP = {
   tera: { status: "nomin" }, kura: { status: "gozoku", year: 1205 }, atome: { status: "gozoku", sex: "m" }, yakeato: { status: "kyomin" }, tanomoshi: { status: "kyomin" },
   chinzei: { status: "gokenin", sex: "m", year: 1240 }, ryoto: { status: "kizoku", sex: "m", year: 1245 }, moshijo: { status: "nomin", year: 1230 }, kanjinso: null,

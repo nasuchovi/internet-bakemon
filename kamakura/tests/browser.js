@@ -8,7 +8,7 @@
    - 家を継ぐ：過去帳の「家を継ぐ」→家督の画面→跡取りの一生、家の綴り、表紙の案内、次の時代のページへの受け渡し
    - 孫を跡取りにする（過去帳の「孫を跡取りにする」→家督の画面に祖父母と間の子）、家系図（common/kakeizu.js）の表示と幅320px
    - 一人前を過ぎた跡取りの「家業を続ける／家は守りつつ、別の道に進む」
-   - 手触り：初めての一生の守り（最初の一生だけ）、次の時代までの年数、立場の行の積もり、節目の賭けの画面、
+   - 手触り：初めての一生の守り（最初の一生だけ）、次の時代までの年数、立場の行の積もり、賭けどころの画面、
      過去帳の「くぐり抜けたもの」と綴りの記録、図鑑の「めあて」
 ========================================================= */
 "use strict";
@@ -120,10 +120,10 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
     await p.evaluate(() => { window._yy = S.year; S.year = 1340; hud(); });
     ok(await p.evaluate(() => document.getElementById("hNext").hidden), "1340年なのに、次の時代までの表示が出る");
     await p.evaluate(() => { S.year = window._yy; hud(); });
-    // 節目の賭けの画面：選択肢に賭けるものが書かれ、選ぶと後日談の種が積まれる
+    // 賭けどころの画面：選択肢に賭けるものが書かれ、選ぶと後日談の種が積まれる
     await p.evaluate(() => { paused = true; clearTimeout(timer); setPauseIcon(); const k = Kamakura._feel.KAKE.find(x => x.id === "tanomoshi"); const c = Object.assign({ kind: "kake", kakeId: k.id }, k.build(S)); S.queue.unshift(c); openChoice(c); });
     await p.waitForTimeout(300);
-    ok(((await p.textContent("#cKind")) || "").includes("賭け"), "賭けの選択の見出しが出ない");
+    ok(((await p.textContent("#cKind")) || "") === "賭けどころ", "賭けどころの見出しが出ない");
     ok(((await p.textContent("#cOpts")) || "").includes("財"), "賭けの選択肢に賭けるものが書かれていない");
     ok(await wide(p) <= 320, "賭けの選択が横にはみ出す");
     await p.click("#cOpts .opt");
@@ -216,7 +216,7 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
       const o = { status: E.BIRTH_KEYS[i % (E.BIRTH_KEYS.length - 1)] };
       if (year) o.year = year + (i % 15);
       const s = E.autoLife(o), c = E.heirCandidates(s, Ie);
-      if (want === "none" ? c.length : !(c.length && c[0].to === want)) continue;
+      if (want === "none" ? c.length : !(c.length && c[0].to === want && !(c[0].grand || c[0].mago || c[0].gi != null))) continue; // 先頭が孫だと代が二つ進むので、子が先頭の一生を使う
       S = s; if (test) S.test = true; RES = null; finish(); return true;
     }
     return false;
