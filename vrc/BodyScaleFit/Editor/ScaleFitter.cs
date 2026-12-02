@@ -11,19 +11,13 @@ namespace BodyScaleFit
     {
         public GameObject root;
         public BoneMap map;
-        /// <summary>Hips のキー（素体の倍率が Hips に入っている場合があるので区別する）。</summary>
-        public string hipsKey;
 
         public static AvatarInfo Build(GameObject avatar)
         {
             if (avatar == null) return null;
             var armature = ArmatureUtil.FindAvatarArmature(avatar);
             if (armature == null) return null;
-            var info = new AvatarInfo { root = avatar, map = BoneMap.Build(armature) };
-            var hips = ArmatureUtil.FindHips(avatar);
-            info.hipsKey = info.map.KeyOf(hips);
-            if (info.hipsKey == BoneMap.RootKey) info.hipsKey = null;
-            return info;
+            return new AvatarInfo { root = avatar, map = BoneMap.Build(armature) };
         }
     }
 
@@ -62,14 +56,8 @@ namespace BodyScaleFit
     {
         public const string RecordObjectName = "BodyScaleFit (EditorOnly)";
         const float Eps = 1e-6f;
-        const float MatchTolerance = 0.005f;
-
+        
         static Vector3 Mul(Vector3 a, Vector3 b) => new Vector3(a.x * b.x, a.y * b.y, a.z * b.z);
-
-        static Vector3 Div(Vector3 a, Vector3 b) => new Vector3(
-            Mathf.Abs(b.x) < Eps ? a.x : a.x / b.x,
-            Mathf.Abs(b.y) < Eps ? a.y : a.y / b.y,
-            Mathf.Abs(b.z) < Eps ? a.z : a.z / b.z);
 
         static bool Same(Vector3 a, Vector3 b) => (a - b).sqrMagnitude < 1e-12f;
 
@@ -117,80 +105,11 @@ namespace BodyScaleFit
             }
         }
 
-        // ---------- 素体の判定 ----------
-
-        /// <summary>衣装の元の Scale（変換済みなら変換前の値）。</summary>
-        public static Vector3 OriginalRootScale(GameObject outfit)
-        {
-            var rec = FindRecord(outfit);
-            return rec != null ? rec.rootScale : outfit.transform.localScale;
-        }
-
-        /// <summary>
-        /// 衣装がもともとどの素体用か。衣装の Scale が素体の倍率（0.97 や 1.08）になっていればその素体、
-        /// どれにも当たらなければ基準の素体（彼方）とみなす。
-        /// </summary>
-        public static BodyDef DetectSource(GameObject outfit, IList<BodyDef> bodies, out bool matched)
-        {
-            var s = OriginalRootScale(outfit).x;
-            var hit = BodyList.Nearest(bodies, s, MatchTolerance);
-            matched = hit != null;
-            return hit ?? BodyList.Base(bodies);
-        }
-
-        /// <summary>
-        /// アバターに合わせたときの衣装の Scale。
-        /// 衣装の Armature の大きさ（ワールド）が、アバターの Armature の大きさと同じになる値。
-        /// 素体の倍率がアバター本体・Armature のどちらに入っていても合う。
-        /// </summary>
-        static bool TryComputeAvatarRootScale(GameObject outfit, Transform outfitArmature, BodyScaleFitRecord rec,
-            AvatarInfo avatar, out Vector3 rootScale)
-        {
-            rootScale = Vector3.one;
-            var originals = new Dictionary<Transform, Vector3>();
-            if (rec != null)
-                foreach (var b in rec.bones)
-                    if (b != null && b.bone != null) originals[b.bone] = b.localScale;
-
-            // 衣装の Armature から衣装のいちばん上（含まない）までの、元の Scale の積
-            var chain = Vector3.one;
-            for (var t = outfitArmature; t != null && t != outfit.transform; t = t.parent)
-                chain = Mul(chain, originals.TryGetValue(t, out var s) ? s : t.localScale);
-
-            var parent = outfit.transform.parent;
-            var parentScale = parent != null ? parent.lossyScale : Vector3.one;
-            var desired = avatar.map.Root.lossyScale;
-            var denom = Mul(parentScale, chain);
-            if (Mathf.Abs(denom.x) < Eps || Mathf.Abs(denom.y) < Eps || Mathf.Abs(denom.z) < Eps) return false;
-            rootScale = Div(desired, denom);
-            return true;
-        }
-
-        /// <summary>UI 表示用：アバターに合わせると何倍になるか（基準の素体に対して）。</summary>
-        public static bool TryEstimateAvatarFactor(GameObject outfit, AvatarInfo avatar, BodyDef source, out float factor)
-        {
-            factor = 1f;
-            if (outfit == null || avatar == null || source == null) return false;
-            if (!ArmatureUtil.TryFindOutfitArmature(outfit, out var armature, out _, out _)) return false;
-            if (!TryComputeAvatarRootScale(outfit, armature, FindRecord(outfit), avatar, out var root)) return false;
-            var orig = OriginalRootScale(outfit).x;
-            if (Mathf.Abs(orig) < Eps) return false;
-            factor = root.x / orig * source.factor;
-            return true;
-        }
-
-        public static string FactorLabel(IList<BodyDef> bodies, float factor)
-        {
-            var hit = BodyList.Nearest(bodies, factor, MatchTolerance);
-            return hit != null ? $"{hit.name}（×{F(factor)}）" : $"×{F(factor)}";
-        }
-
         // ---------- 変換 ----------
 
         /// <summary>
-        /// 衣装を変換する。
-        /// target を渡したとき: 衣装の Scale = 元の Scale ÷ 元の素体の倍率 × 変換先の倍率。
-        /// target が null のとき: アバターの Armature と同じ大きさになるように衣装の Scale を決める（アバターに合わせる）。
+        /// 衣装を「source 用」から「target 用」に変換する。
+        /// 衣装の Scale = 今の Scale ÷ 変換元の倍率 × 変換先の倍率（記録があれば最初の値から計算し直す）。
         /// アバターを渡すと、ボーンのスケールと MA Scale Adjuster も衣装の同じボーンに写す（オプション）。
         /// </summary>
         public static FitResult Apply(GameObject outfit, BodyDef source, BodyDef target, AvatarInfo avatar,
@@ -200,16 +119,16 @@ namespace BodyScaleFit
             {
                 outfitName = outfit != null ? outfit.name : "(なし)",
                 sourceLabel = source != null ? source.name : "?",
-                targetLabel = target != null ? target.name : "アバター",
+                targetLabel = target != null ? target.name : "?",
             };
             if (outfit == null)
             {
                 res.error = "衣装がありません";
                 return res;
             }
-            if (source == null)
+            if (source == null || target == null || source.factor <= 0 || target.factor <= 0)
             {
-                res.error = "元の素体が決まっていません";
+                res.error = "変換元と変換先を選んでください";
                 return res;
             }
             if (avatar != null && (outfit == avatar.root || avatar.map.Root.IsChildOf(outfit.transform)))
@@ -217,9 +136,10 @@ namespace BodyScaleFit
                 res.error = "アバター本体は衣装の欄に入れないでください";
                 return res;
             }
-            if (target == null && avatar == null)
+            var existing = FindRecord(outfit);
+            if (existing != null && !string.IsNullOrEmpty(existing.appliedTarget) && existing.appliedTarget != source.name)
             {
-                res.error = "アバターが指定されていません";
+                res.error = $"この衣装は今「{existing.appliedTarget}」用になっています。変換元を「{existing.appliedTarget}」にしてください";
                 return res;
             }
             if (!ArmatureUtil.TryFindOutfitArmature(outfit, out var armature, out var prefix, out var suffix))
@@ -237,24 +157,11 @@ namespace BodyScaleFit
             Snapshot(rec, map);
 
             // --- 衣装全体の Scale ---
-            Vector3 newRoot;
-            if (target != null)
-            {
-                newRoot = rec.rootScale * (target.factor / source.factor);
-                var parent = outfit.transform.parent;
-                if (parent != null && Mathf.Abs(parent.lossyScale.x - 1f) > 1e-3f)
-                    res.warnings.Add($"衣装の親（{parent.name}）の Scale が {F(parent.lossyScale.x)} 倍になっています。アバター本体の Scale に素体の倍率が入っている場合は二重にかかるので、「アバターに合わせる」を使ってください");
-            }
-            else
-            {
-                if (!TryComputeAvatarRootScale(outfit, armature, rec, avatar, out newRoot))
-                {
-                    res.error = "Scale が 0 のオブジェクトがあり計算できません";
-                    return res;
-                }
-                if (Mathf.Abs(rec.rootScale.x) > Eps)
-                    res.targetLabel = "アバター " + FactorLabel(bodies, newRoot.x / rec.rootScale.x * source.factor);
-            }
+            // 最初の変換元が一覧にあれば、記録した最初の Scale から計算し直す（何度切り替えても誤差が積もらない）
+            var first = bodies.FirstOrDefault(b => b.name == rec.sourceBody);
+            Vector3 newRoot = first != null && first.factor > 0
+                ? rec.rootScale * (target.factor / first.factor)
+                : outfit.transform.localScale * (target.factor / source.factor);
             if (!Same(outfit.transform.localScale, newRoot))
             {
                 Undo.RecordObject(outfit.transform, "素体スケール変換");
@@ -268,8 +175,7 @@ namespace BodyScaleFit
             foreach (var b in rec.bones)
                 if (!originals.ContainsKey(b.bone)) originals.Add(b.bone, b);
 
-            bool copy = avatar != null && (target == null || opt.copyBoneScales);
-            bool hipsSkipped = false;
+            bool copy = avatar != null && opt.copyBoneScales;
             foreach (var kv in map.Entries)
             {
                 var key = kv.Key;
@@ -282,18 +188,7 @@ namespace BodyScaleFit
                 if (copy)
                 {
                     var ab = avatar.map.Find(key);
-                    if (ab != null)
-                    {
-                        // 素体ボタンのときは、Hips に素体の倍率が入っているアバターで二重にかからないよう Hips は写さない
-                        if (target != null && key == avatar.hipsKey)
-                        {
-                            if (!Same(ab.localScale, orig.localScale)) hipsSkipped = true;
-                        }
-                        else
-                        {
-                            newS = ab.localScale;
-                        }
-                    }
+                    if (ab != null) newS = ab.localScale;
                 }
 
                 if (!Same(bone.localScale, newS) || !Same(bone.localPosition, orig.localPosition))
@@ -305,12 +200,10 @@ namespace BodyScaleFit
                 }
                 if (!Same(newS, orig.localScale)) res.changedBones++;
             }
-            if (hipsSkipped)
-                res.warnings.Add("アバターの Hips のスケールが衣装と違いますが、素体の倍率の可能性があるので写していません（写したいときは「アバターに合わせる」）");
 
             ApplyScaleAdjusters(rec, map, avatar, opt, res);
 
-            rec.appliedTarget = res.targetLabel;
+            rec.appliedTarget = target.name;
             EditorUtility.SetDirty(rec);
             PrefabUtility.RecordPrefabInstancePropertyModifications(rec);
             return res;

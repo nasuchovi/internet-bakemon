@@ -7,11 +7,10 @@ namespace BodyScaleFit
 {
     public class BodyScaleFitWindow : EditorWindow
     {
-        const string AutoChoice = "";
-
         [SerializeField] GameObject avatar;
         [SerializeField] List<GameObject> outfits = new List<GameObject>();
-        [SerializeField] List<string> outfitSourceChoices = new List<string>();
+        [SerializeField] string sourceName = "彼方";
+        [SerializeField] string targetName = "はるか";
         [SerializeField] bool copyBoneScales = true;
         [SerializeField] bool copyScaleAdjusters = true;
         [SerializeField] bool bodiesFoldout;
@@ -47,26 +46,21 @@ namespace BodyScaleFit
         {
             if (go == null || outfits.Contains(go) || go == avatar) return;
             outfits.Add(go);
-            outfitSourceChoices.Add(AutoChoice);
-        }
-
-        void SyncLists()
-        {
-            while (outfitSourceChoices.Count < outfits.Count) outfitSourceChoices.Add(AutoChoice);
-            while (outfitSourceChoices.Count > outfits.Count) outfitSourceChoices.RemoveAt(outfitSourceChoices.Count - 1);
+            // 変換済みの衣装なら、変換元を今の素体に合わせておく
+            var rec = ScaleFitter.FindRecord(go);
+            if (rec != null && FindBody(rec.appliedTarget) != null) sourceName = rec.appliedTarget;
         }
 
         void OnGUI()
         {
             if (bodies == null) bodies = BodyList.Load();
-            SyncLists();
             scroll = EditorGUILayout.BeginScrollView(scroll);
 
             var info = avatar != null ? AvatarInfo.Build(avatar) : null;
 
             DrawAvatar(info);
             EditorGUILayout.Space(8);
-            DrawOutfits(info);
+            DrawOutfits();
             EditorGUILayout.Space(8);
             DrawConvert();
             EditorGUILayout.Space(8);
@@ -115,7 +109,7 @@ namespace BodyScaleFit
 
         // ---------------- 衣装 ----------------
 
-        void DrawOutfits(AvatarInfo info)
+        void DrawOutfits()
         {
             EditorGUILayout.LabelField("衣装", EditorStyles.boldLabel);
 
@@ -124,22 +118,16 @@ namespace BodyScaleFit
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    var before = outfits[i];
                     outfits[i] = (GameObject)EditorGUILayout.ObjectField(outfits[i], typeof(GameObject), true);
-                    if (outfits[i] != before) outfitSourceChoices[i] = AutoChoice;
                     if (GUILayout.Button("×", GUILayout.Width(22))) remove = i;
                 }
-                if (outfits[i] != null) DrawOutfitSource(i, info);
+                if (outfits[i] != null) DrawOutfitStatus(outfits[i]);
             }
-            if (remove >= 0)
-            {
-                outfits.RemoveAt(remove);
-                outfitSourceChoices.RemoveAt(remove);
-            }
+            if (remove >= 0) outfits.RemoveAt(remove);
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("＋ 追加")) { outfits.Add(null); outfitSourceChoices.Add(AutoChoice); }
+                if (GUILayout.Button("＋ 追加")) outfits.Add(null);
                 if (GUILayout.Button("選択中を追加"))
                     foreach (var go in Selection.gameObjects) AddOutfit(go);
                 using (new EditorGUI.DisabledScope(avatar == null || ArmatureUtil.MergeArmatureType == null))
@@ -166,9 +154,8 @@ namespace BodyScaleFit
             }
         }
 
-        void DrawOutfitSource(int i, AvatarInfo info)
+        void DrawOutfitStatus(GameObject outfit)
         {
-            var outfit = outfits[i];
             using (new EditorGUI.IndentLevelScope())
             {
                 if (!outfit.scene.IsValid())
@@ -181,34 +168,12 @@ namespace BodyScaleFit
                     EditorGUILayout.HelpBox("Armature が見つかりません", MessageType.Warning);
                     return;
                 }
-
-                BodyDef source;
                 var rec = ScaleFitter.FindRecord(outfit);
                 if (rec != null)
                 {
-                    source = FindBody(rec.sourceBody);
-                    EditorGUILayout.LabelField("元の素体", $"{rec.sourceBody}（今: {rec.appliedTarget}）");
-                    if (source == null)
-                        EditorGUILayout.HelpBox($"素体「{rec.sourceBody}」が一覧にありません。「元に戻す」で選び直せます。", MessageType.Warning);
+                    var style = rec.appliedTarget != sourceName ? EditorStyles.boldLabel : EditorStyles.label;
+                    EditorGUILayout.LabelField("今", $"{rec.appliedTarget} 用（もとは {rec.sourceBody} 用）", style);
                 }
-                else
-                {
-                    var detected = ScaleFitter.DetectSource(outfit, bodies, out var matched);
-                    var names = new List<string>
-                    {
-                        detected != null ? $"自動（{detected.name}{(matched ? "" : "とみなす")}）" : "自動",
-                    };
-                    names.AddRange(bodies.Select(b => b.Label));
-                    var choice = outfitSourceChoices[i];
-                    int idx = choice == AutoChoice ? 0 : bodies.FindIndex(b => b.name == choice) + 1;
-                    if (idx < 0) idx = 0;
-                    idx = EditorGUILayout.Popup(new GUIContent("元の素体", "この衣装がどの素体用に作られているか。衣装の Scale から自動で判定します"), idx, names.ToArray());
-                    outfitSourceChoices[i] = idx == 0 ? AutoChoice : bodies[idx - 1].name;
-                    source = idx == 0 ? detected : bodies[idx - 1];
-                }
-
-                if (info != null && source != null && ScaleFitter.TryEstimateAvatarFactor(outfit, info, source, out var f))
-                    EditorGUILayout.LabelField("アバターに合わせると", ScaleFitter.FactorLabel(bodies, f));
             }
         }
 
@@ -218,33 +183,51 @@ namespace BodyScaleFit
         {
             EditorGUILayout.LabelField("変換", EditorStyles.boldLabel);
 
+            var valid = bodies.Where(b => !string.IsNullOrWhiteSpace(b.name) && b.factor > 0).ToList();
+            var labels = valid.Select(b => b.Label).ToArray();
+            int si = valid.FindIndex(b => b.name == sourceName);
+            int ti = valid.FindIndex(b => b.name == targetName);
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                si = EditorGUILayout.Popup(si, labels);
+                GUILayout.Label("→", GUILayout.Width(16));
+                ti = EditorGUILayout.Popup(ti, labels);
+            }
+            if (si >= 0) sourceName = valid[si].name;
+            if (ti >= 0) targetName = valid[ti].name;
+
+            var source = si >= 0 ? valid[si] : null;
+            var target = ti >= 0 ? valid[ti] : null;
+
+            if (source != null && target != null)
+            {
+                var ratio = target.factor / source.factor;
+                EditorGUILayout.LabelField($"衣装の Scale を ×{ratio.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)} します");
+            }
+
             bool hasOutfit = outfits.Any(o => o != null);
             using (new EditorGUI.DisabledScope(!hasOutfit))
             {
-                var valid = bodies.Where(b => !string.IsNullOrWhiteSpace(b.name) && b.factor > 0).ToList();
-                for (int i = 0; i < valid.Count; i += 3)
+                using (new EditorGUI.DisabledScope(source == null || target == null))
                 {
-                    using (new EditorGUILayout.HorizontalScope())
-                    {
-                        for (int j = i; j < Mathf.Min(i + 3, valid.Count); j++)
-                        {
-                            if (GUILayout.Button(new GUIContent($"{valid[j].name}に変換", $"衣装の Scale を {valid[j].name}（×{valid[j].factor}）用にします"), GUILayout.Height(32)))
-                                Run(valid[j]);
-                        }
-                    }
-                }
-
-                using (new EditorGUI.DisabledScope(avatar == null))
-                {
-                    if (GUILayout.Button(new GUIContent("アバターに合わせる",
-                            "衣装の大きさをアバターの Armature に合わせ、ボーンのスケール調整（Hips 含む）も写します。素体は自動で判定されます"), GUILayout.Height(28)))
-                        Run(null);
+                    var label = source != null && target != null ? $"{source.name} → {target.name} に変換" : "変換";
+                    if (GUILayout.Button(label, GUILayout.Height(34))) Run(source, target);
                 }
 
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     if (GUILayout.Button(new GUIContent("元に戻す", "変換する前の値に戻します")))
-                        ForEachOutfit("素体スケールを元に戻す", o => ScaleFitter.Revert(o) ? $"{o.name}: 元に戻しました" : $"{o.name}: 変換の記録がありません");
+                    {
+                        string back = null;
+                        ForEachOutfit("素体スケールを元に戻す", o =>
+                        {
+                            var rec = ScaleFitter.FindRecord(o);
+                            if (rec != null) back = rec.sourceBody;
+                            return ScaleFitter.Revert(o) ? $"{o.name}: 元に戻しました" : $"{o.name}: 変換の記録がありません";
+                        });
+                        if (back != null && FindBody(back) != null) sourceName = back;
+                    }
                     if (GUILayout.Button(new GUIContent("今の値で確定", "変換の記録を消します。このあと手で微調整したいときに使います（元に戻すはできなくなります）")))
                         ForEachOutfit("素体スケールを確定", o => ScaleFitter.Commit(o) ? $"{o.name}: 今の値で確定しました" : $"{o.name}: 変換の記録がありません");
                 }
@@ -262,7 +245,7 @@ namespace BodyScaleFit
             Undo.CollapseUndoOperations(group);
         }
 
-        void Run(BodyDef target)
+        void Run(BodyDef source, BodyDef target)
         {
             log.Clear();
             logType = MessageType.Info;
@@ -273,9 +256,8 @@ namespace BodyScaleFit
                 info = AvatarInfo.Build(avatar);
                 if (info == null)
                 {
-                    log.Add("アバターの Armature（Hips）が見つかりません");
-                    logType = MessageType.Error;
-                    if (target == null) return;
+                    log.Add("アバターの Armature（Hips）が見つからないので、スケール調整と Scale Adjuster は写していません");
+                    logType = MessageType.Warning;
                 }
             }
 
@@ -289,33 +271,19 @@ namespace BodyScaleFit
             Undo.SetCurrentGroupName("素体スケール変換");
             int group = Undo.GetCurrentGroup();
 
-            for (int i = 0; i < outfits.Count; i++)
+            bool anyDone = false;
+            foreach (var outfit in outfits.Where(o => o != null).Distinct())
             {
-                var outfit = outfits[i];
-                if (outfit == null || outfits.IndexOf(outfit) != i) continue;
                 if (!outfit.scene.IsValid())
                 {
                     log.Add($"{outfit.name}: シーンに置いた衣装を入れてください");
                     logType = MessageType.Warning;
                     continue;
                 }
-
-                BodyDef source;
-                var rec = ScaleFitter.FindRecord(outfit);
-                if (rec != null) source = FindBody(rec.sourceBody);
-                else source = outfitSourceChoices[i] == AutoChoice
-                    ? ScaleFitter.DetectSource(outfit, bodies, out _)
-                    : FindBody(outfitSourceChoices[i]);
-                if (source == null)
-                {
-                    log.Add($"{outfit.name}: 元の素体が一覧にありません（「元に戻す」で選び直せます）");
-                    logType = MessageType.Error;
-                    continue;
-                }
-
                 var res = ScaleFitter.Apply(outfit, source, target, info, opt, bodies);
                 log.Add(res.ToString());
                 if (res.error != null) logType = MessageType.Error;
+                else anyDone = true;
                 foreach (var w in res.warnings)
                 {
                     log.Add("　・" + w);
@@ -324,6 +292,9 @@ namespace BodyScaleFit
             }
 
             Undo.CollapseUndoOperations(group);
+
+            // 衣装は変換先用になったので、次の変換元は今の変換先
+            if (anyDone) sourceName = target.name;
         }
 
         // ---------------- 素体の一覧 ----------------

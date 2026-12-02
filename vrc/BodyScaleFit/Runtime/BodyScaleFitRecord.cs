@@ -13,10 +13,10 @@ namespace BodyScaleFit
     [AddComponentMenu("")]
     public class BodyScaleFitRecord : MonoBehaviour
     {
-        /// <summary>衣装がもともと合わせてあった素体の名前。</summary>
+        /// <summary>最初に変換したときの変換元（衣装がもともと合わせてあった素体）の名前。</summary>
         public string sourceBody = "";
 
-        /// <summary>最後に変換した先（表示用）。</summary>
+        /// <summary>今どの素体用になっているか（最後に変換した先）。</summary>
         public string appliedTarget = "";
 
         /// <summary>衣装のいちばん上のオブジェクトの元の Scale。</summary>
