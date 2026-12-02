@@ -1,0 +1,10 @@
+{
+  "name": "com.nasuchovi.body-scale-fit",
+  "displayName": "BodyScaleFit（素体スケール変換）",
+  "version": "1.0.0",
+  "unity": "2022.3",
+  "description": "共通素体（彼方・悠莉・はるか など）向けの衣装を、各素体のボーンスケールに一発で合わせるエディタ拡張。アバターのスケール調整と MA Scale Adjuster も衣装に反映できる。",
+  "author": {
+    "name": "nasuchovi"
+  }
+}
