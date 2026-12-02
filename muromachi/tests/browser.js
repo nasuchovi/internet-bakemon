@@ -211,7 +211,7 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
       const o = { status: E.BIRTH_KEYS[i % (E.BIRTH_KEYS.length - 1)] };
       if (year) o.year = year + (i % 15);
       const s = E.autoLife(o), c = E.heirCandidates(s, Ie);
-      if (want === "none" ? c.length : !(c.length && c[0].to === want)) continue;
+      if (want === "none" ? c.length : !(c.length && c[0].to === want && !(c[0].grand || c[0].mago || c[0].gi != null))) continue; // 先頭が孫だと代が二つ進むので、子が先頭の一生を使う
       S = s; if (test) S.test = true; RES = null; finish(); return true;
     }
     return false;
