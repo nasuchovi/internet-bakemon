@@ -12,6 +12,8 @@
    - 子の結婚と孫・孫を跡取りにする受け渡し（江戸の中と、室町の世から）・家系図の記録（docs/ie.md 8・9）
    - 家業と、ほかの職への道：一人前の分岐・家督のあとの分岐・途中の転職で、段と過ごし方がつじつまの合うこと（docs/ie.md 10）
    - 釣り合い：職を変えるときの出費としくじり、失脚、財の吸い込み口、時代の出来事が年・地域・身分で絞られていること
+   - 手触り：賭けどころ（賭けるものの書き方・後日談）、くぐり抜けたものの記録、江戸らしい出来事の絞り込みと汎用の話の重み、
+     成人後の選択の数、めあての判定と次の時代（江戸は最後の版なので出ない）、段の積もりの表示、初めての一生の守り
    問題があれば一覧を出して終了コード1で終わる。
 ========================================================= */
 "use strict";
@@ -457,6 +459,160 @@ for (let i = 0; i < 900 && (muroStat.lives < 80 || muroStat.via < 12); i++) {
 if (muroStat.lives < 40) bad("室町からの跡取り", "江戸で続きを生きた跡取りが少なすぎる（" + muroStat.lives + "、室町版の例外 " + muroStat.err + "）");
 if (muroStat.via < 8) bad("室町からの孫", "江戸で続きを生きた孫が少なすぎる（" + muroStat.via + "）");
 console.log("室町→江戸の跡取り " + muroStat.lives + " 人（うち孫 " + muroStat.via + "、室町版が出した孫 " + muroStat.viaReal + "、室町版の例外 " + muroStat.err + "）（江戸での生まれ " + JSON.stringify(muroStat.st) + "）");
+// ---------------- 手触り：賭けどころ・くぐり抜けたもの・時代の出来事・めあて・段の積もり・初回の守り ----------------
+const feelStat = {};
+{
+  const F = H._feel;
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const pickOk = (c) => { const ok = c.options.map((o, j) => o.disabled ? -1 : j).filter(j => j >= 0); return ok[Math.floor(Math.random() * ok.length)]; };
+  // 1) 賭けどころ：どの賭けも、その時代・身分・年齢・地域に合った人に出る。選択肢には賭けるもの（「賭け：」）か「賭けない」を書く。選べば、その場の結果か、何年か後の後日談が返ってくる
+  const kid = (s, age, sex) => { const nm = H.makeName(s.st, sex, s.year - age, s.region, {}); s.children.push({ y: s.year - age, sex, alive: true, nm }); };
+  const par = (s, age) => { const k = s.kin.find(k => k.rel === "父") || s.kin[0]; k.alive = true; k.age = age; k.cared = 0; k.ninjin = 0; };
+  const CRAFT = {
+    hoko: () => { const s = freshAt("hyakusho", "m", 1750, 35); kid(s, 10, "m"); return s; },
+    ninjin: () => { const s = freshAt("chonin", "m", 1750, 35); par(s, 62); return s; },
+    iseko: () => freshAt("chonin", "m", 1750, 30),
+    yake: () => { const s = freshAt("chonin", "m", 1750, 30); s.region = "edo"; s.flags.joka = 0; s.flags.yakeY = 1749; return s; },
+    kura: () => { const s = freshAt("hyakusho", "m", 1784, 40); s.region = "tohoku"; s.birthRegion = "tohoku"; s.tier = H.tierById("hyakusho", "shoya", 1740); s.wealth = 60; return s; },
+    shinden: () => { const s = freshAt("hyakusho", "m", 1690, 30); s.region = "kanto"; s.birthRegion = "kanto"; s.ytags = new Set(); return s; },
+    wata: () => { const s = freshAt("hyakusho", "m", 1750, 30); s.region = "kinai"; s.birthRegion = "kinai"; F.setLv(s, "hyakusho", 1); return s; },
+    oie: () => { const s = freshAt("bushi", "m", 1700, 30); s.tier = H.tierById("bushi", "hanshi", 1670); s.region = "tohoku"; s.flags.joka = 1; F.setLv(s, "hanshi", 1); return s; },
+    kaikaku: () => { const s = freshAt("bushi", "m", 1780, 40); s.tier = H.tierById("bushi", "hanshi", 1740); s.region = "tohoku"; s.flags.joka = 1; F.setLv(s, "hanshi", 2); return s; },
+    yugaku: () => { const s = freshAt("bushi", "m", 1840, 45); kid(s, 16, "m"); return s; },
+    kaicho: () => { const s = freshAt("hyakusho", "m", 1760, 40); s.st = "so"; s.flags.sect = "jodo"; s.region = "kanto"; F.setLv(s, "so_m", 2); return s; },
+    shichi: () => { const s = freshAt("hyakusho", "m", 1750, 35); F.setLv(s, "hyakusho", 1); s.wealth = -3; return s; },
+    oki: () => freshAt("gyomin", "m", 1750, 30),
+    kashi: () => { const s = freshAt("chonin", "m", 1750, 35); s.wealth = 30; return s; },
+    dozo: () => { const s = freshAt("chonin", "m", 1750, 35); s.region = "edo"; s.flags.joka = 0; s.wealth = 40; return s; },
+    ukenin: () => freshAt("hyakusho", "m", 1750, 35),
+    terako: () => { const s = freshAt("chonin", "m", 1750, 32); kid(s, 7, "m"); return s; },
+    yomeiri: () => { const s = freshAt("chonin", "m", 1750, 45); kid(s, 17, "f"); return s; },
+    tanomoshi: () => { const s = freshAt("chonin", "m", 1750, 30); s.wealth = 5; return s; },
+    kabu: () => { const s = freshAt("chonin", "m", 1750, 35); s.tier = H.tierById("chonin", "oodana", 1715); s.wealth = 40; return s; }
+  };
+  const later = {};
+  for (const id of F.KAKE()) {
+    if (!CRAFT[id]) { bad("賭けどころ", id + " の点検の場がない"); continue; }
+    const k = F.kakeById(id);
+    let s0 = null; for (let t = 0; t < 40 && !s0; t++) { const s = CRAFT[id](); try { if (k.when(s)) s0 = s; } catch (e) { bad("賭けどころ", id + "：" + e.message); break; } }
+    if (!s0) { bad("賭けどころ", id + " が、合うはずの人に出ない"); continue; }
+    const b0 = k.build(clone(s0));
+    for (let j = 0; j < b0.options.length; j++) {
+      for (let t = 0; t < 12; t++) {
+        const s = CRAFT[id](); if (!k.when(s)) continue;
+        const b = Object.assign({ kind: "kake", evId: k.ev || "kk_" + id }, k.build(s));
+        checkChoice(b, { st: s.st, year: s.year });
+        if (!b.src && !["kashi"].includes(id) && !(id === "yomeiri")) bad("賭けどころ", id + " に出典がない");
+        const o = b.options[j];
+        if (!o || !/^賭け(：|ない)/.test(o.desc || "")) { bad("賭けどころ", b.title + "：" + (o && o.label) + " の説明に、賭けるものが書いていない"); break; }
+        s.queue = [b];
+        try { const lines = H.choose(s, j); (lines || []).forEach(t2 => checkText(t2, "賭けの結果（" + b.title + "）", { st: s.st, year: s.year })); } catch (e) { bad("例外", "賭け " + id + "：" + e.message); break; }
+        const q0 = (s.kq || []).length; const logs = [];
+        try { runYears(s, 12, logs); } catch (e) { bad("例外", "賭けの後日談 " + id + "：" + e.message); break; }
+        logs.forEach(l => checkText(l.t, "後日談", { st: s.st, year: s.year }));
+        if (q0 && (s.kq || []).filter(e => e.ev === b.evId).length < q0) later[b.evId + ":" + j] = (later[b.evId + ":" + j] || 0) + 1;
+      }
+    }
+  }
+  // 後日談が返ってくる賭け（KAKE_LATER のあるもの）は、少なくとも一度は返ってくる
+  for (const lid of F.KAKE_LATER()) { const ev = lid.replace(/_(r|g|a|b|n)$/, ""); if (!Object.keys(later).some(x => x.startsWith(ev + ":"))) bad("賭けどころ", "後日談 " + lid + " が一度も返ってこない"); }
+  feelStat.kake = F.KAKE().length + "種・後日談の返った選択肢 " + Object.keys(later).length;
+
+  // 2) 一生の中で：成人後の選択が増えたこと、時代の出来事の絞り込み、汎用の出来事の重みが下がったこと
+  let adultY = 0, adultC = 0, kakeN = 0, evN = 0, genN = 0; const eraSeen = {};
+  const ERA_RULE = {
+    e_hanami: (x) => x.region === "edo" && x.year >= 1721,
+    e_asagao: (x) => x.city && ((x.year >= 1804 && x.year <= 1830) || (x.year >= 1848 && x.year <= 1860)),
+    e_oyama: (x) => ["edo", "kanto"].includes(x.region) && x.year >= 1751 && x.sex === "m",
+    e_sumo: (x) => x.city && x.year >= 1744 && x.sex === "m",
+    e_kaicho: (x) => x.city && x.year >= 1650,
+    e_kenmi: (x) => x.st === "hyakusho" && x.year >= 1610 && x.year <= 1840,
+    e_sukego: (x) => x.year >= 1640 && ["tokai", "kanto", "tohoku", "kinai"].includes(x.region) && x.sex === "m",
+    e_tomi: (x) => x.city && x.year >= 1700 && x.year <= 1841,
+    e_kawaraban: (x) => x.city
+  };
+  for (let i = 0; i < 1600; i++) {
+    const opt = i % 3 === 0 ? { status: "chonin", year: 1700 + (i % 140) } : i % 3 === 1 ? { status: "hyakusho" } : {};
+    const s = H.newLife(Object.assign({ sex: i % 2 ? "f" : "m" }, opt)); s.noAlbum = true; let g = 0;
+    while (s.alive && g++ < 3000) {
+      const r = H.advance(s);
+      if (r.choice) {
+        if (s.age >= 15) adultC++;
+        if (r.choice.kind === "kake") kakeN++;
+        if (r.choice.kind === "event") { evN++; if (F.GENERIC_EV.includes(r.choice.evId)) genN++; }
+        const rule = ERA_RULE[r.choice.evId];
+        if (rule) { eraSeen[r.choice.evId] = (eraSeen[r.choice.evId] || 0) + 1; const x = { region: s.region, year: s.year, st: s.st, sex: s.sex, city: H.isCity(s) }; if (!rule(x)) bad("時代の出来事", r.choice.evId + " が年・地域・身分の外で出た（" + s.year + "年・" + s.st + "・" + s.region + "）"); }
+        H.choose(s, pickOk(r.choice));
+      } else if (s.age >= 16) adultY++;
+      if (r.logs) for (const l of r.logs) if (l.k === "surv") checkText(l.t, "くぐり抜けた行", null);
+    }
+  }
+  for (const id of F.ERA_SMALL) if (!eraSeen[id]) bad("時代の出来事", id + " が一度も出ない");
+  if (genN / Math.max(1, evN) > 0.3) bad("汎用の出来事", "出来事のうち汎用の話が多すぎる（" + Math.round(genN / evN * 100) + "%。手触りの調整の前は50%）");
+  const rate = adultC / Math.max(1, adultY);
+  if (rate < 0.55 || rate > 0.9) bad("選択の数", "成人後の選択が1年あたり " + rate.toFixed(2) + "（想定0.55〜0.9）");
+  feelStat.rate = rate.toFixed(2) + "/年（賭けどころ " + (kakeN / Math.max(1, adultY)).toFixed(2) + "）・汎用の出来事 " + Math.round(genN / Math.max(1, evN) * 100) + "%・時代の出来事 " + JSON.stringify(eraSeen);
+
+  // 3) くぐり抜けたもの：名のある出来事のあとまで生きた人だけに記録され、短い一行が出て、過去帳（summary）に残る
+  let survOk = 0, survDead = 0;
+  for (let i = 0; i < 300; i++) {
+    const s = freshAt("hyakusho", i % 2 ? "f" : "m", 1782, 30); s.region = "tohoku"; s.birthRegion = "tohoku";
+    const logs = []; let moved = false;
+    for (let y = 0; y < 8 && s.alive; y++) { runYears(s, 1, logs); if (s.region !== "tohoku") moved = true; }
+    if (moved) continue; // 飢饉の国を離れた人は数えない
+    const r = H.summary(s), has = (r.survived || []).some(x => x.n === "天明の大飢饉");
+    if (s.alive || s.year >= 1788) { if (s.year > 1787 && !has && (s.alive || s.year > 1788)) bad("くぐり抜けたもの", "天明の大飢饉のあとまで生きたのに記録がない（" + s.year + "年）"); if (has) { survOk++; if (!logs.some(l => l.k === "surv" && /天明の大飢饉を、生き延びました/.test(l.t))) bad("くぐり抜けたもの", "生き延びた一行が出ない"); if (!r.eraGoals.includes("kikin")) bad("めあて", "大飢饉を生き延びたのに、めあてが済まない"); } }
+    else if (s.year <= 1786) { survDead++; if (has) bad("くぐり抜けたもの", "飢饉のさなかに死んだのに、くぐり抜けたことになっている"); }
+  }
+  if (!survOk) bad("くぐり抜けたもの", "天明の大飢饉を生き延びた人がいない");
+  for (let i = 0; i < 40; i++) { // 自分の家を焼いた火事
+    const s = freshAt("chonin", "m", 1750, 30); s.region = "edo"; s.flags.joka = 0; s.flags.yakeY = 1749;
+    const logs = []; runYears(s, 1, logs);
+    if (s.alive && !(s.survived || []).some(x => x.k === "fire")) bad("くぐり抜けたもの", "焼け出された翌年に、火事の記録がない");
+  }
+  for (let i = 0; i < F.HIST_N(); i++) { const m = F.survMeta(i); if (m && (!m.n || /[（）]/.test(m.n.replace(/（コレラ）|（はしか）/, "")))) bad("くぐり抜けたもの", "名が崩れている：" + m.n); }
+  feelStat.surv = "天明の大飢饉を生き延びた " + survOk + "・さなかに死んだ " + survDead;
+
+  // 4) めあて：その時代のめあては4〜8個。綴りの記録の項目から判定できる。江戸は最後の版なので、次の時代はない
+  const G = H.ERA_GOALS;
+  if (G.length < 4 || G.length > 8) bad("めあて", "江戸の世のめあての数 " + G.length);
+  if (new Set(G.map(g => g.id)).size !== G.length) bad("めあて", "id が重なっている");
+  const eg = (r) => H.eraGoalsOf(r);
+  if (!eg({ surv: ["天明の大飢饉"] }).includes("kikin") || !eg({ surv: ["明和の大火"] }).includes("taika") || !eg({ surv: ["安政江戸地震"] }).includes("jishin") || !eg({ surv: ["安政のコロリ（コレラ）"] }).includes("ekibyo") || !eg({ top: true }).includes("top") || !eg({ ky: 61 }).includes("kanreki") || !eg({ by: 1840, dy: 1869 }).includes("meiji")) bad("めあて", "判定が合わない");
+  if (eg({ ky: 30, by: 1700, dy: 1729, surv: [] }).length) bad("めあて", "何もしていないのに済んでいる");
+  if (Ie.nextEra(1800, H.ERA_ID) !== null) bad("次の時代", "江戸の次の時代が出る");
+  if (Ie.houseGoals().length < 1) bad("めあて", "家のめあてがない");
+
+  // 5) 段の積もり：立場のある人には、次の段までの積もり具合が短く出る（数でないときは要るもの）
+  let shortN = 0;
+  for (let i = 0; i < 400; i++) {
+    const s = H.newLife({ status: H.BIRTH_KEYS[i % H.BIRTH_KEYS.length], sex: i % 2 ? "f" : "m" }); s.noAlbum = true; let g = 0;
+    while (s.alive && s.age < 15 + (i % 40) && g++ < 2000) { const r = H.advance(s); if (r.choice) H.choose(s, pickOk(r.choice)); }
+    if (!s.alive || s.queue.length) continue;
+    const ri = H.riseInfo(s); if (!ri) continue;
+    if (typeof ri.short !== "string") bad("段の積もり", "short がない：" + ri.name);
+    else if (ri.next && !ri.short) bad("段の積もり", "次の段があるのに、積もり具合が出ない：" + ri.name + "→" + ri.next);
+    else if (ri.short.length > 18) bad("段の積もり", "長すぎる：" + ri.short);
+    else if (ri.short) shortN++;
+  }
+  feelStat.short = shortN;
+
+  // 6) 初めての一生の守り：guardChild のときだけ、数え十五までは死なない。指定がなければ、今までどおり
+  let gDeadEarly = 0, gDeadLater = 0, gN = 0, plain = 0;
+  for (let i = 0; i < 2500; i++) {
+    const s = H.newLife({ guardChild: true }); s.noAlbum = true; let g = 0;
+    if (!s.logs.some(l => l.t === H.GUARD_TEXT)) bad("初回の守り", "生まれの記録に、守りの一行がない");
+    while (s.alive && s.age < 40 && g++ < 2000) { const r = H.advance(s); if (r.choice) H.choose(s, pickOk(r.choice)); }
+    gN++; if (!s.alive && s.age <= H.GUARD_AGE) gDeadEarly++; if (!s.alive && s.age > H.GUARD_AGE) gDeadLater++;
+    const p = H.newLife({}); if (p.guardChild || p.logs.some(l => l.t === H.GUARD_TEXT)) plain++;
+  }
+  if (gDeadEarly) bad("初回の守り", "守りがあるのに数え十五までに死んだ（" + gDeadEarly + "人）");
+  if (!gDeadLater) bad("初回の守り", "数え十五を過ぎても誰も死なない");
+  if (plain) bad("初回の守り", "指定がないのに守りがついた");
+  feelStat.guard = "守りあり " + gN + "人：数え十五までの死 " + gDeadEarly + "・その後の死（数え40まで）" + gDeadLater;
+}
+console.log("手触り：賭けどころ " + feelStat.kake + "　成人後の選択 " + feelStat.rate + "　" + feelStat.surv + "　段の積もり " + feelStat.short + " 人　" + feelStat.guard);
+
 if (ieStat.gen3 < 5) bad("家を継ぐ", "孫の代まで続いた家が少なすぎる（" + ieStat.gen3 + "）");
 for (const t of ["人生の分岐点", "人生の分岐点 ― 武家の子", "家督のあとで ― 家業と、ほかの道", "人生の分岐点 ― 別の道"]) if (!TITLES.get(t)) bad("道の分岐", "「" + t + "」が一度も出ない");
 console.log("一人前の道（生まれ/男女：家業のほかの道の数の最小・出うる道）" + Object.entries(career).map(([k, v]) => k + ":" + v.min + "・" + v.ids.size).join(" ") + "　家督のあとの分岐 " + (TITLES.get("家督のあとで ― 家業と、ほかの道") || 0) + " 回・途中の転職 " + (TITLES.get("人生の分岐点 ― 別の道") || 0) + " 回");

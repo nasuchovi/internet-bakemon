@@ -179,6 +179,9 @@ button{font-family:inherit;color:inherit;}
 .infant-box .btn{margin-top:10px;}
 .ojo-box .next{display:block;margin-top:8px;padding-top:8px;border-top:1px dashed var(--rule);font-size:13px;}
 .comment{font-size:14.5px;color:var(--ink);border-left:3px solid var(--shu);padding:2px 0 2px 12px;}
+.guard-note{font-size:12px;color:var(--ink-soft);margin-top:8px;line-height:1.6;}
+.dex li.goal-done::before{content:"済　";color:var(--shu);font-weight:800;}
+.dex li.goal-no::before{content:"まだ　";}
 
 /* ---------- 一生 ---------- */
 #screen-life .sheet{padding:0;}
@@ -420,6 +423,8 @@ button{font-family:inherit;color:inherit;}
 .hud-who{font-size:12.5px;margin-top:2px;}
 .hud-who .hud-name{font-size:14px;}
 .hud-rise{flex-wrap:wrap;margin-top:4px;padding:3px 8px;font-size:12px;gap:1px 6px;}
+.hud-next{font-size:10.5px;line-height:1.2;color:var(--ink-soft);text-align:right;margin-top:-1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hud-rise .rq{font-size:11px;color:var(--ink-soft);white-space:nowrap;}
 .hud-rise .nx,.hud-rise small{white-space:nowrap;}
 .hud-rise .tr{flex:1 1 36px;min-width:30px;}
 .bars{margin-top:6px;}
@@ -571,6 +576,7 @@ button{font-family:inherit;color:inherit;}
             <div class="r-num" id="bOdds">この生まれは、およそ<br><b>100</b>人に<b>86</b>人</div>
           </div>
           <p class="comment" id="bComment"></p>
+          <p class="note guard-note" id="bGuard" hidden></p>
         </div>
       </div>
       <button class="btn" id="btnLive" style="opacity:0;pointer-events:none">生 き る</button>
@@ -600,8 +606,9 @@ button{font-family:inherit;color:inherit;}
           <div class="hud-age"><small>数え</small><span id="hAge">1</span><small style="margin-left:2px">歳</small></div>
           <div class="hud-when"><b id="hWareki"></b>（<span id="hYear"></span>）<br><span id="hRegion"></span></div>
         </div>
+        <div class="hud-next" id="hNext" hidden></div>
         <div class="hud-who"><b id="hName" class="hud-name"></b>　身分：<b id="hWho"></b></div>
-        <button type="button" class="hud-rise" id="hRise" data-tip="rise" hidden><span class="rl">立場</span><b id="hRiseName"></b><span class="nx" id="hRiseNext"></span><span class="tr"><span class="fl" id="hRiseFill"></span></span><small id="hRiseNum"></small></button>
+        <button type="button" class="hud-rise" id="hRise" data-tip="rise" hidden><span class="rl">立場</span><b id="hRiseName"></b><span class="nx" id="hRiseNext"></span><span class="tr"><span class="fl" id="hRiseFill"></span></span><small id="hRiseNum"></small><span class="rq" id="hRiseReq" hidden></span></button>
         <div class="bars">
           <button type="button" class="bar hp" data-tip="hp"><div class="lb"><span>体</span><span id="vHp"></span></div><div class="tr"><div class="fl" id="fHp"></div></div><span class="dv" id="dHp"></span></button>
           <button type="button" class="bar" data-tip="sai"><div class="lb"><span>才</span><span id="vSai"></span></div><div class="tr"><div class="fl" id="fSai"></div></div><span class="dv" id="dSai"></span></button>
@@ -657,6 +664,7 @@ button{font-family:inherit;color:inherit;}
         <dt>連れ合い</dt><dd id="kSpouse"></dd>
         <dt>子</dt><dd id="kKids"></dd>
         <dt>最期の年</dt><dd id="kLast"></dd>
+        <dt>くぐり抜けたもの</dt><dd id="kSurv"></dd>
         <dt>史料</dt><dd id="kRecord"></dd>
       </dl>
       <div class="jisei" id="kJisei"></div>
@@ -873,6 +881,20 @@ button{font-family:inherit;color:inherit;}
           <li>法華宗<span>日親は京都で辻説法を行い、1440年に『立正治国論』で直訴しようとして投獄され、「鍋かぶり日親」と呼ばれた（Wikipedia「日親」）。朝廷の公認を得て広まり、僧正・僧都に任じられる者が多くなると延暦寺が反発した。1532〜33年には将軍の命で一向一揆と戦い、1547年に延暦寺と和議、二十一本山のうち15か寺が再建された（Wikipedia「法華一揆」）。</span></li>
           <li>時衆と浄土宗<span>賦算は「南無阿弥陀仏、決定往生六十万人」と記した念仏札を配ることで、時宗は鎌倉時代から室町時代にかけて大いに発展した（Wikipedia「賦算」）。増上寺は1393年、浄土宗第8祖の聖聡のとき真言宗から浄土宗に改めた（Wikipedia「増上寺」）。</span></li>
           <li>天台・真言の大寺<span>学侶は公家や武家の出の僧が占め、検校や阿闍梨などの高位を独占した。身分の低い出の堂衆や行人は世俗の業務に従事させられた（Wikipedia「学侶」）。堂衆（衆徒）は学侶より下位、行人より上位とされ、寺院内の警備や管理運営の実務を扱った（Wikipedia「堂衆」）。1435年、義教に有力僧を斬られた延暦寺の僧が根本中堂に火を放って焼身した（Wikipedia「延暦寺」）。根来寺は室町末期に坊舎450を数え、1万余の根来衆を擁し、種子島から伝わった火縄銃一挺を僧が持ち帰った（Wikipedia「根来寺」）。</span></li>
+        </ul>
+        <h3>節目の賭け・時代の出来事・小さな喜び</h3>
+        <ul>
+          <li>節目の賭け（ゲームの仕組み）<span>数年に一度、生まれ・年齢・土地・年に合った重い選択が来ます。選択肢には賭けるもの（財・縁・体）と、起こりうることを書いています。結果はその場で出るものと、何年か後に後日談として返ってくるものがあります。財が膨らみ続けないよう、得と損の見込みはほぼ五分にしています。</span></li>
+          <li>子を寺に預ける<span>稚児は、学問や躾のために寺院に預けられた少年で、僧が学問を教え、芸事や日々の生活を躾けた。禅宗では喝食と呼ばれた（Wikipedia「稚児」）。天文24年（1555年）の越前国江良浦の古文書には、「いろは字」を「見る者」がいなかったので、旅の僧に家を与えて滞在させたとある（Wikipedia「寺子屋」。寺子屋の起源について、中世までの確実な史料はほとんどない）。</span></li>
+          <li>飢えの年の蔵と有徳人<span>有徳人は中世の富裕層の呼称で、神仏から貪欲を責められることを恐れ、あるいは功徳を得るために寺社へ喜捨した（Wikipedia「有徳人」）。寛正の飢饉では、時宗の願阿弥が六角堂の南に舎屋を設けて流民に粟粥を施した（Wikipedia「寛正の飢饉」）。土倉・酒屋はたびたび徳政一揆に襲われ、金で用心棒を雇って自衛した（Wikipedia「土倉」）。</span></li>
+          <li>跡目争い・置文・国人一揆<span>家督相続の方式が定まっていなかったこともあり、将軍家・守護大名家ではしばしば後継者争いが起きた（Wikipedia「応仁の乱」）。南北朝時代から室町時代にかけて、惣領職の嫡長子単独相続が行われ、庶子や女子は惣領に従うようになった（Wikipedia「惣領制」「譲状」）。国人一揆は領主層の連合で、新任の守護に対抗して組織されることがあった（Wikipedia「国人一揆」）。守護は在京することが多く、領国は守護代が預かった（Wikipedia「守護大名」）。</span></li>
+          <li>焼け跡と疎開<span>応仁の乱で京都を追われた公家や民衆は、山科・宇治・大津・奈良・堺などの周辺都市や地方の所領に疎開した（Wikipedia「応仁の乱」）。一条教房は1468年に家領の土佐国幡多荘に下向した（Wikipedia「一条教房」）。1551年の大寧寺の変では、大内義隆とともに逃れた公家たちもいた（Wikipedia「大寧寺の変」）。</span></li>
+          <li>頼母子・地下請・名主職・寺内町<span>頼母子（無尽）は奈良時代にさかのぼるといい、鎌倉時代の追加法にも記述がある（Wikipedia「無尽」）。惣村では宮座が無尽講・頼母子講などを取り仕切り、寄合で定めた惣掟に背いた者には罰があった（Wikipedia「惣村」）。地下請では、惣村が毎年一定額の年貢を領主へ納めた（Wikipedia「地下請」）。名主職は売り買いされ、徳政では売った土地の取り戻しも行われた（Wikipedia「名主」「徳政令」）。寺内町は環濠で囲まれ、公事・徳政などの免除を得て、年貢も低く抑えられていた（Wikipedia「寺内町」）。</span></li>
+          <li>遣明船・大唐米・熊野詣・勧進<span>遣明船の商人は持ち帰った品の相場の1割を抽分銭として納めたが、それでも十分な利益が出たと考えられている。1523年には寧波の乱が起きた（Wikipedia「日明貿易」）。甘露寺親長は1483年の遣明船に自ら投資した（Wikipedia「甘露寺親長」）。大唐米は日照りに強い占城稲で、室町時代に西国を中心に広まったが、領主には好まれなかった（Wikipedia「大唐米」）。室町時代には熊野先達が全国を巡り、「蟻の熊野詣で」と呼ばれるほど参詣が盛んになった（Wikipedia「熊野詣」）。勧進聖は勧進帳をたずさえて諸国を遍歴した（Wikipedia「勧進」）。</span></li>
+          <li>時代の小さな出来事<span>関所と関銭（Wikipedia「関所」）、闘茶と『建武式目』の茶寄合の禁止（Wikipedia「闘茶」）、土倉（Wikipedia「土倉」）、惣村の寄合と惣掟（Wikipedia「惣村」）、旅の連歌師（Wikipedia「宗祇」「連歌」）、絵解き（Wikipedia「絵解き」）、祠堂銭（Wikipedia「祠堂銭」）、五山の詩文（Wikipedia「五山文学」）、強訴（Wikipedia「強訴」）、蓮如の御文（Wikipedia「御文」）、六斎市（Wikipedia「六斎市」）。迷い犬・旅の僧・法会のあとの宴など、時代を問わない話は出にくくしてあります。</span></li>
+          <li>小さな喜び<span>つらい年のあとに、小さな喜びが来やすくしてあります（財はほとんど動きません）。祇園会は応仁の乱で33年中断し、1500年に再興された（Wikipedia「祇園祭」）。風流踊は室町時代に流行した（Wikipedia「風流踊」）。袴着（着袴）は平安時代中期には公家社会に定着し、のちに武家、さらに庶民にも広まった（Wikipedia「着袴」「袴着」。ゲームでは公家・皇族と守護家の子に限っています）。</span></li>
+          <li>くぐり抜けたもの<span>名のある飢饉・戦乱・地震・疫病・土一揆は、その年を越えて翌年も生きていたら記録します。何年も続いたもの（応仁の乱・寛正の飢饉など）は、終わりの年を越えたときです。火事と戦は回数で数えます。</span></li>
+          <li>初めての一生の守り<span>初めて遊ぶ人だけ、数え15までは死なないようにしてあります（家を継いだ一生と試しモードは除きます）。病や災いそのものは起きます。実際には、古代の戸籍からの推計（Farris）で、生まれた子の3人に1人以上が5歳までに亡くなりました。室町時代の子どもの死亡率を示す確かな数字は得られていません。</span></li>
         </ul>
         <h3>名付け</h3>
         <ul>
@@ -1104,7 +1126,8 @@ function saveBook(b){ try { localStorage.setItem(BOOK_KEY, JSON.stringify(b.slic
 function recordLife(r){
   if (S && S.test) return; // 試しモードの人生は記録しない
   const b = loadBook();
-  b.push({ gen: r.ie ? r.ie.gen : 0, name: r.name, ep: r.epithet, by: r.birthYear, bw: r.birthWareki, dy: r.deathYear, ky: r.kyonen, cause: r.cause, bl: r.birthLabel, region: r.region, st: r.birthStatus, tier: r.tierId, tierLabel: r.tier ? r.tier.label : "", ojo: r.ojo.t, hist: r.seenHist, odds: r.birthP, paths: r.paths || [] });
+  b.push({ gen: r.ie ? r.ie.gen : 0, name: r.name, ep: r.epithet, by: r.birthYear, bw: r.birthWareki, dy: r.deathYear, ky: r.kyonen, cause: r.cause, bl: r.birthLabel, region: r.region, st: r.birthStatus, tier: r.tierId, tierLabel: r.tier ? r.tier.label : "", ojo: r.ojo.t, hist: r.seenHist, odds: r.birthP, paths: r.paths || [],
+    surv: r.surv || [], sv: r.survList || [], kw: r.kakeWin || 0, top: !!r.top, gk: r.grandKids || 0 });
   saveBook(b);
 }
 let bookFrom = "title";
@@ -1164,6 +1187,13 @@ function renderBook(){
   // そろえられる記録の合計
   const haveAll = commonB.filter(x => seenB.has(x.key)).length + commonP.filter(x => seenP.has(x.id)).length + (3 - Object.values(oj).filter(v => !v).length);
   const totAll = commonB.length + commonP.length + 3;
+  // めあて：家のめあて（common/ie.js）と、この時代のめあて
+  const hg = IeL && IeL.houseGoals ? IeL.houseGoals() : [], eg = H.eraGoals ? H.eraGoals(b) : [];
+  sec("めあて", hg.concat(eg).filter(g => g.done).length, hg.length + eg.length);
+  note("家のめあては、時代をまたいだ家の綴りから、室町のめあてはこの版の綴りから判定します。済んだものに「済」が付きます。");
+  const goalList = (title, gs) => { if (!gs.length) return; const h = el("h4", null, title); h.append(el("small", null, gs.filter(g => g.done).length + " / " + gs.length)); D.append(h); const u = el("ul", "goals"); gs.forEach(g => u.append(el("li", g.done ? "goal-done" : "no goal-no", g.label))); D.append(u); };
+  goalList("家のめあて", hg);
+  goalList("室町のめあて", eg);
   sec("そろえられる記録", haveAll, totAll);
   note("生まれ（よく出るもの）・たどった道・往生判定の合計です。幻の生まれや幻の道は、そろわなくて当たり前の記録です。");
 
@@ -1256,7 +1286,9 @@ function testOptions(){
 }
 function startBirth(reborn){
   const topt = testOptions();
-  S = H.newLife(Object.assign({ shuku: KARMA.shuku }, topt || {}));
+  // 初めて遊ぶ人だけ（綴りも家の綴りも空で、試しモードでない）、数え15までは死なない
+  const firstEver = !topt && !loadBook().length && !(IeL && IeL.loadLineage().length);
+  S = H.newLife(Object.assign({ shuku: KARMA.shuku }, topt || {}, firstEver ? { guardChild: true } : {}));
   if (topt) S.test = true;
   if (!reborn) lifeNo++;
   renderPrev(reborn);
@@ -1270,6 +1302,7 @@ function startBirth(reborn){
   $("bOdds").innerHTML = "この生まれは、およそ<br><b>" + fmtInt(op.a) + "</b>人に<b>" + op.b + "</b>人";
   $("bStamp").textContent = stampFor(odds);
   $("bComment").textContent = COMMENT[st];
+  $("bGuard").hidden = !S.guardChild; $("bGuard").textContent = S.guardChild ? H.GUARD_NOTE : "";
   const tier = S.tier;
   $("bl3b").hidden = !tier;
   if (tier) {
@@ -1595,6 +1628,9 @@ function hud(r){
   $("hWareki").textContent = H.wareki(year);
   $("hYear").textContent = year + "年";
   $("hRegion").textContent = H.REGION[S.region];
+  const ne = IeL && IeL.nextEra ? IeL.nextEra(year, ERA) : null; // 次の時代まで（最後の版なら出さない）
+  $("hNext").hidden = !ne || ne.left <= 0;
+  if (ne && ne.left > 0) $("hNext").textContent = ne.name + "の世まで あと" + ne.left + "年";
   $("hName").textContent = H.myName(S);
   $("hWho").textContent = H.curLabel(S) + (S.married && S.spouseAlive ? "・既婚" : "") + (S.children.filter(c => c.alive).length ? "・子" + S.children.filter(c => c.alive).length + "人" : "");
   const set = (k, v) => { $("v" + k).textContent = Math.round(v); $("f" + k).style.width = clamp(v, 0, 100) + "%"; };
@@ -1622,11 +1658,13 @@ function renderRise(){
   box.querySelector(".tr").hidden = !i.need;
   $("hRiseFill").style.width = (i.need ? clamp(i.cur / i.need * 100, 0, 100) : 100) + "%";
   $("hRiseNum").textContent = i.need ? i.metric + " " + (money ? H.fmtW(i.cur) : i.cur) + "／" + (money ? H.fmtW(i.need) : i.need) : (i.metric ? i.metric + " " + (money ? H.fmtW(i.cur) : i.cur) : "");
+  const rq = H.riseReq ? H.riseReq(S, i) : "";
+  $("hRiseReq").hidden = !rq; $("hRiseReq").textContent = rq ? "要るもの：" + rq : "";
   box.dataset.how = i.how || "";
 }
 
 /* ---------- 選択 ---------- */
-const KIND = { plan: "過ごし方を選ぶ", spend: "財の使い道", branch: "人生の分岐点", event: "出来事" };
+const KIND = { plan: "過ごし方を選ぶ", spend: "財の使い道", branch: "人生の分岐点", event: "出来事", kake: "節目の賭け" };
 function openChoice(c){
   hud();
   $("cKind").textContent = KIND[c.kind] || "";
@@ -1712,6 +1750,14 @@ function finish(){
     d1.textContent = "その年の危うさ：" + ["穏やか", "やや危うい", "危うい", "とても危うい"][ly.level || 0] + (ly.reasons.length ? "（" + ly.reasons.join("・") + "）" : "") + (ly.level === 0 ? "。避けようのない死もあります。" : "");
     $("kLast").append(b1, d1);
   }
+  // くぐり抜けたもの（名のある飢饉・戦乱・地震・疫病・土一揆と、火事・戦の回数）
+  const sv = r.survList || [];
+  $("kSurv").innerHTML = "";
+  const svB = document.createElement("b"); svB.style.fontSize = "14px";
+  svB.textContent = sv.length ? sv.map(x => x.c ? x.n + " " + x.c + "度" : x.n + "（" + x.y + "年）").join("・") : (r.age < 15 ? "（まだ幼く、大きな災いの前でした）" : "（名のある災いには、出会わずに済みました）");
+  const svD = document.createElement("span"); svD.className = "d";
+  svD.textContent = sv.length ? "その年を越えて、翌年も生きていたものです。" : "運がよかったのか、目立たない土地にいたのか。";
+  $("kSurv").append(svB, svD);
   const rec = recordText(S, r);
   $("kRecord").innerHTML = "<b></b><span class='d'></span>";
   $("kRecord").querySelector("b").textContent = rec[0];

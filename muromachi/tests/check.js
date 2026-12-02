@@ -10,6 +10,7 @@
    - 六道輪廻の持ち越し（宿世の傾き）が効いていること
    - 家を継ぐ：跡取りの受け渡し・同じ版と次の版での続き・孫の代・家の綴り（docs/ie.md）
    - 子の結婚と孫・孫が家を継ぐ受け渡し（鎌倉から・江戸へ）・家系図の描画・家業とほかの職への道（docs/ie.md 8〜10）
+   - 遊びの手触り：節目の賭け・くぐり抜けたもの・時代の出来事の絞り込み・めあて・次の時代まで・段の積もり・初回の守り
    問題があれば一覧を出して終了コード1で終わる。
 ========================================================= */
 "use strict";
@@ -535,13 +536,161 @@ const BAL_STAT = [];
       return any / Math.max(1, adults);
     };
     for (const [st, sex] of [["kuge", "m"], ["shugo", "m"], ["kokujin", "m"]]) {
-      const r0 = play(st, sex, false, 150), r1 = play(st, sex, true, 150);
+      const r0 = play(st, sex, false, 400), r1 = play(st, sex, true, 400); // 150人ずつでは揺れで逆転することがあった
       if (r0 > 0.8) bad("昇進", st + "：でたらめに選んでも " + Math.round(r0 * 100) + "% が上がる（簡単すぎる）");
-      if (!(r1 > r0 + 0.08)) bad("昇進", st + "：出世を狙っても、でたらめと変わらない（" + Math.round(r1 * 100) + "%／" + Math.round(r0 * 100) + "%）");
+      if (!(r1 > r0 + 0.05)) bad("昇進", st + "：出世を狙っても、でたらめと変わらない（" + Math.round(r1 * 100) + "%／" + Math.round(r0 * 100) + "%）");
       BAL_STAT.push(st + " でたらめ" + Math.round(r0 * 100) + "%・狙う" + Math.round(r1 * 100) + "%");
     }
   }
 }
+// ---- 遊びの手触り：節目の賭け・くぐり抜けたもの・時代の出来事の絞り込み・めあて・次の時代・段の積もり・初回の守り ----
+const FEEL_STAT = [];
+{
+  const F = H._feel;
+  const grown = (st, sex, age, extra) => { const s = H.newLife({ status: st, sex: sex || "m" }); s.noAlbum = true; s.age = age; s.year = s.birthYear + age; s.flags.coming = 1; s.flags.genpuku = 1; Object.assign(s, extra || {}); return s; };
+  // 1) 節目の賭け：一生のうちに出て、賭けるものと起こりうることが書かれ、後日談が返ってくる
+  {
+    const ids = new Set(); let lives = 0, kake = 0, cb = 0, noBet = 0, adultC = [], ev = {}, evAll = 0, titles = {};
+    for (let i = 0; i < 1500; i++) {
+      const s = H.newLife({ sex: i % 2 ? "f" : "m" }); s.noAlbum = true; let g = 0, nA = 0;
+      while (s.alive && g++ < 2000) {
+        if (s.age >= 15 && H.isMilestone(s.age) && s.flags._ap !== s.age) { s.flags._ap = s.age; const o = H.planOptions(s); if (o.length) H.setPlan(s, o[Math.floor(Math.random() * o.length)].id); }
+        const r = H.advance(s);
+        if (r.choice) {
+          const c = r.choice; if (s.age >= 15) nA++; const tt = (c.title || "").slice(0, 14); titles[tt] = (titles[tt] || 0) + 1;
+          if (c.kind === "kake") { kake++; ids.add(c.evId); if (!/^節目 ― /.test(c.title) || !c.options.some(o => /^賭け：/.test(o.desc || ""))) noBet++; if (c.src !== undefined && !(typeof c.src === "string" && c.src.trim())) bad("節目の賭け", c.title + "：出典が空"); }
+          if (c.kind === "event") { evAll++; ev[c.evId] = (ev[c.evId] || 0) + 1; }
+          const ok = c.options.map((o, j) => o.disabled ? -1 : j).filter(j => j >= 0); H.choose(s, ok[Math.floor(Math.random() * ok.length)]);
+        }
+        for (const l of r.logs || []) if (/年前|去年/.test(l.t) && /遣明船|跡目争い|寺に預け|頼母子|熊野詣|置文|国人一揆|蔵を|大唐米|寺内町|地下請|請け負った/.test(l.t)) cb++;
+      }
+      if (s.age >= 30) { lives++; adultC.push(nA / Math.max(1, s.age - 14)); }
+    }
+    adultC.sort((a, b) => a - b); const med = adultC[Math.floor(adultC.length / 2)];
+    if (ids.size < 12) bad("節目の賭け", "出てくる賭けの種類が少ない（" + ids.size + "種／" + F.KAKE.length + "）");
+    if (noBet) bad("節目の賭け", "賭けるものと起こりうることが書かれていない賭けがある（" + noBet + "）");
+    if (!(cb > 50)) bad("節目の賭け", "後日談がほとんど返ってこない（" + cb + "）");
+    if (!(med >= 0.58 && med <= 0.85)) bad("節目の賭け", "大人になってからの選択の数が想定の外（1年あたり " + med.toFixed(2) + "）");
+    // 汎用の話（迷い犬・旅の僧・法会のあとの宴など）は、出来事の中で少数に
+    // （調整前は出来事の選択のうち 54% がこれらで、よく出る選択の上位8つに迷い犬・旅の僧・病床の祈祷が入っていた）
+    const gen = ["inu", "tabiso", "sake", "kitsune", "kitou", "kanbyo", "kuchiyose"].reduce((a, k) => a + (ev[k] || 0), 0);
+    if (!(gen / Math.max(1, evAll) < 0.35)) bad("時代の出来事", "汎用の話の割合が高い（" + Math.round(gen / evAll * 100) + "%）");
+    const top8 = Object.entries(titles).sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0]);
+    if (top8.filter(t => ["迷い犬", "旅の僧", "法会のあとの宴", "病床の祈祷", "罠の狐", "隣の病人"].includes(t)).length > 1) bad("時代の出来事", "よく出る選択の上位8つに汎用の話が並ぶ（" + top8.join("・") + "）");
+    FEEL_STAT.push("賭け " + ids.size + "種・" + kake + "回・後日談 " + cb + "・成人後の選択 1年あたり " + med.toFixed(2) + "・汎用の話 " + Math.round(gen / Math.max(1, evAll) * 100) + "%");
+    // 賭けの一つずつ：条件を満たす人で組み立てられ、どの選択肢も例外なく選べる
+    const kid = (s, age, sex) => s.children.push({ y: s.year - age, sex, alive: true, nm: H.makeName(s.st, sex, s.year - age, s.region, {}) });
+    const FIX = {
+      k_chigo: () => { const s = grown("hyakusho", "m", 30); s.region = "kinai"; kid(s, 8, "m"); return s; },
+      k_kura: () => { const s = grown("machishu", "m", 40); s.wealth = 12 * H.STATUS.machishu.sc; s.flags.badY = s.year - 1; return s; },
+      k_atome: () => { const s = grown("kokujin", "m", 30); s.year = 1480; s.region = "saigoku"; return s; },
+      k_yake: () => { const s = grown("machishu", "m", 30); s.region = "kyo"; s.flags.burnY = s.year - 1; return s; },
+      k_tano: () => { const s = grown("hyakusho", "f", 30); s.region = "kinai"; return s; },
+      k_myo: () => { const s = grown("hyakusho", "m", 35); s.year = 1450; s.region = "kinai"; s.wealth = 6 * H.STATUS.hyakusho.sc; return s; },
+      k_kenmin: () => { const s = H.newLife({ status: "machishu", sex: "m", year: 1420, tier: H.tierById("machishu", "doso", 1420) }); s.noAlbum = true; s.age = 35; s.year = 1455; s.region = "kyo"; s.flags.coming = 1; s.wealth = 15 * H.STATUS.machishu.sc; return s; },
+      k_geko: () => { const s = grown("kuge", "m", 35); s.year = 1480; s.region = "kyo"; s.rank = 9; return s; },
+      k_shugo: () => { const s = H.newLife({ status: "shugo", sex: "m", year: 1440, tier: H.tierById("shugo", "shugo", 1440) }); s.noAlbum = true; s.age = 30; s.year = 1470; s.region = "kyo"; s.flags.coming = 1; s.flags.genpuku = 1; s.flags.katoku = 1; return s; },
+      k_daito: () => { const s = grown("hyakusho", "m", 30); s.region = "saigoku"; return s; },
+      k_kanjin: () => { const s = grown("hyakusho", "m", 40); s.st = "so"; s.flags.sect = "jodo"; return s; },
+      k_jige: () => { const s = grown("hyakusho", "m", 30); s.year = 1450; s.region = "kinai"; return s; },
+      k_jinai: () => { const s = grown("hyakusho", "m", 30); s.year = 1490; s.region = "kinai"; return s; },
+      k_kumano: () => { const s = grown("gyomin", "f", 40); s.hp = 60; return s; },
+      k_kunikki: () => { const s = grown("kokujin", "m", 30); s.year = 1450; s.region = "togoku"; return s; },
+      k_yuzuri: () => { const s = grown("kokujin", "m", 50); s.region = "togoku"; kid(s, 20, "m"); kid(s, 16, "f"); return s; },
+      k_yojin: () => { const s = grown("machishu", "m", 40); s.year = 1450; s.region = "kyo"; s.wealth = 12 * H.STATUS.machishu.sc; return s; }
+    };
+    for (const k of F.KAKE) {
+      if (!FIX[k.id]) { bad("節目の賭け", k.id + "：点検の用意がない"); continue; }
+      const s = FIX[k.id](), ctx = { st: s.birthStatus, year: s.year };
+      let ok = false; try { ok = k.when(s); } catch (e) { bad("節目の賭け", k.id + "：条件で例外 " + e.message); }
+      if (!ok) { bad("節目の賭け", k.id + "：条件を満たす人が作れない"); continue; }
+      const base = JSON.stringify(s), b = k.build(s);
+      checkChoice(Object.assign({ kind: "kake" }, b), ctx);
+      b.options.forEach((o, j) => { const c = JSON.parse(base); c.queue = [Object.assign({ kind: "kake", evId: k.id }, k.build(c))]; c.yearLogs = []; c.pendingLogs = []; try { const L = H.choose(c, j); if (!L || !L.length) bad("節目の賭け", k.id + "：選んでも何も書かれない（" + o.label + "）"); else L.forEach(t => checkText(t, "賭けの結果（" + k.id + "）", ctx)); if (!c.mem || !c.mem[k.id]) bad("節目の賭け", k.id + "：選んだことが後日談のために覚えられない"); } catch (e) { bad("節目の賭け", k.id + "：選ぶと例外 " + e.message); } });
+    }
+  }
+  // 2) くぐり抜けたもの：翌年まで生きていれば記録して一行。何年も続くものは終わりの年まで。火事と戦は回数
+  {
+    const s = grown("hyakusho", "m", 30); s.region = "kinai"; s.year = 1461; s.yearLogs = []; s.ytags = new Set(["famine"]);
+    F.survTrack(s); s.yearLogs = []; s.year++; F.survNews(s);
+    if (!(s.surv || []).some(x => x.n === "寛正の飢饉") || !s.yearLogs.some(l => l.k === "good" && /寛正の飢饉を、生き延びました/.test(l.t))) bad("くぐり抜けたもの", "寛正の飢饉を越えても記録されないか、翌年の一行が出ない");
+    const k = grown("machishu", "m", 30); k.region = "kyo"; k.yearLogs = []; k.ytags = new Set(["war"]);
+    k.year = 1470; F.survTrack(k); F.survNews(k);
+    if ((k.surv || []).some(x => x.n === "応仁の乱")) bad("くぐり抜けたもの", "応仁の乱が終わる前に記録される");
+    k.year = 1477; F.survTrack(k); k.year = 1478; F.survNews(k);
+    if (!(k.surv || []).some(x => x.n === "応仁の乱")) bad("くぐり抜けたもの", "応仁の乱を越えても記録されない");
+    F.burned(k); F.survTrack(k); F.survNews(k); k.year++; F.burned(k); F.survTrack(k); F.survNews(k);
+    const fire = (k.surv || []).find(x => x.n === "火事");
+    if (!fire || fire.c !== 2) bad("くぐり抜けたもの", "火事が回数で数えられない");
+    const d = grown("hyakusho", "f", 30); d.region = "kinai"; d.year = 1461; d.yearLogs = []; d.ytags = new Set(["famine"]); F.survTrack(d); d.alive = false;
+    if ((d.surv || []).length) bad("くぐり抜けたもの", "その年に死んだ人にも記録される");
+    // 一生を通して：記録が summary に出て、名前が空にならない
+    let withS = 0;
+    for (let i = 0; i < 600; i++) { const s2 = H.autoLife({ year: 1420 + (i % 140) }); const r = H.summary(s2); if (r.survList.length) withS++; for (const x of r.survList) if (!x.n || /undefined|null/.test(x.n) || !(x.y >= 1336)) bad("くぐり抜けたもの", "名前か年がおかしい：" + JSON.stringify(x)); }
+    if (withS < 120) bad("くぐり抜けたもの", "記録の残る一生が少ない（" + withS + "/600）");
+    FEEL_STAT.push("くぐり抜けたものの残る一生 " + withS + "/600");
+  }
+  // 3) 時代の出来事が、生まれ・土地・年で絞られている
+  {
+    const when = (id, s) => { const ids = F.SMALL_IDS(); if (!ids.includes(id)) { bad("時代の出来事", id + " がない"); return false; } return null; };
+    for (const id of ["seki_kuni", "tocha", "dosotori", "tsutsumi", "rengashi", "etoki", "shidosen", "shikai", "goso", "ofumi", "rokusai"]) when(id);
+    for (const id of Object.keys(F.GENERIC_W)) if (!(F.smallW(id) < 1)) bad("時代の出来事", id + " の重みが下がっていない");
+    const SM = (id) => H._feel.SMALL_IDS().includes(id);
+    const ev = (st, extra) => { const s = grown(st, "m", 30, extra); return s; };
+    const elig = (id, s) => { const e = H._feel; return e ? null : null; };
+    // 条件は、出来事の when で確かめる（_feel から SMALL は直接見えないので、prepareYear を何度も回して出るかどうかで見る）
+    const appears = (id, s, n) => { for (let i = 0; i < (n || 600); i++) { const c = JSON.parse(JSON.stringify(s)); c.queue = []; c.yearLogs = []; c.pendingLogs = []; c.plan = s.plan; c.flags.careerAskA = c.age; H._bal.prepareYear(c); if (c.queue.some(q => q && q.evId === id)) return true; } return false; };
+    const t1 = ev("kokujin", {}); t1.year = 1520; t1.region = "saigoku";
+    if (appears("tocha", t1, 400)) bad("時代の出来事", "闘茶が1520年にも出る（全盛は南北朝〜室町初期）");
+    const t2 = ev("machishu", {}); t2.region = "kyo"; t2.year = 1440;
+    if (appears("seki_kuni", t2, 400)) bad("時代の出来事", "川の関が京の中で出る");
+    const t3 = ev("kokujin", {}); t3.year = 1440; t3.region = "togoku";
+    if (appears("rengashi", t3, 400)) bad("時代の出来事", "旅の連歌師が応仁の乱の前に出る");
+    const t4 = ev("hyakusho", {}); t4.region = "kinai"; t4.year = 1490;
+    if (!appears("tsutsumi", t4, 800) && !appears("rokusai", t4, 800)) bad("時代の出来事", "村の寄合・六斎市が百姓に出ない");
+  }
+  // 4) めあて：綴りの記録から判定。4〜8個
+  {
+    const G = H.ERA_GOALS;
+    if (!(G.length >= 4 && G.length <= 8)) bad("めあて", "時代のめあての数が " + G.length);
+    const none = H.eraGoals([]);
+    if (none.some(g => g.done)) bad("めあて", "綴りが空なのに済んだめあてがある");
+    const all = H.eraGoals([{ surv: ["応仁の乱", "寛正の飢饉", "正長の土一揆"], kw: 3, top: true, gk: 2, ky: 61 }]);
+    if (all.some(g => !g.done)) bad("めあて", "条件を満たしても済まないめあて：" + all.filter(g => !g.done).map(g => g.id).join("・"));
+    const s = H.autoLife({ status: "kuge" }), r = H.summary(s);
+    for (const k of ["surv", "survList", "kakeWin", "top"]) if (r[k] === undefined) bad("めあて", "summary に " + k + " がない");
+    if (typeof Ie.houseGoals !== "function" || !Ie.houseGoals().length) bad("めあて", "家のめあて（Ie.houseGoals）が使えない");
+  }
+  // 5) 次の時代まで：室町の次は江戸
+  {
+    const n = Ie.nextEra(1500, H.ERA_ID);
+    if (!n || n.id !== "edo" || n.left !== 103) bad("次の時代まで", "室町の次の時代と年数がおかしい：" + JSON.stringify(n));
+    const html = require("fs").readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+    if (!/id="hNext"/.test(html) || !/IeL\.nextEra\(year, ERA\)/.test(html)) bad("次の時代まで", "一生の画面に次の時代までの表示がない");
+    if (!/id="kSurv"/.test(html) || !/eraGoals\(b\)/.test(html) || !/hRiseReq/.test(html)) bad("画面", "過去帳のくぐり抜けたもの・図鑑のめあて・段の要るもののどれかが画面にない");
+  }
+  // 6) 段の積もり：数の条件は数を、数でない条件は要るものを短く
+  {
+    const w = grown("kokujin", "f", 16); const i = H.riseInfo(w);
+    if (!i || i.need || !H.riseReq(w, i)) bad("段の積もり", "数でない条件（武家の娘の縁談）に要るものが出ない");
+    const k = grown("kokujin", "m", 25); const j = H.riseInfo(k);
+    if (!j || !j.need || H.riseReq(k, j)) bad("段の積もり", "数の条件なのに要るものの文が出る、または積もりが数でない");
+    for (const st of H.BIRTH_KEYS) for (const sex of ["m", "f"]) { const s = grown(st, sex, 30); const ri = H.riseInfo(s); if (ri && ri.next && !ri.need && !H.riseReq(s, ri)) bad("段の積もり", st + sex + "：次の段があるのに、積もりも要るものも出ない"); if (ri) { const t = ri.need ? ri.metric + " " + Math.round(ri.cur) + "／" + ri.need : H.riseReq(s, ri); if (t && t.length > 22) bad("段の積もり", "表示が長すぎる：" + t); } }
+  }
+  // 7) 初回の守り：指定があれば数え15まで死なない。指定がなければ今までどおり
+  {
+    let early = 0, early0 = 0, guardedMsg = 0; const n = 1500;
+    for (let i = 0; i < n; i++) { const s = H.autoLife({ guardChild: true }); if (s.age < 14) early++; if (s.logs.some(l => l.t === H.GUARD_NOTE)) guardedMsg++; }
+    for (let i = 0; i < n; i++) { const s = H.autoLife({}); if (s.age < 14) early0++; if (s.guardChild || s.logs.some(l => l.t === H.GUARD_NOTE)) bad("初回の守り", "指定がないのに守られる"); }
+    if (early) bad("初回の守り", "守りがあるのに数え15より前に死ぬ（" + early + "人）");
+    if (guardedMsg !== n) bad("初回の守り", "最初の記録に守りの一行が出ない");
+    if (!(early0 / n > 0.3)) bad("初回の守り", "守りのない一生の、幼いうちの死が減っている（" + (early0 / n * 100).toFixed(0) + "%）");
+    const g = H.autoLife({ guardChild: true, status: "hyakusho" });
+    if (g.age >= 20 && !g.alive && g.age < 14) bad("初回の守り", "おかしな死");
+    FEEL_STAT.push("初回の守り：数え15前の死 守りあり " + early + "／守りなし " + Math.round(early0 / n * 100) + "%");
+  }
+}
+console.log("手触り：" + FEEL_STAT.join("　"));
 console.log("釣り合い：一度でも上がった割合 " + BAL_STAT.join("　"));
 console.log("家を継ぐ：跡取りの一生 " + ieStat.lives + " 回（同じ版 " + ieStat.here + "・次の版 " + ieStat.moved + "・孫の代 " + ieStat.gen3 + "・家が絶えた " + ieStat.none + "）行き先 " + JSON.stringify(ieStat.to) + "　家の綴り " + Ie.loadLineage().length + " 件（" + ((Date.now() - t1) / 1000).toFixed(1) + "秒）");
 

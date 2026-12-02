@@ -57,7 +57,29 @@
     for (let i = a.length - 1; i >= 0; i--) if (a[i].house === houseId && a[i].gen === gen && a[i].played !== false) { a[i].heir = who; write(KEY_LINEAGE, a.slice(-MAX_LINEAGE)); return true; }
     return false;
   }
+  // 次の時代：今の版（cur）の次の版と、その始まりまでの年数。最後の版なら null（docs/ie.md 11）
+  function nextEra(year, cur) {
+    const i = ERAS.findIndex(e => e.id === cur);
+    const n = i >= 0 ? ERAS[i + 1] : ERAS.find(e => e.from > year);
+    if (!n) return null;
+    return { id: n.id, name: n.name, from: n.from, ready: n.ready, left: n.from - year };
+  }
+  // 家のめあて（図鑑に並べる。どの版でも同じ）。done は家の綴りから決める
+  const HOUSE_GOALS = [
+    { id: "ie2", label: "家を継ぐ（第二代になる）" },
+    { id: "ie5", label: "一つの家を五代続ける" },
+    { id: "mago", label: "孫が家を継ぐ" },
+    { id: "era2", label: "一つの家で、二つの時代を生きる" },
+    { id: "era4", label: "一つの家で、平安から江戸まで四つの時代を生き抜く" }
+  ];
+  function houseGoals() {
+    const recs = loadLineage(), by = {};
+    for (const r of recs) { const h = by[r.house] || (by[r.house] = { gen: 0, eras: new Set(), mago: false }); if (r.played !== false) { h.gen = Math.max(h.gen, r.gen || 0); if (r.era) h.eras.add(r.era); } if (r.heir && r.heir.gi != null) h.mago = true; }
+    const H = Object.values(by), any = f => H.some(f);
+    const done = { ie2: any(h => h.gen >= 2), ie5: any(h => h.gen >= 5), mago: any(h => h.mago), era2: any(h => h.eras.size >= 2), era4: any(h => h.eras.size >= 4) };
+    return HOUSE_GOALS.map(g => ({ id: g.id, label: g.label, done: !!done[g.id] }));
+  }
   function newHouseId() { return "h_" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
 
-  return { ERAS, eraById, eraOf, destOf, saveHandoff, loadHandoff, clearHandoff, loadLineage, addLineage, houseLineage, houses, clearLineage, setHeir, newHouseId, KEY_HANDOFF, KEY_LINEAGE };
+  return { ERAS, eraById, eraOf, destOf, saveHandoff, loadHandoff, clearHandoff, loadLineage, addLineage, houseLineage, houses, clearLineage, setHeir, newHouseId, nextEra, houseGoals, HOUSE_GOALS, KEY_HANDOFF, KEY_LINEAGE };
 });

@@ -191,6 +191,10 @@ button{font-family:inherit;color:inherit;}
 .hud-age small{font-size:12px;font-weight:600;color:var(--ink-soft);margin-right:3px;letter-spacing:.1em;}
 .hud-when{font-size:12.5px;color:var(--ink-soft);text-align:right;line-height:1.5;}
 .hud-when b{color:var(--ink);font-weight:700;}
+.hud-when .ne{display:block;font-size:11px;color:var(--shu,#a33);letter-spacing:.04em;white-space:nowrap;}
+.bl .guard{display:block;margin-top:6px;font-size:12px;line-height:1.7;color:var(--ink-soft);border-left:2px solid var(--kin);padding-left:8px;}
+.dex .goal-done::before{content:"済 ";color:var(--kin);font-weight:700;}
+.dex .goal-todo::before{content:"未 ";color:var(--ink-soft);}
 .hud-who{font-size:13px;margin-top:4px;}
 .hud-rise{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;width:100%;margin-top:6px;padding:6px 8px;background:var(--paper2);border:1px solid var(--rule);font:inherit;font-size:12.5px;color:var(--ink);text-align:left;cursor:pointer;}
 .hud-rise .rl{font-size:11px;color:var(--ink-soft);letter-spacing:.15em;}
@@ -399,6 +403,8 @@ button{font-family:inherit;color:inherit;}
 .dex ul{list-style:none;display:flex;flex-wrap:wrap;gap:5px;font-size:12.5px;}
 .dex li{padding:3px 7px;border:1px solid var(--rule);background:var(--paper2);}
 .dex li.no{color:var(--ink-faint);background:none;border-style:dashed;}
+.dex ul.goals{display:block;}
+.dex ul.goals li{margin:0 0 4px;line-height:1.5;}
 .empty{font-size:13.5px;color:var(--ink-soft);padding:12px 0;}
 .card-prev{margin-top:12px;text-align:center;}
 .card-prev img{width:100%;max-width:100%;border:1px solid var(--rule);display:block;}
@@ -570,6 +576,7 @@ button{font-family:inherit;color:inherit;}
             <div class="r-num" id="bOdds">この生まれは、およそ<br><b>100</b>人に<b>86</b>人</div>
           </div>
           <p class="comment" id="bComment"></p>
+          <span class="guard" id="bGuard" hidden></span>
         </div>
       </div>
       <button class="btn" id="btnLive" style="opacity:0;pointer-events:none">生 き る</button>
@@ -597,7 +604,7 @@ button{font-family:inherit;color:inherit;}
         </div>
         <div class="hud-top">
           <div class="hud-age"><small>数え</small><span id="hAge">1</span><small style="margin-left:2px">歳</small></div>
-          <div class="hud-when"><b id="hWareki"></b>（<span id="hYear"></span>）<br><span id="hRegion"></span></div>
+          <div class="hud-when"><b id="hWareki"></b>（<span id="hYear"></span>）<br><span id="hRegion"></span><span class="ne" id="hNextEra" hidden></span></div>
         </div>
         <div class="hud-who"><b id="hName" class="hud-name"></b>　身分：<b id="hWho"></b></div>
         <button type="button" class="hud-rise" id="hRise" data-tip="rise" hidden><span class="rl">立場</span><b id="hRiseName"></b><span class="nx" id="hRiseNext"></span><span class="tr"><span class="fl" id="hRiseFill"></span></span><small id="hRiseNum"></small></button>
@@ -656,6 +663,7 @@ button{font-family:inherit;color:inherit;}
         <dt>連れ合い</dt><dd id="kSpouse"></dd>
         <dt>子</dt><dd id="kKids"></dd>
         <dt>最期の年</dt><dd id="kLast"></dd>
+        <dt>くぐり抜けたもの</dt><dd id="kTrials"></dd>
         <dt>史料</dt><dd id="kRecord"></dd>
       </dl>
       <div class="jisei" id="kJisei"></div>
@@ -907,6 +915,20 @@ button{font-family:inherit;color:inherit;}
           <li>下人の道<span>下人は耕作・雑務・馬引きのほか、合戦にも駆り出された（Wikipedia「下人」）。郎党への取り立て（6割）、逃亡（6割で浮浪人に）、主人への解放の願い（縁しだいで15〜55%）は、どれも主人や運しだいのゲーム上の割り切り。</span></li>
           <li>道を変える支度と危うさ<span>『学令』では、大学・国学に入学する学生は師に布一端と飲食物を束脩として納めた（Wikipedia「束脩」）。官の許可を得て得度した者には度牒が発給され、官の許可なく僧となる私度は戸婚律や僧尼令で禁じられた（Wikipedia「得度」）。このゲームでは、家業を継ぐ道、その身分で当たり前の奉公や弟子入り（一人前の分岐のとき）、仕丁・衛士・健児などの務めのほかは、支度の財（弓矢と馬具、装束、束脩、付け届け、元手など）やしくじる確率、後戻りできないことを選択肢に書き添える。財が足りなければ選べない道と、借りて進める道（あとで出挙の利息と返済の催促）がある。一生の途中の転機は、一人前の分岐より重い（支度は1.6倍、しくじる確率は1割増し）。額と確率はゲーム上の割り切りです。</span></li>
         </ul>
+        <h3>賭けどころ・小さな喜び・くぐり抜けたもの・めあて</h3>
+        <ul>
+          <li>遊び方の決まり<span>大人になってから、ほかに分岐のない年に、数年に一度「賭けどころ」が来る（同じ話は一生に一度か、何年かあけて）。選択肢には、賭けるもの（財・縁・体など）と、起こりうることを書く。結果はその場で出るものと、何年か後に後日談で返ってくるものがある。飢饉・疫病・戦乱・大地震・大火などをくぐり抜けると、終わった翌年に一行が出て、過去帳の「くぐり抜けたもの」と綴りに残る。つらいことのあった年のあとは、祭りや子の成長などの小さな喜びが少し来やすい（財は動かさない）。初めて遊ぶ人だけ、数え15になるまでは死なない（指定がなければ確率は変えない）。</span></li>
+          <li>子の行く末・娘の宮仕え<span>平安時代頃から、学問や躾のために寺院に預けられた少年がいた（Wikipedia「稚児」）。文章生は大学寮紀伝道の学生で定員20名、省試で詩賦を課した（Wikipedia「文章生」）。平安中期以降は受領階級などの中級貴族の娘が女房として出仕することが多く、宮仕えを不名誉とする風潮も残った（Wikipedia「女房」）。</span></li>
+          <li>倉・請作・堰・よその国の荒れ野<span>9世紀には富豪・有力百姓（田堵など）も零細な百姓に私出挙を行った（Wikipedia「出挙」）。賑給は飢饉や疫病のときの支給で、平安時代には京とその周辺が中心になった（Wikipedia「賑給」）。田堵は田地の経営と納税を請け負い、『新猿楽記』の大名田堵・田中豊益は、ひでりに備えて農具や用水を整えた（Wikipedia「田堵」）。平安時代には、中流以上の農民が経営の拡大を意図して移住する新しい「浮浪」が現れ、「富豪浪人」と呼ばれた（Wikipedia「浮浪」）。</span></li>
+          <li>陽明門への訴え（国司苛政上訴）<span>郡司・田堵・百姓らが上京し、陽明門の前で国司の苛政を訴えた。974年の尾張国の例が初見で、当初は国司の解任が基調だったが、次第に退けられ、11世紀40年代に終息した（Wikipedia「国司苛政上訴」）。</span></li>
+          <li>焼け跡と西の京<span>慶滋保胤『池亭記』（982年頃）は、京の東部に人が密集し、西部（右京）は荒れ果てていたと記す（Wikipedia「池亭記」）。</span></li>
+          <li>妻問婚<span>夫が妻のもとに通う婚姻は平安時代中期まで続き、通わなくなれば「床去り」「夜離れ」として離婚になった（Wikipedia「妻問婚」）。</span></li>
+          <li>唐物・大番役・八幡太郎への寄進<span>平安初期には唐物が貴族の献上物やステータス・シンボルとなり、朝廷は唐物使を送って優先して買い上げた（Wikipedia「唐物」）。大番役は平安時代後期から地方の武士に京の警護を命じたもので、平安時代には3年勤務だった（Wikipedia「大番役」）。前九年・後三年の役ののち、源義家は人々から土地を寄進されるようになり、1091年に朝廷は義家への田畠の寄進を禁じた（Wikipedia「源義家」）。</span></li>
+          <li>勧進・経塚・河原の亡骸・傀儡子の旅<span>勧進聖は諸国を遍歴して説法し、銭や米の寄進を受けた。南都焼討ののち、1181年に重源が東大寺の大勧進職に任じられた（Wikipedia「勧進」）。経塚は末法思想の影響で成立し、1007年の藤原道長の金峰山経塚が著名（Wikipedia「経塚」）。空也は諸国を回って道路・橋を造り、うち捨てられた屍を集めて火葬した（Wikipedia「空也」）。『傀儡子記』（1087年）は、傀儡子が定住せず諸国を流れ歩くと記す（Wikipedia「傀儡子」）。</span></li>
+          <li>平安らしい小さな出来事<span>初午の稲荷詣（Wikipedia「伏見稲荷大社」）、疫病のときの御霊会（Wikipedia「御霊会」。863年の神泉苑の御霊会）、勧学会（Wikipedia「勧学会」。964年に始まる）、班田（Wikipedia「班田収授法」。902年が実質最後）、橋の勧進（Wikipedia「空也」）。隣家の病人・旅の僧・国府の市・法会のあとの宴などの、時代を問わない話は出にくくした。</span></li>
+          <li>小さな喜びと通過儀礼<span>袴着は平安時代に貴族の間で行われ、古くは男女の別なく3〜7歳で初めて袴を着せた（Wikipedia「袴着」）。上流の子女の「ひいな遊び」（Wikipedia「雛祭り」）、「祭」といえば賀茂祭（Wikipedia「賀茂祭」）、正月七日の七種の羹（Wikipedia「人日」）、八月十五夜の宴（Wikipedia「月見」。859年の記録）、端午の薬玉（Wikipedia「端午」）。</span></li>
+          <li>くぐり抜けたもの・めあて<span>くぐり抜けたものは、上の「疫病・災害・戦乱」の史実（その年・その土地にいた人だけ）から数える。図鑑の「めあて」には、家のめあて（どの時代でも同じ）と、平安の世のめあて（大きな災いをくぐり抜ける、1185年を生きて迎える、段の頂上に立つ、など）を並べ、綴りの記録から済んだかどうかを決める。</span></li>
+        </ul>
         <h3>このサイトについて</h3>
         <ul>
           <li>記録の保存<span>過去帳の綴り・図鑑・宿世と功徳・音の設定は、この端末のブラウザ（localStorage）にだけ保存します。サーバーには送りません。</span></li>
@@ -1119,7 +1141,7 @@ function saveBook(b){ try { localStorage.setItem(BOOK_KEY, JSON.stringify(b.slic
 function recordLife(r){
   if (S && S.test) return; // 試しモードの人生は記録しない
   const b = loadBook();
-  b.push({ gen: r.ie ? r.ie.gen : 0, name: r.name, ep: r.epithet, by: r.birthYear, bw: r.birthWareki, dy: r.deathYear, ky: r.kyonen, cause: r.cause, bl: r.birthLabel, region: r.region, st: r.birthStatus, tier: r.tierId, tierLabel: r.tier ? r.tier.label : "", ojo: r.ojo.t, hist: r.seenHist, odds: r.birthP, paths: r.paths || [] });
+  b.push({ gen: r.ie ? r.ie.gen : 0, name: r.name, ep: r.epithet, by: r.birthYear, bw: r.birthWareki, dy: r.deathYear, ky: r.kyonen, cause: r.cause, bl: r.birthLabel, region: r.region, st: r.birthStatus, tier: r.tierId, tierLabel: r.tier ? r.tier.label : "", ojo: r.ojo.t, hist: r.seenHist, odds: r.birthP, paths: r.paths || [], tr: r.trials || [], top: !!r.top, gr: r.grand ? r.grand.n : 0, kk: r.kakeBet || 0 });
   saveBook(b);
 }
 let bookFrom = "title";
@@ -1179,6 +1201,14 @@ function renderBook(){
   // そろえられる記録の合計
   const haveAll = commonB.filter(x => seenB.has(x.key)).length + commonP.filter(x => seenP.has(x.id)).length + (3 - Object.values(oj).filter(v => !v).length);
   const totAll = commonB.length + commonP.length + 3;
+  // めあて：家のめあて（どの版でも同じ）と、この時代のめあて
+  const hg = IeL && IeL.houseGoals ? IeL.houseGoals() : [], eg = H.eraGoals ? H.eraGoals(b) : [];
+  const goalList = (items) => { const u = el("ul", "goals"); items.forEach(g => u.append(el("li", g.done ? "goal-done" : "goal-todo no", g.label))); D.append(u); };
+  sec("めあて", hg.filter(g => g.done).length + eg.filter(g => g.done).length, hg.length + eg.length);
+  note("済んだものには「済」、まだのものには「未」がつきます。家のめあては、家を継いだ一生を重ねるとかないます。");
+  D.append(el("h4", null, "平安の世のめあて"));
+  goalList(eg);
+  if (hg.length) { D.append(el("h4", null, "家のめあて（どの時代でも）")); goalList(hg); }
   sec("そろえられる記録", haveAll, totAll);
   note("生まれ（よく出るもの）・たどった道・往生判定の合計です。幻の生まれや幻の道は、そろわなくて当たり前の記録です。");
 
@@ -1271,7 +1301,8 @@ function testOptions(){
 }
 function startBirth(reborn){
   const topt = testOptions();
-  S = H.newLife(Object.assign({ shuku: KARMA.shuku }, topt || {}));
+  const firstLife = !topt && !loadBook().length && !(IeL && IeL.loadLineage().length); // 初めて遊ぶ人だけ、数え15まで死なない
+  S = H.newLife(Object.assign({ shuku: KARMA.shuku }, topt || {}, firstLife ? { guardChild: true } : {}));
   if (topt) S.test = true;
   if (!reborn) lifeNo++;
   renderPrev(reborn);
@@ -1285,6 +1316,8 @@ function startBirth(reborn){
   $("bOdds").innerHTML = "この生まれは、およそ<br><b>" + fmtInt(op.a) + "</b>人に<b>" + op.b + "</b>人";
   $("bStamp").textContent = stampFor(odds);
   $("bComment").textContent = COMMENT[st];
+  $("bGuard").hidden = !S.guardChild;
+  $("bGuard").textContent = S.guardChild ? H.GUARD_NOTE : "";
   const tier = S.tier;
   $("bl3b").hidden = !tier;
   if (tier) {
@@ -1609,6 +1642,9 @@ function hud(r){
   $("hWareki").textContent = H.wareki(year);
   $("hYear").textContent = year + "年";
   $("hRegion").textContent = H.REGION[S.region];
+  const ne = IeL && IeL.nextEra ? IeL.nextEra(year, ERA) : null, neEl = $("hNextEra");
+  neEl.hidden = !(ne && ne.left > 0);
+  if (ne && ne.left > 0) neEl.textContent = ne.name + "の世まで あと" + ne.left + "年";
   $("hName").textContent = H.myName(S);
   $("hWho").textContent = H.curLabel(S) + (S.married && S.spouseAlive ? "・既婚" : "") + (S.children.filter(c => c.alive).length ? "・子" + S.children.filter(c => c.alive).length + "人" : "");
   const set = (k, v) => { $("v" + k).textContent = Math.round(v); $("f" + k).style.width = clamp(v, 0, 100) + "%"; };
@@ -1635,12 +1671,12 @@ function renderRise(){
   const pct = i.need ? clamp(i.cur / i.need * 100, 0, 100) : 100;
   box.querySelector(".tr").hidden = !i.need;
   $("hRiseFill").style.width = pct + "%";
-  $("hRiseNum").textContent = i.need ? i.metric + " " + (i.metric === "財" ? H.fmtW(i.cur) : i.cur) + "／" + (i.metric === "財" ? H.fmtW(i.need) : i.need) : (i.metric ? i.metric + " " + i.cur : "");
+  $("hRiseNum").textContent = i.need ? i.metric + " " + (i.metric === "財" ? H.fmtW(i.cur) : i.cur) + "／" + (i.metric === "財" ? H.fmtW(i.need) : i.need) : i.req ? i.req : (i.metric ? i.metric + " " + i.cur : "");
   box.dataset.how = i.how || "";
 }
 
 /* ---------- 選択 ---------- */
-const KIND = { plan: "過ごし方を選ぶ", spend: "財の使い道", branch: "人生の分岐点", event: "出来事" };
+const KIND = { plan: "過ごし方を選ぶ", spend: "財の使い道", branch: "人生の分岐点", event: "出来事", kake: "賭けどころ" };
 function openChoice(c){
   hud();
   $("cKind").textContent = KIND[c.kind] || "";
@@ -1718,6 +1754,9 @@ function finish(){
     d1.textContent = "その年の危うさ：" + ["穏やか", "やや危うい", "危うい", "とても危うい"][ly.level || 0] + (ly.reasons.length ? "（" + ly.reasons.join("・") + "）" : "") + (ly.level === 0 ? "。避けようのない死もあります。" : "");
     $("kLast").append(b1, d1);
   }
+  $("kTrials").innerHTML = "";
+  if (r.trials && r.trials.length) { const b2 = document.createElement("b"); b2.textContent = r.trials.join("、"); const d2 = document.createElement("span"); d2.className = "d"; d2.textContent = H.kanjiNum(r.trials.length) + "つの大きな災いを、くぐり抜けました。"; $("kTrials").append(b2, d2); }
+  else $("kTrials").textContent = r.age < 3 ? "（まだ、何も知らないうちでした）" : "なし（大きな災いには出会わずに済みました）";
   const rec = recordText(S, r);
   $("kRecord").innerHTML = "<b></b><span class='d'></span>";
   $("kRecord").querySelector("b").textContent = rec[0];

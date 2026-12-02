@@ -251,6 +251,8 @@ button{font-family:inherit;color:inherit;}
 .row.k-rise .t{border:1px solid var(--kin);background:var(--paper2);padding:6px 10px;font-weight:700;color:var(--ink);}
 .row.k-rise .t::before{content:"立身　";color:var(--kin);font-weight:800;letter-spacing:.1em;}
 .row.k-birth .t{font-weight:700;}
+.row.k-surv .t{border-left:3px solid var(--moe);padding:2px 0 2px 10px;color:var(--ink);}
+.row.k-surv .t::before{content:"くぐり抜けた　";color:var(--moe);font-weight:800;font-size:11px;letter-spacing:.1em;}
 .row.k-death .t{color:var(--shu);font-weight:800;font-size:16px;}
 
 .ctrl{
@@ -298,6 +300,7 @@ button{font-family:inherit;color:inherit;}
 }
 @keyframes up{from{transform:translateY(30px);opacity:.4;}to{transform:none;opacity:1;}}
 .choice .c-kind{font-size:11px;letter-spacing:.3em;color:var(--shu);font-weight:700;}
+.choice .c-kind.kake::before{content:"◆ ";}
 .choice h3{font-size:21px;font-weight:800;letter-spacing:.08em;margin:2px 0 6px;}
 .choice .c-lead{font-size:14px;color:var(--ink);margin-bottom:12px;}
 .choice .c-src{font-size:11.5px;color:var(--ink-soft);margin:-6px 0 10px;}
@@ -421,6 +424,11 @@ button{font-family:inherit;color:inherit;}
 .hud-who .hud-name{font-size:14px;}
 .hud-rise{flex-wrap:wrap;margin-top:4px;padding:3px 8px;font-size:12px;gap:1px 6px;}
 .hud-rise .nx,.hud-rise small{white-space:nowrap;}
+.hud-next{display:block;font-size:10.5px;color:var(--ink-soft);white-space:nowrap;}
+.guard-note{border-left:3px solid var(--moe);padding:2px 0 2px 10px;margin-top:10px;}
+.dex li.done::before{content:"済 ";color:var(--moe);font-weight:800;}
+.dex li.goal-no::before{content:"未 ";}
+.surv-list{display:block;}
 .hud-rise .tr{flex:1 1 36px;min-width:30px;}
 .bars{margin-top:6px;}
 .risk-row{margin-top:5px;}
@@ -577,6 +585,7 @@ button{font-family:inherit;color:inherit;}
             <div class="r-num" id="bOdds">この生まれは、およそ<br><b>100</b>人に<b>86</b>人</div>
           </div>
           <p class="comment" id="bComment"></p>
+          <p class="note guard-note" id="bGuard" hidden></p>
         </div>
       </div>
       <button class="btn" id="btnLive" style="opacity:0;pointer-events:none">生 き る</button>
@@ -604,7 +613,7 @@ button{font-family:inherit;color:inherit;}
         </div>
         <div class="hud-top">
           <div class="hud-age"><small>数え</small><span id="hAge">1</span><small style="margin-left:2px">歳</small></div>
-          <div class="hud-when"><b id="hWareki"></b>（<span id="hYear"></span>）<br><span id="hRegion"></span></div>
+          <div class="hud-when"><b id="hWareki"></b>（<span id="hYear"></span>）<br><span id="hRegion"></span><span class="hud-next" id="hNext" hidden></span></div>
         </div>
         <div class="hud-who"><b id="hName" class="hud-name"></b>　身分：<b id="hWho"></b></div>
         <button type="button" class="hud-rise" id="hRise" data-tip="rise" hidden><span class="rl">立場</span><b id="hRiseName"></b><span class="nx" id="hRiseNext"></span><span class="tr"><span class="fl" id="hRiseFill"></span></span><small id="hRiseNum"></small></button>
@@ -663,6 +672,7 @@ button{font-family:inherit;color:inherit;}
         <dt>連れ合い</dt><dd id="kSpouse"></dd>
         <dt>子</dt><dd id="kKids"></dd>
         <dt>最期の年</dt><dd id="kLast"></dd>
+        <dt id="kSurvT">くぐり抜けたもの</dt><dd id="kSurv"></dd>
         <dt>史料</dt><dd id="kRecord"></dd>
       </dl>
       <div class="jisei" id="kJisei"></div>
@@ -868,6 +878,23 @@ button{font-family:inherit;color:inherit;}
           <li>大火<span>天和の大火（1682年暮れ）、明和の大火（1772年）、京の天明の大火（1788年）、文化の大火（1806年）、文政の大火（1829年）で、町に住む者は家財の35〜70%を失う（Wikipedia「天和の大火」「明和の大火」「天明の大火」「文化の大火」「文政の大火」）。明暦の大火（1657年）は江戸の地域の山場の選択で扱う。</span></li>
           <li>年貢の増徴<span>享保の改革は年貢を五公五民に引き上げ、豊凶にかかわらず一定額を取る定免法を採った（Wikipedia「享保の改革」）。1737年に勘定奉行となった神尾春央は年貢増徴の実務を担い、1744年には中国地方に赴いて年貢率の強化と隠田の摘発を行った。「胡麻の油と百姓は絞れば絞るほど出るものなり」と述べたとされる（Wikipedia「神尾春央」）。ゲームでは1737年から田畑を持つ百姓の実入りを6%減らし、1744年の西国の百姓に一度の取り立てを課す。</span></li>
         </ul>
+        <h3>賭けどころ・くぐり抜けたもの・小さな喜び・めあて</h3>
+        <ul>
+          <li>賭けどころ<span>数年に一度、身分・年齢・地域・年に合った重みのある選択が出る。選択肢には、賭けるもの（財・縁・体など）と、起こりうることを書く。結果は、その場で出るものと、何年か後に返ってくるものがある。確率と額はゲーム上の設定で、どの賭けも見込みの得はほとんどない。</span></li>
+          <li>子を奉公に出す<span>丁稚は10歳前後で住み込み、紹介者の仲介と保証人が要った。本名でなく「＊松」「＊吉」と呼ばれ、藪入りに実家へ帰れた。年季は10年近いこともあり、そのあと半数程度が手代になった（Wikipedia「丁稚」「藪入り」）。</span></li>
+          <li>人参の値<span>「人参飲んで首くくる」：高価な人参で病は治ったが、支払いに窮して首を吊るたとえ（Wikipedia「朝鮮人参」）。</span></li>
+          <li>伊勢講のくじ<span>講の者が金を出し合って代表者の旅費とし、代表者はくじ引きで決めた。伊勢では代参者として皆の分も祈った（Wikipedia「伊勢参り」）。</span></li>
+          <li>焼け跡と、土蔵・穴蔵<span>大火の後は物価が上がり、幕府は値上げを禁じ、職人の賃金に上限を定めて目に余るものは処罰した。明暦の大火後に材木を買い付けて普請を請け負った河村瑞賢のように、富を築く商人もいた。土蔵は高価で、造りや手入れが悪いと焼け落ちることもあった。費用の安い穴蔵は庶民も使い、明暦の大火で広まった（Wikipedia「江戸の火事」）。</span></li>
+          <li>飢饉の年の蔵<span>享保年間のころ、富裕な町人による町方施行が成立し、富者は飢饉や災害の時に米の施しなどで弱者を救うべきだという「仁政」の考えが生まれた。果たせない富者は糾弾された（Wikipedia「打ちこわし」）。ゲームでは、施した家は打ちこわしに狙われにくく、売り惜しんだ家は狙われやすい。</span></li>
+          <li>新田・綿の畑・田を質に<span>村請新田と、開発後数年の年貢免除（鍬下年期）、川除普請（Wikipedia「新田開発」）。江戸時代中期以降の木綿・菜種などの商品作物（Wikipedia「商品作物」「木綿」）。田畑の永代売は禁じられていたが、質流れで実際には売買された（Wikipedia「田畑永代売買禁止令」）。</span></li>
+          <li>家中の二派・改革の掛<span>お家騒動は家中で解決するのがならわしだったが、江戸時代初期には幕府が介入して改易・減封などを下した（Wikipedia「お家騒動」）。藩政改革では、米沢藩の改革が一度失敗し、姫路藩の河合道臣は反対派の巻き返しで一度は失脚した（Wikipedia「藩政改革」）。</span></li>
+          <li>遊学・出開帳・五人組の頼み<span>咸宜園（1805年、日田。身分を問わず男子が入塾できた）と適塾（1838年、大坂船場の蘭学塾）（Wikipedia「咸宜園」「適塾」）。江戸時代の開帳はほとんどが寺社の維持のための助成開帳で、他所に出向く出開帳もあった（Wikipedia「開帳」）。五人組は連帯責任・相互扶助の単位（Wikipedia「五人組 (日本史)」）。</span></li>
+          <li>江戸らしい小さな出来事<span>飛鳥山の花見（1720年に吉宗が隅田川堤や飛鳥山に桜を植えさせた。Wikipedia「花見」「飛鳥山公園」）、変わり咲きの朝顔（文化・文政期と嘉永・安政期のブーム。Wikipedia「アサガオ」）、大山詣り（宝暦年間からの大山講、江ノ島詣とのセット。Wikipedia「大山 (神奈川県)」）、勧進相撲（1744年から年4度の四季勧進相撲。Wikipedia「勧進相撲」）、出開帳、検見の役人（賄賂や接待の強要と鎌止め。Wikipedia「検見法」）、助郷（宿場女郎にのめり込んで身を持ち崩す者もいた。金銭代納が一般化。Wikipedia「助郷」）、富突き（錐で木札を突く。1842年に禁止。Wikipedia「富籤」「富くじ」）、読売の瓦版。迷い犬・落とし物・隣の病人・狐憑きなど、時代を問わない話は出る重みを下げた。</span></li>
+          <li>くぐり抜けたもの<span>名のある飢饉・大火・地震・噴火・疫病・戦乱のうち、その年その土地にいて、終わったあとも生きていたものを記録し、翌年に短い一行を出す。自分の家を焼いた火事と、打ちこわしも数える。</span></li>
+          <li>小さな喜び<span>名のある災いや火事、身内の死のあと何年かのうちに、子の祝いや祭りが来やすくなる。宮参り（古くは男児32日目・女児33日目に産土神に参詣。Wikipedia「宮参り」）、髪置き・袴着・帯解き（江戸時代に始まり、江戸時代中頃から都市部で華やかになった。Wikipedia「七五三」）、藪入りの里帰り。財は増やさず、縁・徳・体を少し動かすだけ。</span></li>
+          <li>めあて<span>図鑑の「めあて」には、家のめあて（どの版でも同じ）と、江戸の世のめあて（大飢饉・大火・大地震か噴火・コレラか麻疹の大流行を生き延びる、段の頂上に立つ、還暦、明治の世を見る）を並べる。江戸は最後の版なので、「次の時代まで」の表示は出ない。</span></li>
+          <li>初めての一生<span>この版の綴りも家の綴りも空で、試しモードでも家を継いだ一生でもないときだけ、数え十五までは死なないようにしてある。病や出来事は起きるが、持ち直す。この時代、大名の家でさえ5歳未満までの死亡は378.4‰（村越一哲 1999。Wikipedia「江戸時代の日本の人口統計」）。</span></li>
+        </ul>
         <h3>ゲーム上の割り切り</h3>
         <ul>
           <li>身分の比率（百姓約77%、町人約5.5%、職人約1.5%、足軽・中間約6%、武士約3%、漁民約3%、かわた・非人約1.5%、社家・寺の家約0.9%、浪人約0.3%、役者・芸人約0.2%、公家約0.015%）は、上の熊本藩の数字などをもとにした大まかな推定です。</li>
@@ -879,10 +906,10 @@ button{font-family:inherit;color:inherit;}
           <li>能力の効き方、財の使い道の値段と効き目は、ゲーム上の設定です。徳は生きているあいだの損得には効かず、死後の往生判定と次の生まれにだけ効きます。</li>
           <li>死後の「振り返り」は、一生のうちの節目を、ゲームが自動で選んで並べたものです。辞世の歌は、このゲームのための創作です。</li>
           <li>効果音は平安版と共通で、ブラウザの機能で合成したものです。ドット絵はこのゲームのための描き下ろしの想像図です。</li>
-          <li>確かめられなかったため入れなかったもの：歌舞伎役者の階級の呼び名（名題・相中・稲荷町など。名題は演目の題としての用法しか確かめられなかった）、女中奉公の「女中頭」、地借・店借の制度上の定義、浪人の内職の「傘張り」、江戸の庶民の女性の名に「お」をつける習わしそのもの（実在の例にならうだけにした）、「江戸患い」という呼び名、人足寄場以前の無宿の扱いの細部、大坂の陣の死者数、両国の花火の始まり（通説の由来は根拠が弱いとされる）、鯨組の組織（羽指のほかの役の呼び名）、北前船の船頭・水主の役付きの呼び名、江戸時代の初婚年齢の数値、生まれながらの非人の足洗い、山伏（修験）の江戸時代の位、かわたの村の内部の役職の呼び名（関東の長吏小頭のほかは「村の小頭」とした）、第二次長州征討の結末、戊辰戦争の藩ごとの処分の細部、各地の宗門改の年ごとの違い。</li>
+          <li>確かめられなかったため入れなかったもの：歌舞伎役者の階級の呼び名（名題・相中・稲荷町など。名題は演目の題としての用法しか確かめられなかった）、女中奉公の「女中頭」、地借・店借の制度上の定義、浪人の内職の「傘張り」、江戸の庶民の女性の名に「お」をつける習わしそのもの（実在の例にならうだけにした）、「江戸患い」という呼び名、人足寄場以前の無宿の扱いの細部、大坂の陣の死者数、両国の花火の始まり（通説の由来は根拠が弱いとされる）、鯨組の組織（羽指のほかの役の呼び名）、北前船の船頭・水主の役付きの呼び名、江戸時代の初婚年齢の数値、生まれながらの非人の足洗い、山伏（修験）の江戸時代の位、かわたの村の内部の役職の呼び名（関東の長吏小頭のほかは「村の小頭」とした）、第二次長州征討の結末、戊辰戦争の藩ごとの処分の細部、各地の宗門改の年ごとの違い。。手触りの調整で、宮地芝居（記事が江戸三座に転送され、中身を確かめられなかった）、藩士の江戸詰の勤め、初午の日の寺子屋入門、雛祭り・端午の祝い、疱瘡の子を祈るか医者を呼ぶかの選択、渋染一揆は入れなかった</li>
         </ul>
-        <h3>確かめた記事の一覧（Wikipedia日本語版、243本）</h3>
-        <p class="note art-index">「元号一覧 (日本)」・「関所」・「庄屋」・「本百姓」・「水呑百姓」・「丁稚」・「長屋」・「職人」・「網元」・「旗本」・「藩士」・「御家人」・「足軽」・「武家奉公人」・「浪人」・「公家」・「堂上家」・「社家」・「檀家制度」・「御師」・「歌舞伎」・「人形浄瑠璃」・「見世物」・「穢多」・「非人」・「江戸時代の日本の人口統計」・「幼名」・「仮名 (通称)」・「富山の売薬」・「伊勢参り」・「富くじ」・「頼母子講」・「千歯扱き」・「干鰯」・「田畑永代売買禁止令」・「苗字帯刀」・「種痘」・「寛政の改革」・「大奥」・「婿養子」・「浄土真宗」・「黄檗宗」・「本末制度」・「女衒」・「家督」・「町人」・「五人組 (日本史)」・「掌侍」・「芸者」・「遊女」・「町年寄」・「寺請制度」・「人足寄場」・「吉原遊廓」・「弾左衛門」・「文禄・慶長の役」・「慶長伏見地震」・「関ヶ原の戦い」・「江戸幕府」・「禁教令」・「大坂の陣」・「一国一城令」・「参勤交代」・「寛永通宝」・「島原の乱」・「鎖国」・「宗門改」・「寛永の大飢饉」・「慶安の変」・「明暦の大火」・「藩札」・「吉田神道」・「天和の大火」・「生類憐れみの令」・「赤穂事件」・「元禄地震」・「宝永地震」・「宝永大噴火」・「江島生島事件」・「享保の改革」・「享保の大飢饉」・「打ちこわし」・「公事方御定書」・「明和の大火」・「解体新書」・「浅間山」・「天明の大飢饉」・「田沼意次」・「棄捐令」・「島原大変肥後迷惑」・「コレラ」・「異国船打払令」・「シーボルト事件」・「天保の大飢饉」・「天保騒動」・「大塩平八郎の乱」・「蛮社の獄」・「天保の改革」・「黒船来航」・「日米和親条約」・「安政東海地震」・「安政の大地震」・「安政の大獄」・「横浜港」・「桜田門外の変」・「麻疹」・「生麦事件」・「八月十八日の政変」・「禁門の変」・「ええじゃないか」・「大政奉還」・「戊辰戦争」・「明治」・「版籍奉還」・「廃藩置県」・「解放令」・「天然痘」・「おかげ参り」・「百姓一揆」・「報恩講」・「禁中並公家諸法度」・「虫送り」・「年貢」・「助郷」・「庚申待」・「銭湯」・「自身番」・「瓦版」・「屋台」・「天下祭」・「勧進相撲」・「錦絵」・「寄席」・「東海道中膝栗毛」・「江戸の火事」・「大名行列」・「石門心学」・「煤払い」・「借上 (近世)」・「切捨御免」・「寺子屋」・「初鰹」・「六十六部」・「富士講」・「隠田」・「敵討」・「末期養子」・「株仲間」・「日蓮宗不受不施派」・「縁切寺」・「絵踏」・「隠れキリシタン」・「松尾芭蕉」・「盆踊り」・「養蚕」・「心中」・「藩校」・「天明の大火」・「貸本屋」・「乳母」・「舌切り雀」・「花咲か爺」・「浦島太郎」・「離縁状」・「兵農分離」・「名主」・「通行手形」・「歌舞伎役者」・「飯盛女」・「地方三役」・「郡代」・「用人」・「家老」・「出島」・「八百屋お七」・「日米修好通商条約」・「江戸開城」・「長州征討」・「奥羽越列藩同盟」・「傘連判状」・「越訴」・「正信偈」・「日本の人口統計」・「歴史人口学」・「士農工商」・「疱瘡神」・「脚気」・「結核」・「隠居」・「お夏清十郎」・「曽根崎心中」・「白子屋お熊」・「加賀千代女」・「松尾多勢子」・「野村望東尼」・「五摂家」・「飛鳥井家」・「三条西家」・「中御門家」・「山科家」・「勧修寺家」・「日野家」・「宗門人別改帳」・「伊勢暦」・「束脩」・「連句」・「季語」・「村請制」・「地侍」・「嫡子」・「島津綱貴」・「島津綱久」・「養子」・「仲人」・「部屋住み」・「医師」・「私塾」・「荷田春満」・「賀茂真淵」・「本居宣長」・「北前船」・「弁才船」・「日本の捕鯨」・「海人」・「髪結い」・「芝居茶屋」・「人返しの法」・「御用金」・「相対済し令」・「闕所」・「淀屋」・「改易」・「大名貸」・「札差」・「文化の大火」・「文政の大火」・「神尾春央」・「宝暦事件」・「閉門」・「公事宿」・「世直し一揆」・「口入屋」・「足高の制」。ほかに、英語版Wikipedia「Demographic history of Japan before the Meiji Restoration」、Susan B. Hanley (1974)、nippon.com「“コロリ”対策も『手洗い』『換気』が重要だった」(2020)。</p>
+        <h3>確かめた記事の一覧（Wikipedia日本語版、261本）</h3>
+        <p class="note art-index">「元号一覧 (日本)」・「関所」・「庄屋」・「本百姓」・「水呑百姓」・「丁稚」・「長屋」・「職人」・「網元」・「旗本」・「藩士」・「御家人」・「足軽」・「武家奉公人」・「浪人」・「公家」・「堂上家」・「社家」・「檀家制度」・「御師」・「歌舞伎」・「人形浄瑠璃」・「見世物」・「穢多」・「非人」・「江戸時代の日本の人口統計」・「幼名」・「仮名 (通称)」・「富山の売薬」・「伊勢参り」・「富くじ」・「頼母子講」・「千歯扱き」・「干鰯」・「田畑永代売買禁止令」・「苗字帯刀」・「種痘」・「寛政の改革」・「大奥」・「婿養子」・「浄土真宗」・「黄檗宗」・「本末制度」・「女衒」・「家督」・「町人」・「五人組 (日本史)」・「掌侍」・「芸者」・「遊女」・「町年寄」・「寺請制度」・「人足寄場」・「吉原遊廓」・「弾左衛門」・「文禄・慶長の役」・「慶長伏見地震」・「関ヶ原の戦い」・「江戸幕府」・「禁教令」・「大坂の陣」・「一国一城令」・「参勤交代」・「寛永通宝」・「島原の乱」・「鎖国」・「宗門改」・「寛永の大飢饉」・「慶安の変」・「明暦の大火」・「藩札」・「吉田神道」・「天和の大火」・「生類憐れみの令」・「赤穂事件」・「元禄地震」・「宝永地震」・「宝永大噴火」・「江島生島事件」・「享保の改革」・「享保の大飢饉」・「打ちこわし」・「公事方御定書」・「明和の大火」・「解体新書」・「浅間山」・「天明の大飢饉」・「田沼意次」・「棄捐令」・「島原大変肥後迷惑」・「コレラ」・「異国船打払令」・「シーボルト事件」・「天保の大飢饉」・「天保騒動」・「大塩平八郎の乱」・「蛮社の獄」・「天保の改革」・「黒船来航」・「日米和親条約」・「安政東海地震」・「安政の大地震」・「安政の大獄」・「横浜港」・「桜田門外の変」・「麻疹」・「生麦事件」・「八月十八日の政変」・「禁門の変」・「ええじゃないか」・「大政奉還」・「戊辰戦争」・「明治」・「版籍奉還」・「廃藩置県」・「解放令」・「天然痘」・「おかげ参り」・「百姓一揆」・「報恩講」・「禁中並公家諸法度」・「虫送り」・「年貢」・「助郷」・「庚申待」・「銭湯」・「自身番」・「瓦版」・「屋台」・「天下祭」・「勧進相撲」・「錦絵」・「寄席」・「東海道中膝栗毛」・「江戸の火事」・「大名行列」・「石門心学」・「煤払い」・「借上 (近世)」・「切捨御免」・「寺子屋」・「初鰹」・「六十六部」・「富士講」・「隠田」・「敵討」・「末期養子」・「株仲間」・「日蓮宗不受不施派」・「縁切寺」・「絵踏」・「隠れキリシタン」・「松尾芭蕉」・「盆踊り」・「養蚕」・「心中」・「藩校」・「天明の大火」・「貸本屋」・「乳母」・「舌切り雀」・「花咲か爺」・「浦島太郎」・「離縁状」・「兵農分離」・「名主」・「通行手形」・「歌舞伎役者」・「飯盛女」・「地方三役」・「郡代」・「用人」・「家老」・「出島」・「八百屋お七」・「日米修好通商条約」・「江戸開城」・「長州征討」・「奥羽越列藩同盟」・「傘連判状」・「越訴」・「正信偈」・「日本の人口統計」・「歴史人口学」・「士農工商」・「疱瘡神」・「脚気」・「結核」・「隠居」・「お夏清十郎」・「曽根崎心中」・「白子屋お熊」・「加賀千代女」・「松尾多勢子」・「野村望東尼」・「五摂家」・「飛鳥井家」・「三条西家」・「中御門家」・「山科家」・「勧修寺家」・「日野家」・「宗門人別改帳」・「伊勢暦」・「束脩」・「連句」・「季語」・「村請制」・「地侍」・「嫡子」・「島津綱貴」・「島津綱久」・「養子」・「仲人」・「部屋住み」・「医師」・「私塾」・「荷田春満」・「賀茂真淵」・「本居宣長」・「北前船」・「弁才船」・「日本の捕鯨」・「海人」・「髪結い」・「芝居茶屋」・「人返しの法」・「御用金」・「相対済し令」・「闕所」・「淀屋」・「改易」・「大名貸」・「札差」・「文化の大火」・「文政の大火」・「神尾春央」・「宝暦事件」・「閉門」・「公事宿」・「世直し一揆」・「口入屋」・「足高の制」。ほかに、英語版Wikipedia「Demographic history of Japan before the Meiji Restoration」、Susan B. Hanley (1974)、nippon.com「“コロリ”対策も『手洗い』『換気』が重要だった」(2020)・「朝鮮人参」・「新田開発」・「商品作物」・「木綿」・「お家騒動」・「藩政改革」・「咸宜園」・「適塾」・「開帳」・「花見」・「飛鳥山公園」・「アサガオ」・「大山 (神奈川県)」・「検見法」・「富籤」・「宮参り」・「七五三」・「藪入り」。</p>
       </div>
       <button class="btn sub" id="btnSrcBack">戻る</button>
     </div>
@@ -1061,7 +1088,8 @@ function saveBook(b){ try { localStorage.setItem(BOOK_KEY, JSON.stringify(b.slic
 function recordLife(r){
   if (S && S.test) return; // 試しモードの人生は記録しない
   const b = loadBook();
-  b.push({ gen: r.ie ? r.ie.gen : 0, name: r.name, ep: r.epithet, by: r.birthYear, bw: r.birthWareki, dy: r.deathYear, ky: r.kyonen, cause: r.cause, bl: r.birthLabel, region: r.region, st: r.birthStatus, tier: r.tierId, tierLabel: r.tier ? r.tier.label : "", ojo: r.ojo.t, hist: r.seenHist, odds: r.birthP, paths: r.paths || [] });
+  b.push({ gen: r.ie ? r.ie.gen : 0, name: r.name, ep: r.epithet, by: r.birthYear, bw: r.birthWareki, dy: r.deathYear, ky: r.kyonen, cause: r.cause, bl: r.birthLabel, region: r.region, st: r.birthStatus, tier: r.tierId, tierLabel: r.tier ? r.tier.label : "", ojo: r.ojo.t, hist: r.seenHist, odds: r.birthP, paths: r.paths || [],
+    surv: (r.survived || []).map(x => x.n), top: !!r.top, eg: r.eraGoals || [] });
   saveBook(b);
 }
 let bookFrom = "title";
@@ -1094,6 +1122,7 @@ function renderBook(){
     row.append(el("span", "ep", "第" + (b.length - i) + "の生　" + (x.gen ? "家の第" + x.gen + "代　" : "") + "『" + x.ep + "』"));
     row.append(el("b", null, x.name));
     row.append(el("small", null, x.bw + "（" + x.by + "年）、" + x.region + "の" + x.bl + (x.tierLabel ? "（" + x.tierLabel + "）" : "") + "。数え" + x.ky + "、" + (/[でて]$/.test(x.cause) ? x.cause + "死去。" : x.cause + "により死去。") + x.ojo + "。"));
+    if (x.surv && x.surv.length) row.append(el("small", "surv-list", "くぐり抜けたもの：" + x.surv.join("・")));
     L.append(row);
   });
   // 図鑑
@@ -1121,6 +1150,15 @@ function renderBook(){
   // そろえられる記録の合計
   const haveAll = commonB.filter(x => seenB.has(x.key)).length + commonP.filter(x => seenP.has(x.id)).length + (3 - Object.values(oj).filter(v => !v).length);
   const totAll = commonB.length + commonP.length + 3;
+  // めあて：家のめあて（common/ie.js）と、江戸の世のめあて。済んだものと、まだのもの
+  const hg = IeL && IeL.houseGoals ? IeL.houseGoals() : [];
+  const eg = H.ERA_GOALS.map(g => ({ id: g.id, label: g.label, done: b.some(x => (x.eg || []).includes(g.id) || H.eraGoalsOf(x).includes(g.id)) }));
+  const goals = hg.concat(eg);
+  sec("めあて", goals.filter(g => g.done).length, goals.length);
+  note("家のめあては時代をまたいで、江戸の世のめあては、この時代の一生で果たします。");
+  const glist = (title, items) => { if (!items.length) return; D.append(el("h4", null, title)); const u = el("ul", "goals"); items.forEach(g => u.append(el("li", g.done ? "done" : "no goal-no", g.label))); D.append(u); };
+  glist("家のめあて", hg);
+  glist("江戸の世のめあて", eg);
   sec("そろえられる記録", haveAll, totAll);
   note("生まれ（よく出るもの）・たどった道・往生判定の合計です。幻の生まれや幻の道は、そろわなくて当たり前の記録です。");
 
@@ -1211,7 +1249,10 @@ function testOptions(){
 }
 function startBirth(reborn){
   const topt = testOptions();
-  S = H.newLife(Object.assign({ shuku: KARMA.shuku }, topt || {}));
+  // 初めて遊ぶ人だけ（この版の綴りも家の綴りも空で、試しモードでもない）、数え十五までは死なないようにする
+  const IeW = window.Ie || null;
+  const first = !topt && !loadBook().length && !(IeW && IeW.loadLineage && IeW.loadLineage().length);
+  S = H.newLife(Object.assign({ shuku: KARMA.shuku }, topt || {}, first ? { guardChild: true } : {}));
   if (topt) S.test = true;
   if (!reborn) lifeNo++;
   renderPrev(reborn);
@@ -1225,6 +1266,8 @@ function startBirth(reborn){
   $("bOdds").innerHTML = "この生まれは、およそ<br><b>" + fmtInt(op.a) + "</b>人に<b>" + op.b + "</b>人";
   $("bStamp").textContent = stampFor(odds);
   $("bComment").textContent = COMMENT[st];
+  $("bGuard").hidden = !S.guardChild;
+  $("bGuard").textContent = S.guardChild ? H.GUARD_TEXT : "";
   const tier = S.tier;
   $("bl3b").hidden = !tier;
   if (tier) {
@@ -1548,6 +1591,7 @@ function hud(r){
   $("hWareki").textContent = H.wareki(year);
   $("hYear").textContent = year + "年";
   $("hRegion").textContent = H.REGION[S.region];
+  renderNextEra(year);
   $("hName").textContent = H.myName(S);
   $("hWho").textContent = H.curLabel(S) + (S.married && S.spouseAlive ? "・既婚" : "") + (S.children.filter(c => c.alive).length ? "・子" + S.children.filter(c => c.alive).length + "人" : "");
   const set = (k, v) => { $("v" + k).textContent = Math.round(v); $("f" + k).style.width = clamp(v, 0, 100) + "%"; };
@@ -1564,6 +1608,12 @@ function hud(r){
   z.classList.toggle("neg", S.wealth < 0);
 }
 function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+// 次の時代までの年数（Ie.nextEra）。江戸は最後の版なので、ふだんは出ない
+function renderNextEra(year){
+  const ne = IeL && IeL.nextEra ? IeL.nextEra(year, H.ERA_ID) : null, b = $("hNext");
+  b.hidden = !ne || !(ne.left > 0);
+  if (!b.hidden) b.textContent = ne.name + "の世まで あと" + ne.left + "年";
+}
 // 立場と、次の段までの道のり（目の前の目標）
 function renderRise(){
   const i = S && H.riseInfo ? H.riseInfo(S) : null, box = $("hRise");
@@ -1574,15 +1624,16 @@ function renderRise(){
   $("hRiseNext").textContent = i.next ? "→ 次は「" + i.next + "」" : "（これより上の段はない）";
   box.querySelector(".tr").hidden = !i.need;
   $("hRiseFill").style.width = (i.need ? clamp(i.cur / i.need * 100, 0, 100) : 100) + "%";
-  $("hRiseNum").textContent = i.need ? i.metric + " " + (money ? H.fmtW(i.cur) : i.cur) + "／" + (money ? H.fmtW(i.need) : i.need) : (i.metric ? i.metric + " " + (money ? H.fmtW(i.cur) : i.cur) : "");
+  $("hRiseNum").textContent = i.short != null ? i.short : (i.need ? i.metric + " " + (money ? H.fmtW(i.cur) : i.cur) + "／" + (money ? H.fmtW(i.need) : i.need) : "");
   box.dataset.how = i.how || "";
 }
 
 /* ---------- 選択 ---------- */
-const KIND = { plan: "過ごし方を選ぶ", spend: "財の使い道", branch: "人生の分岐点", event: "出来事" };
+const KIND = { plan: "過ごし方を選ぶ", spend: "財の使い道", branch: "人生の分岐点", event: "出来事", kake: "賭けどころ" };
 function openChoice(c){
   hud();
   $("cKind").textContent = KIND[c.kind] || "";
+  $("cKind").className = "c-kind" + (c.kind === "kake" ? " kake" : "");
   $("cTitle").textContent = c.title;
   $("cLead").textContent = c.lead;
   $("cSrc").hidden = !c.src;
@@ -1661,6 +1712,13 @@ function finish(){
     d1.textContent = "その年の危うさ：" + ["穏やか", "やや危うい", "危うい", "とても危うい"][ly.level || 0] + (ly.reasons.length ? "（" + ly.reasons.join("・") + "）" : "") + (ly.level === 0 ? "。避けようのない死もあります。" : "");
     $("kLast").append(b1, d1);
   }
+  const sv = r.survived || [];
+  $("kSurv").innerHTML = "";
+  if (sv.length) {
+    const b2 = document.createElement("b"); b2.textContent = sv.map(x => x.n + (/年）$/.test(x.n) ? "" : "（" + x.y + "年）")).join("・");
+    const d2 = document.createElement("span"); d2.className = "d"; d2.textContent = "この一生がくぐり抜けた、大きな出来事です。";
+    $("kSurv").append(b2, d2);
+  } else $("kSurv").textContent = r.age < 15 ? "（まだ、幼すぎました）" : "（名のある大きな災いには、出会わずに済みました）";
   const rec = recordText(S, r);
   $("kRecord").innerHTML = "<b></b><span class='d'></span>";
   $("kRecord").querySelector("b").textContent = rec[0];

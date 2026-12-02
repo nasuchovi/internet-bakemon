@@ -7,6 +7,8 @@
    - 幅320pxで横にはみ出さないこと
    - 家を継ぐ：過去帳の「家を継ぐ」→家督の画面→跡取りの一生、家の綴り、表紙の案内、次の時代のページへの受け渡し
    - 孫が継ぐ：過去帳の孫のボタン→家督の画面（祖父・祖母）、綴りの「家」の家系図（継がなかった代・跡取りの印）を幅320pxで
+   - 手触り：初回の守りの一行（初めての一生だけ）、次の時代までの年数、段の積もりと要るもの、節目の賭けの画面、
+     過去帳の「くぐり抜けたもの」、図鑑の「めあて」を幅320pxと390pxで
 ========================================================= */
 "use strict";
 const path = require("path");
@@ -52,6 +54,10 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
     if (await p.isVisible("#btnAgain")) await p.click("#btnAgain"); else await p.click("#btnBorn");
     await p.waitForTimeout(6500);
     ok(await wide(p) <= 320, st + "：生まれの画面が横にはみ出す");
+    // 初回の守り：綴りが空の最初の一生だけ、生まれの画面に一行が出る
+    const gN = await p.evaluate(() => ({ vis: !document.getElementById("bGuard").hidden, t: document.getElementById("bGuard").textContent, g: !!S.guardChild }));
+    if (st === "kuge") ok(gN.vis && gN.g && /初めての一生/.test(gN.t), "初回の守り：最初の一生に守りの一行が出ない");
+    else ok(!gN.vis && !gN.g, st + "：二度目からの一生にも守りがかかる");
     ok(await liveToDeath(p), st + "：一生が終わらない");
     ok(await wide(p) <= 320, st + "：一生の画面が横にはみ出す");
     if (await p.isVisible("#endAsk.show")) {
@@ -151,11 +157,37 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
   ok(await p.evaluate(() => document.querySelector("#screen-death .sheet").classList.contains("gold")), "結縁しても金泥の過去帳にならない");
   await p.evaluate(() => { drawCard(RES); });
 
+  // 過去帳の「くぐり抜けたもの」
+  ok(((await p.textContent("#kSurv")) || "").trim().length > 3, "過去帳に「くぐり抜けたもの」が出ない");
   // 綴り・図鑑・出典
   await p.click("#btnBook2"); await p.waitForTimeout(300);
   ok(await p.isVisible("#screen-book.active"), "綴りの画面が出ない");
   await p.click("#tabDex"); await p.waitForTimeout(200);
   ok(await wide(p) <= 320, "図鑑が横にはみ出す");
+  const dexT = (await p.textContent("#paneDex")) || "";
+  ok(dexT.includes("めあて") && dexT.includes("家のめあて") && dexT.includes("室町のめあて"), "図鑑に「めあて」の節が出ない");
+  ok(await p.evaluate(() => document.querySelectorAll("#paneDex ul.goals li").length >= 9), "図鑑のめあてが足りない");
+  // 一生の画面：次の時代までの年数・段の積もり（数）と要るもの（数でない条件）・節目の賭けの画面
+  for (const w of [320, 390]) {
+    await p.setViewportSize({ width: w, height: 700 });
+    await p.evaluate(() => { const o = window._origNew || Muromachi.newLife; S = o({ status: "kokujin", sex: "f", year: 1460 }); S.age = 16; S.year = 1476; S.flags.coming = 1; show("life"); hud(); });
+    ok(/^江戸の世まで あと127年$/.test(((await p.textContent("#hNext")) || "").trim()) && await p.isVisible("#hNext"), w + "px：次の時代までの年数が出ない");
+    ok(await p.isVisible("#hRiseReq") && /要るもの：/.test((await p.textContent("#hRiseReq")) || ""), w + "px：数でない段の条件に要るものが出ない");
+    ok(await wide(p) <= w, w + "px：一生の画面が横にはみ出す（要るもの）");
+    const hn = await p.evaluate(() => { const e = document.getElementById("hNext"); return e.scrollWidth <= e.clientWidth + 1; });
+    ok(hn, w + "px：次の時代までの表示が切れる");
+    await p.evaluate(() => { const o = window._origNew || Muromachi.newLife; S = o({ status: "kokujin", sex: "m", year: 1460 }); S.age = 25; S.year = 1485; S.flags.coming = 1; hud(); });
+    ok(/功 \d+／\d+/.test((await p.textContent("#hRiseNum")) || "") && !(await p.isVisible("#hRiseReq")), w + "px：段の積もり（功）が数で出ない");
+    const rb = await p.evaluate(() => { const b = document.getElementById("hRise").getBoundingClientRect(); return b.right <= document.documentElement.clientWidth + 1; });
+    ok(rb, w + "px：立場の行が崩れる");
+    // 節目の賭けの画面
+    await p.evaluate(() => { const k = Muromachi._feel.KAKE.find(x => x.id === "k_kumano"); S.age = 40; S.hp = 60; const c = Object.assign({ kind: "kake", evId: k.id }, k.build(S)); S.queue = [c]; openChoice(c); });
+    ok(((await p.textContent("#cKind")) || "") === "節目の賭け" && /賭け：/.test((await p.textContent("#cOpts")) || ""), w + "px：節目の賭けの画面に賭けるものが出ない");
+    ok(await wide(p) <= w, w + "px：節目の賭けの画面が横にはみ出す");
+    await p.evaluate(() => { document.getElementById("choiceBg").classList.remove("show"); S.queue = []; });
+  }
+  await p.setViewportSize({ width: 320, height: 640 });
+  await p.evaluate(() => show("book"));
   await p.click("#btnBookBack"); await p.waitForTimeout(300);
   await p.click("#btnSrc2"); await p.waitForTimeout(300);
   ok(await p.isVisible("#screen-src.active"), "出典の画面が出ない");
