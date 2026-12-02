@@ -20,7 +20,7 @@
 - `edo/` … 3000万分の1 ― 江戸時代に生まれたら（1603〜幕末。宗門改帳の研究に合わせた寿命、奉公と家督）
   - `edo/engine.js`・`edo/index.html`・`edo/pixel.js`・`edo/tests/`（点検は `node edo/tests/check.js`・`node edo/tests/browser.js`）
 - `common/ie.js`・`docs/ie.md` … 家を継ぐ（子や孫で生き続け、時代をまたぐ）の共通部品と設計
-- `vrc/BodyScaleFit/` … VRChat アバター改変用の Unity エディタ拡張「素体スケール変換」（共通素体の彼方・悠莉・はるか向けの衣装を各素体のボーンスケールに一発変換。説明は `vrc/BodyScaleFit/README.md`、配布用は `vrc/BodyScaleFit.unitypackage`、作り直しは `python3 vrc/tools/build_unitypackage.py`）
+- `vrc/BodyScaleFit/` … VRChat アバター改変用の Unity エディタ拡張「素体スケール変換」（共通素体の彼方・悠莉・はるか向けの衣装を各素体の倍率に一発変換。説明は `vrc/BodyScaleFit/README.md`、配布用は `vrc/BodyScaleFit.unitypackage`、作り直しは `python3 vrc/tools/build_unitypackage.py`）
 - 四つの時代は、効果音（`heian/sound.js`）と勧進帳（`heian/kanjin.js`）を共有する。功徳・宿世（`heian550_karma`）と結縁（`heian550_kechien`）も共有し、時代をまたいで輪廻できる。過去帳の綴りは時代ごとに別
 
 ## 公開のしかた（GitHub Pages）

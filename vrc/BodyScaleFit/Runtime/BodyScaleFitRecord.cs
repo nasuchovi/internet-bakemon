@@ -13,11 +13,14 @@ namespace BodyScaleFit
     [AddComponentMenu("")]
     public class BodyScaleFitRecord : MonoBehaviour
     {
-        /// <summary>衣装がもともと合わせてあった素体の名前。空なら「衣装の元の値をそのまま元にする」。</summary>
+        /// <summary>衣装がもともと合わせてあった素体の名前。</summary>
         public string sourceBody = "";
 
         /// <summary>最後に変換した先（表示用）。</summary>
         public string appliedTarget = "";
+
+        /// <summary>衣装のいちばん上のオブジェクトの元の Scale。</summary>
+        public Vector3 rootScale = Vector3.one;
 
         public List<BoneState> bones = new List<BoneState>();
         public List<AdjusterState> adjusters = new List<AdjusterState>();

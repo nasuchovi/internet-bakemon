@@ -8,21 +8,15 @@ namespace BodyScaleFit
     public class BodyScaleFitWindow : EditorWindow
     {
         const string AutoChoice = "";
-        const string AsIsChoice = "*";
 
         [SerializeField] GameObject avatar;
-        [SerializeField] string avatarBodyChoice = AutoChoice;
         [SerializeField] List<GameObject> outfits = new List<GameObject>();
         [SerializeField] List<string> outfitSourceChoices = new List<string>();
-        [SerializeField] bool includeAvatarTweaks = true;
+        [SerializeField] bool copyBoneScales = true;
         [SerializeField] bool copyScaleAdjusters = true;
-        [SerializeField] bool applyPosition = true;
-        [SerializeField] bool presetFoldout = true;
-        [SerializeField] List<string> extraSlots = new List<string>();
-        [SerializeField] string newSlotName = "";
+        [SerializeField] bool bodiesFoldout;
 
-        List<BodyScalePreset> presets = new List<BodyScalePreset>();
-        readonly Dictionary<string, GameObject> captureSources = new Dictionary<string, GameObject>();
+        List<BodyDef> bodies;
         readonly List<string> log = new List<string>();
         MessageType logType = MessageType.Info;
         Vector2 scroll;
@@ -45,22 +39,13 @@ namespace BodyScaleFit
             w.Repaint();
         }
 
-        void OnEnable() => RefreshPresets();
-        void OnFocus() => RefreshPresets();
-        void OnProjectChange() { RefreshPresets(); Repaint(); }
+        void OnEnable() => bodies = BodyList.Load();
 
-        void RefreshPresets()
-        {
-            presets = PresetStore.LoadAll();
-            foreach (var p in presets) p.InvalidateCache();
-        }
-
-        BodyScalePreset FindPreset(string name) => presets.FirstOrDefault(p => p != null && p.DisplayName == name);
+        BodyDef FindBody(string name) => bodies.FirstOrDefault(b => b.name == name);
 
         void AddOutfit(GameObject go)
         {
-            if (go == null || outfits.Contains(go)) return;
-            if (go == avatar) return;
+            if (go == null || outfits.Contains(go) || go == avatar) return;
             outfits.Add(go);
             outfitSourceChoices.Add(AutoChoice);
         }
@@ -73,16 +58,19 @@ namespace BodyScaleFit
 
         void OnGUI()
         {
+            if (bodies == null) bodies = BodyList.Load();
             SyncLists();
             scroll = EditorGUILayout.BeginScrollView(scroll);
 
-            DrawAvatar();
+            var info = avatar != null ? AvatarInfo.Build(avatar) : null;
+
+            DrawAvatar(info);
             EditorGUILayout.Space(8);
-            DrawOutfits();
+            DrawOutfits(info);
             EditorGUILayout.Space(8);
             DrawConvert();
             EditorGUILayout.Space(8);
-            DrawPresets();
+            DrawBodies();
 
             if (log.Count > 0)
             {
@@ -95,7 +83,7 @@ namespace BodyScaleFit
 
         // ---------------- アバター ----------------
 
-        void DrawAvatar()
+        void DrawAvatar(AvatarInfo info)
         {
             EditorGUILayout.LabelField("着せるアバター（任意）", EditorStyles.boldLabel);
             avatar = (GameObject)EditorGUILayout.ObjectField("アバター", avatar, typeof(GameObject), true);
@@ -104,31 +92,16 @@ namespace BodyScaleFit
                 EditorGUILayout.HelpBox("アバターを入れると、アバターに設定済みのボーンのスケール調整や MA Scale Adjuster も衣装に反映できます。", MessageType.None);
                 return;
             }
-
-            var armature = ArmatureUtil.FindAvatarArmature(avatar);
-            if (armature == null)
+            if (info == null)
             {
                 EditorGUILayout.HelpBox("このアバターの Armature（Hips）が見つかりません。", MessageType.Warning);
                 return;
             }
 
-            var names = new List<string> { "自動判定" };
-            names.AddRange(presets.Select(p => p.DisplayName));
-            int idx = avatarBodyChoice == AutoChoice ? 0 : presets.FindIndex(p => p.DisplayName == avatarBodyChoice) + 1;
-            if (idx < 0) idx = 0;
-            if (presets.Count > 0 && idx == 0)
-            {
-                var info = AvatarInfo.Build(avatar, presets, AutoChoice);
-                if (info != null && info.body != null)
-                    names[0] = $"自動判定（{info.body.DisplayName}{(info.bodyAmbiguous ? "?" : "")}）";
-            }
-            idx = EditorGUILayout.Popup("アバターの素体", idx, names.ToArray());
-            avatarBodyChoice = idx == 0 ? AutoChoice : presets[idx - 1].DisplayName;
-
-            includeAvatarTweaks = EditorGUILayout.ToggleLeft(
+            copyBoneScales = EditorGUILayout.ToggleLeft(
                 new GUIContent("アバターのボーンに入れたスケール調整も衣装に反映",
-                    "アバターのボーンの値と、素体プリセットの値の差（胸を大きくした等）を、変換先の値に掛けます。"),
-                includeAvatarTweaks);
+                    "アバターのボーンの Scale（胸を大きくした等）を、衣装の同じ名前のボーンにも写します。"),
+                copyBoneScales);
             using (new EditorGUI.DisabledScope(ArmatureUtil.ScaleAdjusterType == null))
             {
                 copyScaleAdjusters = EditorGUILayout.ToggleLeft(
@@ -142,7 +115,7 @@ namespace BodyScaleFit
 
         // ---------------- 衣装 ----------------
 
-        void DrawOutfits()
+        void DrawOutfits(AvatarInfo info)
         {
             EditorGUILayout.LabelField("衣装", EditorStyles.boldLabel);
 
@@ -156,7 +129,7 @@ namespace BodyScaleFit
                     if (outfits[i] != before) outfitSourceChoices[i] = AutoChoice;
                     if (GUILayout.Button("×", GUILayout.Width(22))) remove = i;
                 }
-                if (outfits[i] != null) DrawOutfitSource(i);
+                if (outfits[i] != null) DrawOutfitSource(i, info);
             }
             if (remove >= 0)
             {
@@ -193,44 +166,49 @@ namespace BodyScaleFit
             }
         }
 
-        void DrawOutfitSource(int i)
+        void DrawOutfitSource(int i, AvatarInfo info)
         {
             var outfit = outfits[i];
             using (new EditorGUI.IndentLevelScope())
             {
+                if (!outfit.scene.IsValid())
+                {
+                    EditorGUILayout.HelpBox("Project の prefab ではなく、シーンに置いた衣装を入れてください", MessageType.Warning);
+                    return;
+                }
                 if (!ArmatureUtil.TryFindOutfitArmature(outfit, out _, out _, out _))
                 {
                     EditorGUILayout.HelpBox("Armature が見つかりません", MessageType.Warning);
                     return;
                 }
-                if (outfit.scene.IsValid() == false)
-                {
-                    EditorGUILayout.HelpBox("Project の prefab ではなく、シーンに置いた衣装を入れてください", MessageType.Warning);
-                    return;
-                }
 
+                BodyDef source;
                 var rec = ScaleFitter.FindRecord(outfit);
                 if (rec != null)
                 {
-                    var src = string.IsNullOrEmpty(rec.sourceBody) ? ScaleFitter.AsIsLabel : rec.sourceBody;
-                    EditorGUILayout.LabelField("元の素体", $"{src}（今: {rec.appliedTarget}）");
-                    return;
+                    source = FindBody(rec.sourceBody);
+                    EditorGUILayout.LabelField("元の素体", $"{rec.sourceBody}（今: {rec.appliedTarget}）");
+                    if (source == null)
+                        EditorGUILayout.HelpBox($"素体「{rec.sourceBody}」が一覧にありません。「元に戻す」で選び直せます。", MessageType.Warning);
+                }
+                else
+                {
+                    var detected = ScaleFitter.DetectSource(outfit, bodies, out var matched);
+                    var names = new List<string>
+                    {
+                        detected != null ? $"自動（{detected.name}{(matched ? "" : "とみなす")}）" : "自動",
+                    };
+                    names.AddRange(bodies.Select(b => b.Label));
+                    var choice = outfitSourceChoices[i];
+                    int idx = choice == AutoChoice ? 0 : bodies.FindIndex(b => b.name == choice) + 1;
+                    if (idx < 0) idx = 0;
+                    idx = EditorGUILayout.Popup(new GUIContent("元の素体", "この衣装がどの素体用に作られているか。衣装の Scale から自動で判定します"), idx, names.ToArray());
+                    outfitSourceChoices[i] = idx == 0 ? AutoChoice : bodies[idx - 1].name;
+                    source = idx == 0 ? detected : bodies[idx - 1];
                 }
 
-                var names = new List<string> { "自動判定", "衣装の今の値をそのまま元にする" };
-                names.AddRange(presets.Select(p => p.DisplayName));
-                var choice = outfitSourceChoices[i];
-                int idx = choice == AutoChoice ? 0 : choice == AsIsChoice ? 1 : presets.FindIndex(p => p.DisplayName == choice) + 2;
-                if (idx < 0) idx = 0;
-                if (idx == 0)
-                {
-                    var detected = ScaleFitter.DetectOutfit(outfit, presets, out var ambiguous);
-                    names[0] = detected != null
-                        ? $"自動判定（{detected.DisplayName}{(ambiguous ? "?" : "")}）"
-                        : "自動判定（プリセットなし → 今の値）";
-                }
-                idx = EditorGUILayout.Popup("元の素体", idx, names.ToArray());
-                outfitSourceChoices[i] = idx == 0 ? AutoChoice : idx == 1 ? AsIsChoice : presets[idx - 2].DisplayName;
+                if (info != null && source != null && ScaleFitter.TryEstimateAvatarFactor(outfit, info, source, out var f))
+                    EditorGUILayout.LabelField("アバターに合わせると", ScaleFitter.FactorLabel(bodies, f));
             }
         }
 
@@ -239,34 +217,27 @@ namespace BodyScaleFit
         void DrawConvert()
         {
             EditorGUILayout.LabelField("変換", EditorStyles.boldLabel);
-            applyPosition = EditorGUILayout.ToggleLeft(
-                new GUIContent("ボーンの位置の差も反映", "素体どうしでボーンの位置が違うとき、その差も衣装のボーンに足します。"),
-                applyPosition);
 
             bool hasOutfit = outfits.Any(o => o != null);
             using (new EditorGUI.DisabledScope(!hasOutfit))
             {
-                var registered = presets.Where(p => p.bones.Count > 0).ToList();
-                if (registered.Count == 0)
-                {
-                    EditorGUILayout.HelpBox("素体のプリセットがまだありません。下の「素体プリセット」で、彼方・悠莉・はるかの元の prefab から取り込んでください。\n（プリセットが無くても「アバターの今の状態に合わせる」は使えます）", MessageType.Info);
-                }
-                for (int i = 0; i < registered.Count; i += 3)
+                var valid = bodies.Where(b => !string.IsNullOrWhiteSpace(b.name) && b.factor > 0).ToList();
+                for (int i = 0; i < valid.Count; i += 3)
                 {
                     using (new EditorGUILayout.HorizontalScope())
                     {
-                        for (int j = i; j < Mathf.Min(i + 3, registered.Count); j++)
+                        for (int j = i; j < Mathf.Min(i + 3, valid.Count); j++)
                         {
-                            if (GUILayout.Button($"{registered[j].DisplayName}に変換", GUILayout.Height(32)))
-                                Run(registered[j]);
+                            if (GUILayout.Button(new GUIContent($"{valid[j].name}に変換", $"衣装の Scale を {valid[j].name}（×{valid[j].factor}）用にします"), GUILayout.Height(32)))
+                                Run(valid[j]);
                         }
                     }
                 }
 
                 using (new EditorGUI.DisabledScope(avatar == null))
                 {
-                    if (GUILayout.Button(new GUIContent("アバターの今の状態に合わせる",
-                            "アバターのボーンの値（スケール調整込み）をそのまま変換先にします"), GUILayout.Height(28)))
+                    if (GUILayout.Button(new GUIContent("アバターに合わせる",
+                            "衣装の大きさをアバターの Armature に合わせ、ボーンのスケール調整（Hips 含む）も写します。素体は自動で判定されます"), GUILayout.Height(28)))
                         Run(null);
                 }
 
@@ -291,7 +262,7 @@ namespace BodyScaleFit
             Undo.CollapseUndoOperations(group);
         }
 
-        void Run(BodyScalePreset target)
+        void Run(BodyDef target)
         {
             log.Clear();
             logType = MessageType.Info;
@@ -299,7 +270,7 @@ namespace BodyScaleFit
             AvatarInfo info = null;
             if (avatar != null)
             {
-                info = AvatarInfo.Build(avatar, presets, avatarBodyChoice);
+                info = AvatarInfo.Build(avatar);
                 if (info == null)
                 {
                     log.Add("アバターの Armature（Hips）が見つかりません");
@@ -310,9 +281,8 @@ namespace BodyScaleFit
 
             var opt = new FitOptions
             {
-                includeAvatarTweaks = includeAvatarTweaks,
+                copyBoneScales = copyBoneScales,
                 copyScaleAdjusters = copyScaleAdjusters,
-                applyPosition = applyPosition,
             };
 
             Undo.IncrementCurrentGroup();
@@ -329,13 +299,21 @@ namespace BodyScaleFit
                     logType = MessageType.Warning;
                     continue;
                 }
-                if (!ResolveSource(outfit, outfitSourceChoices[i], out var sourceName, out var source, out var error))
+
+                BodyDef source;
+                var rec = ScaleFitter.FindRecord(outfit);
+                if (rec != null) source = FindBody(rec.sourceBody);
+                else source = outfitSourceChoices[i] == AutoChoice
+                    ? ScaleFitter.DetectSource(outfit, bodies, out _)
+                    : FindBody(outfitSourceChoices[i]);
+                if (source == null)
                 {
-                    log.Add($"{outfit.name}: {error}");
+                    log.Add($"{outfit.name}: 元の素体が一覧にありません（「元に戻す」で選び直せます）");
                     logType = MessageType.Error;
                     continue;
                 }
-                var res = ScaleFitter.Apply(outfit, sourceName, source, target, info, opt);
+
+                var res = ScaleFitter.Apply(outfit, source, target, info, opt, bodies);
                 log.Add(res.ToString());
                 if (res.error != null) logType = MessageType.Error;
                 foreach (var w in res.warnings)
@@ -345,109 +323,55 @@ namespace BodyScaleFit
                 }
             }
 
-            if (info != null && target != null && includeAvatarTweaks && info.body != null)
-                log.Add($"（アバターの素体: {info.body.DisplayName}{(info.bodyDetected ? "・自動判定" : "")}。この素体との差をスケール調整として反映）");
-
             Undo.CollapseUndoOperations(group);
         }
 
-        bool ResolveSource(GameObject outfit, string choice, out string sourceName, out BodyScalePreset source, out string error)
+        // ---------------- 素体の一覧 ----------------
+
+        void DrawBodies()
         {
-            error = null;
-            source = null;
-            sourceName = "";
+            bodiesFoldout = EditorGUILayout.Foldout(bodiesFoldout, "素体と倍率（彼方 = 1 が基準）", true, EditorStyles.foldoutHeader);
+            if (!bodiesFoldout) return;
 
-            var rec = ScaleFitter.FindRecord(outfit);
-            if (rec != null)
+            bool changed = false;
+            int remove = -1;
+            for (int i = 0; i < bodies.Count; i++)
             {
-                sourceName = rec.sourceBody ?? "";
-                if (sourceName.Length == 0) return true;
-                source = FindPreset(sourceName);
-                if (source == null) error = $"元の素体「{sourceName}」のプリセットが見つかりません（「元に戻す」で記録を消すと選び直せます）";
-                return source != null;
-            }
-
-            if (choice == AsIsChoice) return true;
-            if (choice == AutoChoice)
-            {
-                source = ScaleFitter.DetectOutfit(outfit, presets, out _);
-                sourceName = source != null ? source.DisplayName : "";
-                return true;
-            }
-            source = FindPreset(choice);
-            if (source == null)
-            {
-                error = $"プリセット「{choice}」が見つかりません";
-                return false;
-            }
-            sourceName = source.DisplayName;
-            return true;
-        }
-
-        // ---------------- プリセット ----------------
-
-        void DrawPresets()
-        {
-            presetFoldout = EditorGUILayout.Foldout(presetFoldout, "素体プリセット", true, EditorStyles.foldoutHeader);
-            if (!presetFoldout) return;
-
-            EditorGUILayout.HelpBox(
-                "各素体の「改変していない元のアバター prefab」（Project の prefab でもシーンに置いたものでも可）を入れて「取り込む」を押すと、ボーンの値を記録します。プリセットは Assets/BodyScaleFit/Presets に保存されます。",
-                MessageType.None);
-
-            var slots = new List<string>(PresetStore.DefaultBodies);
-            foreach (var p in presets) if (!slots.Contains(p.DisplayName)) slots.Add(p.DisplayName);
-            foreach (var s in extraSlots) if (!slots.Contains(s)) slots.Add(s);
-
-            foreach (var slot in slots)
-            {
-                var preset = FindPreset(slot);
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    var status = preset != null ? $"{slot}（{preset.bones.Count} 本）" : $"{slot}（未登録）";
-                    if (preset != null)
+                    EditorGUI.BeginChangeCheck();
+                    var n = EditorGUILayout.TextField(bodies[i].name);
+                    var f = EditorGUILayout.FloatField(bodies[i].factor, GUILayout.Width(70));
+                    if (EditorGUI.EndChangeCheck())
                     {
-                        if (GUILayout.Button(status, EditorStyles.label, GUILayout.Width(130))) EditorGUIUtility.PingObject(preset);
+                        bodies[i].name = n;
+                        bodies[i].factor = f;
+                        changed = true;
                     }
-                    else
-                    {
-                        GUILayout.Label(status, GUILayout.Width(130));
-                    }
-                    captureSources.TryGetValue(slot, out var src);
-                    src = (GameObject)EditorGUILayout.ObjectField(src, typeof(GameObject), true);
-                    captureSources[slot] = src;
-                    using (new EditorGUI.DisabledScope(src == null))
-                    {
-                        if (GUILayout.Button(preset != null ? "取り直す" : "取り込む", GUILayout.Width(64)))
-                        {
-                            if (preset == null || EditorUtility.DisplayDialog("素体プリセット", $"「{slot}」を {src.name} の値で上書きしますか？", "上書き", "やめる"))
-                            {
-                                log.Clear();
-                                var created = PresetStore.Capture(slot, src, preset, out var msg);
-                                log.Add(msg);
-                                logType = created != null ? MessageType.Info : MessageType.Error;
-                                captureSources[slot] = null;
-                                RefreshPresets();
-                            }
-                        }
-                    }
+                    if (GUILayout.Button("×", GUILayout.Width(22))) remove = i;
                 }
+            }
+            if (remove >= 0)
+            {
+                bodies.RemoveAt(remove);
+                changed = true;
             }
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                newSlotName = EditorGUILayout.TextField("ほかの素体を足す", newSlotName);
-                using (new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(newSlotName)))
+                if (GUILayout.Button("＋ 素体を追加"))
                 {
-                    if (GUILayout.Button("追加", GUILayout.Width(48)))
-                    {
-                        var n = newSlotName.Trim();
-                        if (!extraSlots.Contains(n)) extraSlots.Add(n);
-                        newSlotName = "";
-                        GUI.FocusControl(null);
-                    }
+                    bodies.Add(new BodyDef("新しい素体", 1f));
+                    changed = true;
+                }
+                if (GUILayout.Button("初期値に戻す"))
+                {
+                    BodyList.ResetToDefaults();
+                    bodies = BodyList.Load();
+                    GUI.FocusControl(null);
                 }
             }
+            if (changed) BodyList.Save(bodies);
         }
     }
 }

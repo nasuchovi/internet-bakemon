@@ -163,7 +163,7 @@ namespace BodyScaleFit
             return FindShallowest(avatar.transform, t => t.name.Equals("Armature", StringComparison.OrdinalIgnoreCase));
         }
 
-        static Transform FindHips(GameObject avatar)
+        public static Transform FindHips(GameObject avatar)
         {
             var animator = avatar.GetComponent<Animator>();
             if (animator != null && animator.avatar != null && animator.avatar.isHuman)
