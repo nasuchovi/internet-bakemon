@@ -3886,7 +3886,7 @@ function prepareYear(s) {
       ]));
     }
   }
-  // 節目の賭け（数年に一度）
+  // 賭けどころ（数年に一度）
   if (!s.branchThisYear && a >= 16 && (s.flags.kakeAt || -99) <= a - KAKE_GAP && R() < KAKE_P) bk(chKake(s));
   q.push(() => planPrompt(s));
 }
@@ -4501,7 +4501,7 @@ function callbacks(s) {
     if (R() < c.p) { s.flags["cb_" + c.id] = 1; c.fx(s, m); return; }
   }
 }
-/* ---------------- 節目の賭け：重みのある選択（その場の結果と、何年か後の後日談） ---------------- */
+/* ---------------- 賭けどころ：重みのある選択（その場の結果と、何年か後の後日談） ---------------- */
 // 数年に一度、その身分・年齢・土地・年に合った、賭けるもののある選択を出す。選んだ道の結果は、kkL に積んでおき、何年か後に返す
 const KAKE_GAP = 2, KAKE_P = 1, KAKE_AGAIN = 7;
 function kkSet(st, id, key, g0, g1, v) { (st.flags.kkL = st.flags.kkL || []).push({ id, k: key, y: st.year, due: st.year + g0 + Math.floor(R() * (g1 - g0 + 1)), v: v || 0 }); }
@@ -4532,14 +4532,14 @@ const RYOTO_NAME = { j: "持明院統（後深草院の家）", d: "大覚寺統
 const KAKE = [
   { id: "tera", when: (s) => s.age >= 22 && ["kyomin", "nomin", "gyomin", "gozoku", "gokenin", "kanjin", "kugutsu"].includes(s.st) && !!kidOf(s, 6, 11, "m") && !s.flags.ev_chigo,
     build: (s) => { const c = kidOf(s, 6, 11, "m"), cost = Math.round(Math.max(1, sc(s)) * 1.2 * 10) / 10;
-      return { title: "節目の賭け ― 子を寺へ", lead: "数え" + kazoe(s.year - c.y + 1) + "になった息子「" + childName(c, s.year) + "」を、寺に預けて読み書きを学ばせたいと思います。寺への謝礼と、子の食い扶持がかかります。家の働き手は、一人減ります。", src: SRC_TERA, options: [
+      return { title: "子を寺へ", lead: "数え" + kazoe(s.year - c.y + 1) + "になった息子「" + childName(c, s.year) + "」を、寺に預けて読み書きを学ばせたいと思います。寺への謝礼と、子の食い扶持がかかります。家の働き手は、一人減ります。", src: SRC_TERA, options: [
         { label: "借りてでも、謝礼を包んで寺に預ける", desc: "財↓（" + fmtW(cost) + "。足りなければ借りる）　字を覚えれば、いずれ家の助けに。寺に残ってしまうことも", apply: (st) => { const k = kidOf(st, 6, 11, "m"); if (k) { k.out = 1; k.tera = 1; } const b = kkPay(st, cost); kkSet(st, "tera", "y", 5, 9); return ["息子を寺に預けました。謝礼に、財 " + fmtW(cost) + " を包みました。" + b + "帰ってくるたびに、難しい字を一つずつ覚えてきます。"]; } },
         { label: "家で働かせる", desc: "財は減らない　字は読めないまま育つ", apply: (st) => { kkSet(st, "tera", "n", 7, 11); return ["家で働かせることにしました。字は読めなくても、鍬は持てます。"]; } }
       ] }; },
     later: { y: (s) => { if (R() < 0.65) { adj(s, { en: 4, sai: 2 }); kkWin(s); return ["寺に預けた息子が、読み書きを覚えて帰ってきました。" + (isBuke(s) ? "惣領から届いた譲り状の文言の落とし穴を、一行で見抜きました。" : "地頭の代官が持ってきた証文の嘘を、一行で見抜きました。"), "good"]; } adj(s, { toku: 4 }); return ["寺に預けた息子は、そのまま出家することになりました。家には戻りませんが、毎朝の勤行で、あなたの家の名を読み上げてくれるそうです。", "n"]; },
       n: (s) => { if (R() < 0.5) { adj(s, { w: -0.4 * Math.max(1, sc(s)), en: -1 }); return ["読み書きのできる者が、家に一人もいません。差し出された証文の中身が分からないまま、言われるとおりに印をつけました。あとで、割り当てが増えていました。", "bad"]; } return ["息子は、すっかり一人前の働き手になりました。字は読めませんが、空を見れば、明日の天気が分かります。", "n"]; } } },
   { id: "kura", when: (s) => s.age >= 24 && !isCity(s) && (yearTags(s).has("famine") || s.flags.badY === s.year - 1) && s.wealth >= 2 * Math.max(1, sc(s)) && ((s.st === "nomin" && (s.flags.myoshu || (s.tier && s.tier.id === "myoshu" && s.st === s.birthStatus))) || s.st === "gozoku" || (s.st === "gokenin" && (s.sex === "m" || s.flags.gokeHead))),
-    build: (s) => ({ title: "節目の賭け ― 蔵を開くか", lead: "凶作で、村の百姓たちの蓄えが尽きかけています。あなたの家の蔵には、まだ米があります。門の前に、人が集まり始めました。", src: SRC_KURA, options: [
+    build: (s) => ({ title: "蔵を開くか", lead: "凶作で、村の百姓たちの蓄えが尽きかけています。あなたの家の蔵には、まだ米があります。門の前に、人が集まり始めました。", src: SRC_KURA, options: [
       { label: "蔵を開き、返せない者の分は免じる", desc: "財↓↓ 徳↑↑ 縁↑　恩は、いつか返ってくるかもしれない", apply: (st) => { const c = Math.round(Math.max(1 * sc(st), st.wealth * 0.2) * 10) / 10; st.wealth -= c; adj(st, { toku: 5, en: 3 }); kkSet(st, "kura", "a", 2, 5); return ["蔵を開き、米を分けました（財 −" + fmtW(c) + "）。返せない者の分は、免じると言いました。門の前の列は、日が暮れても短くなりませんでした。"]; } },
       { label: "利息をつけて米を貸す（出挙）", desc: "財↓　秋に利息つきで戻る見込み。返せずに村を捨てる者も出る", apply: (st) => { const c = Math.round(Math.max(0.6 * sc(st), st.wealth * 0.12) * 10) / 10; st.wealth -= c; kkSet(st, "kura", "b", 1, 2, c); return ["利息をつけて米を貸しました（財 −" + fmtW(c) + "）。借りた者の名を、帳面に一人ずつ書きつけました。"]; } },
       { label: "蔵を閉じ、門を固める", desc: "財は守れる 徳↓　恨みを買う", apply: (st) => { adj(st, { toku: -3 }); kkSet(st, "kura", "c", 1, 4); return ["蔵を閉じ、門を固めました。夜、門の外で、子どもの泣く声がしていました。"]; } }
@@ -4548,14 +4548,14 @@ const KAKE = [
       b: (s, rec) => { if (R() < 0.55) { s.wealth += rec.v * 1.3; kkWin(s); return ["秋になり、出挙の米が利息をつけて戻ってきました（財 +" + fmtW(rec.v * 1.3) + "）。返しに来た者たちは、目を合わせませんでした。", "good"]; } s.wealth += rec.v * 0.3; adj(s, { en: -2 }); return ["米を貸した百姓の何人かが、返せずに村から逃げました。戻ってきたのは、貸した米の三割ほどです。帳面の名だけが残りました。", "bad"]; },
       c: (s) => { if (R() < 0.45) { const c = Math.min(Math.max(0, s.wealth) * 0.1, 1 * sc(s)); s.wealth -= c; adj(s, { en: -3 }); return ["凶作の年に蔵を閉じたあなたの家に、夜、火のついた藁が投げ込まれました。納屋が一つ焼けました" + (c > 0 ? "（財 −" + fmtW(c) + "）" : "") + "。誰がやったかは、分かりません。分かっても、どうにもなりません。", "bad"]; } adj(s, { en: -1 }); return ["凶作の年に蔵を閉じたことを、誰も口にはしません。ただ、村の寄り合いで、あなたの隣に座る者がいなくなりました。", "bad"]; } } },
   { id: "atome", when: (s) => s.sex === "m" && s.age >= 18 && s.age <= 55 && s.year <= 1340 && (s.st === "bushi" || s.st === "gozoku" || (s.st === "gokenin" && !s.flags.soryoNow)),
-    build: (s) => ({ title: "節目の賭け ― 跡目争い", lead: s.st === "bushi" ? "主人の家で、亡くなった先代の跡目をめぐって、嫡子の兄と、器量を見込まれた弟が争っています。郎従たちも、二つに割れました。" : "一族の惣領が亡くなり、跡目をめぐって、嫡子の兄と、器量を見込まれた弟が争っています。庶子のあなたも、どちらにつくかを決めなければなりません。", src: SRC_ATOME, options: [
+    build: (s) => ({ title: "跡目争い", lead: s.st === "bushi" ? "主人の家で、亡くなった先代の跡目をめぐって、嫡子の兄と、器量を見込まれた弟が争っています。郎従たちも、二つに割れました。" : "一族の惣領が亡くなり、跡目をめぐって、嫡子の兄と、器量を見込まれた弟が争っています。庶子のあなたも、どちらにつくかを決めなければなりません。", src: SRC_ATOME, options: [
       { label: "嫡子の兄につく", desc: "勝てば縁↑ 武功。負ければ縁↓↓ " + (s.st === "gokenin" ? "郷を取り上げられることも" : "居場所を失うことも"), apply: (st) => { kkSet(st, "atome", "a", 1, 2); return ["嫡子の兄の側につくと、はっきり言いました。弟の側の者たちが、黙って席を立ちました。"]; } },
       { label: "器量のある弟につく", desc: "勝ち目は少し低いが、勝てば見返りも大きい。負ければ縁↓↓", apply: (st) => { kkSet(st, "atome", "b", 1, 2); return ["器量のある弟の側につきました。兄の側の者たちは、あなたの顔を覚えたようです。"]; } },
       { label: "どちらにもつかない", desc: "縁↓　どちらが勝っても、重くは扱われない", apply: (st) => { adj(st, { en: -2 }); kkSet(st, "atome", "c", 2, 3); return ["どちらにもつかないことにしました。両方から、目をそらされました。"]; } }
     ] }),
     later: { a: (s) => atomeWin(s, 0.55, 3), b: (s) => atomeWin(s, 0.42, 6), c: (s) => { adj(s, { en: -2 }); return ["跡目争いのとき、どちらにもつかなかったあなたを、新しい" + (s.st === "bushi" ? "主人" : "惣領") + "は、ことあるごとに後回しにします。", "bad"]; } } },
   { id: "yakeato", when: (s) => s.flags.fireY === s.year - 1 && isCity(s) && s.age >= 18 && !["so", "genin", "hinin"].includes(s.st),
-    build: (s) => ({ title: "節目の賭け ― 焼け跡", lead: "去年の火事で焼けた家の跡に、まだ灰が残っています。同じ場所に建て直すか、別の" + (s.region === "kamakura" ? "谷" : "町") + "へ移るか、決めなければなりません。", src: SRC_YAKE, options: [
+    build: (s) => ({ title: "焼け跡", lead: "去年の火事で焼けた家の跡に、まだ灰が残っています。同じ場所に建て直すか、別の" + (s.region === "kamakura" ? "谷" : "町") + "へ移るか、決めなければなりません。", src: SRC_YAKE, options: [
       { label: "借りてでも、同じ場所に建て直す", desc: "財↓↓（足りなければ借りる）　顔なじみと隣が戻る。また焼けることも", apply: (st) => { const c = Math.round(1.5 * Math.max(1, sc(st)) * 10) / 10; const b = kkPay(st, c); kkSet(st, "yakeato", "a", 2, 5); return ["同じ場所に建て直すことにしました（財 −" + fmtW(c) + "）。" + b + "焼け跡に、新しい柱が立ちました。"]; } },
       { label: "焼け残った材木で、小さく建てる", desc: "財↓ 体↓　しのげるが、住み心地は悪い", apply: (st) => { const c = Math.round(0.5 * Math.max(1, sc(st)) * 10) / 10; st.wealth -= c; adj(st, { hp: -3 }); kkSet(st, "yakeato", "b", 2, 4); return ["焼け残った材木を拾い集めて、小さな家を建てました（財 −" + fmtW(c) + "）。柱が一本、黒いままです。"]; } },
       { label: "別の" + (s.region === "kamakura" ? "谷" : "町") + "へ移る", desc: "縁↓ 財↓　一からやり直し。火の出にくい所かもしれない", apply: (st) => { const c = Math.round(0.8 * Math.max(1, sc(st)) * 10) / 10; st.wealth -= c; adj(st, { en: -3 }); kkSet(st, "yakeato", "c", 2, 5); return ["焼け跡を離れ、別の" + (st.region === "kamakura" ? "谷" : "町") + "に移りました（財 −" + fmtW(c) + "）。隣の家の名も、まだ覚えていません。"]; } }
@@ -4564,63 +4564,63 @@ const KAKE = [
       b: (s) => { adj(s, { hp: -1 }); return ["焼け残りの材木で建てた家にも、慣れました。隙間風には、慣れません。", "n"]; },
       c: (s) => { if (R() < 0.6) { adj(s, { en: 3 }); kkWin(s); return ["移った先の" + (s.region === "kamakura" ? "谷" : "町") + "で、新しい顔なじみができました。前の町のことは、あまり思い出さなくなりました。", "good"]; } const c = Math.min(Math.max(0, s.wealth) * 0.15, 1 * Math.max(1, sc(s))); s.wealth -= c; return ["移った先の町でも、火事がありました。今度は、隣の家まででした" + (c > 0 ? "（財 −" + fmtW(c) + "）" : "") + "。", "bad"]; } } },
   { id: "tanomoshi", w: 0.6, max: 3, when: (s) => s.age >= 20 && s.age <= 55 && s.year >= 1232 && ["kyomin", "nomin", "gyomin", "gozoku", "kugutsu"].includes(s.st) && s.wealth > -1,
-    build: (s) => ({ title: "節目の賭け ― 頼母子の講", lead: "近所の者たちが、頼母子（無尽）の講を作るそうです。皆で毎年少しずつ銭を出し合い、くじで順番に、まとめて受け取ります。あなたも誘われました。", src: SRC_TANOMOSHI, options: [
+    build: (s) => ({ title: "頼母子の講", lead: "近所の者たちが、頼母子（無尽）の講を作るそうです。皆で毎年少しずつ銭を出し合い、くじで順番に、まとめて受け取ります。あなたも誘われました。", src: SRC_TANOMOSHI, options: [
       { label: "講に入る", desc: "財↓（掛け金）　順番が来れば、まとめて受け取れる。講の親が銭を持って逃げることも", apply: (st) => { const c = Math.round(0.6 * Math.max(1, sc(st)) * 10) / 10; st.wealth -= c; adj(st, { en: 1 }); kkSet(st, "tanomoshi", "a", 2, 5, c); return ["講に入り、掛け金を出しました（財 −" + fmtW(c) + "）。講の仲間の名を、一人ずつ覚えました。"]; } },
       { label: "入らない", desc: "縁↓　銭は手元に残る", apply: (st) => { adj(st, { en: -1 }); return ["入らないことにしました。講の集まりの日は、家にいても、なんとなく外が気になります。"]; } }
     ] }),
     later: { a: (s, rec) => { const r = R(); if (r < 0.6) { s.wealth += rec.v * 1.6; adj(s, { en: 2 }); kkWin(s); return ["頼母子の講で、あなたの番が回ってきました（財 +" + fmtW(rec.v * 1.6) + "）。まとまった銭で、傷んでいた屋根を直せました。", "good"]; } if (r < 0.85) { adj(s, { en: 1 }); return ["頼母子の講の親が、集めた銭を持って姿を消しました。講の仲間たちと、顔を見合わせました。仲間の顔だけは、前よりよく覚えています。", "bad"]; } s.wealth += rec.v * 0.5; return ["講の仲間の一人が掛け金を払えなくなり、講は立ち消えになりました。出した銭の半分だけ、戻ってきました。", "n"]; } } },
   { id: "chinzei", when: (s) => s.st === "gokenin" && (s.sex === "m" || s.flags.gokeHead) && ["togoku", "kamakura"].includes(s.region) && s.year >= 1271 && s.year <= 1284 && s.age >= 20 && s.age <= 60 && (s.flags.shoryo || 0) >= 2,
-    build: (s) => ({ title: "節目の賭け ― 鎮西へ下る", lead: "執権の北条時宗が、鎮西（九州）に所領を持つ東国の御家人に、自ら下って異国の備えにつけと命じました。あなたの一族も、鎮西に郷を一つ持っています。", src: SRC_CHINZEI, options: [
+    build: (s) => ({ title: "鎮西へ下る", lead: "執権の北条時宗が、鎮西（九州）に所領を持つ東国の御家人に、自ら下って異国の備えにつけと命じました。あなたの一族も、鎮西に郷を一つ持っています。", src: SRC_CHINZEI, options: [
       { label: "一族を連れて、鎮西の郷に下る", desc: "財↓ 縁↑　蒙古の矢面に立つ。根を張れば、新しい家の始まりに", apply: (st) => { const c = 2 * sc(st); const b = kkPay(st, c); st.region = "kyushu"; adj(st, { en: 3 }); kkSet(st, "chinzei", "a", 4, 8); return ["一族と郎従を連れて、鎮西の郷に下りました（財 −" + fmtW(c) + "）。" + b + "博多の浜からは、海の向こうは見えません。見えないのが、かえって落ち着きません。"]; } },
       { label: "庶子の弟を代わりに下らせる", desc: "財↓　東国に残れる。遠くの弟が、いずれ自立するかも", apply: (st) => { const c = 1 * sc(st); st.wealth -= c; kkSet(st, "chinzei", "b", 3, 8); return ["庶子の弟に、鎮西の郷へ下ってもらうことにしました。旅の支度は、あなたが持ちました（財 −" + fmtW(c) + "）。"]; } }
     ] }),
     later: { a: (s) => { if (R() < 0.65) { adj(s, { en: 3 }); s.flags.farShoryo = 1; kkWin(s); return ["鎮西の郷に下って数年。土地の百姓とも話が通じるようになり、郷の年貢がきちんと届くようになりました。この土地の家の、一代目になりそうです。", "good"]; } adj(s, { en: -2 }); return ["鎮西の郷では、土地の荘官と境をめぐって揉め続けています。東国の言葉は、ここでは、よそ者の言葉です。", "bad"]; },
       b: (s) => { if (R() < 0.5 && (s.flags.shoryo || 0) >= 2) { s.flags.shoryo -= 1; adj(s, { en: -1 }); return ["鎮西に下った弟が、遠く離れていることを理由に幕府に申し出て、惣領のあなたから独立しました。鎮西の郷は、弟の家のものになりました。", "bad"]; } adj(s, { en: 1 }); kkWin(s); return ["鎮西に下った弟から、文が届きました。異国警固の番役は無事に務めているそうです。郷の年貢も、少しずつ届くようになりました。", "good"]; } } },
   { id: "ryoto", when: (s) => ["kugyo", "kizoku", "kanjin"].includes(s.st) && s.region === "kyo" && s.year >= 1272 && s.year <= 1316 && s.age >= 18 && s.age <= 60 && !s.flags.ryoto && ((s.sex === "m" && s.flags.genpuku) || (s.sex === "f" && s.flags.nyobo)),
-    build: (s) => ({ title: "節目の賭け ― 二つの皇統", lead: "後嵯峨法皇が亡くなってから、後深草院の家（持明院統）と、亀山院の家（大覚寺統）が、皇位と院政をめぐって張り合っています。どちらの御所に出入りするかで、この先が変わります。", src: SRC_RYOTO, options: [
+    build: (s) => ({ title: "二つの皇統", lead: "後嵯峨法皇が亡くなってから、後深草院の家（持明院統）と、亀山院の家（大覚寺統）が、皇位と院政をめぐって張り合っています。どちらの御所に出入りするかで、この先が変わります。", src: SRC_RYOTO, options: [
       { label: "持明院統（後深草院の家）に仕える", desc: "院政を執る側になれば縁↑↑ 叙位に近づく。外れれば冷や飯（入れ替わりの年に返ってくる）", apply: (st) => { st.flags.ryoto = "j"; adj(st, { en: 1 }); return ["後深草院の御所に、足しげく通うことにしました。"]; } },
       { label: "大覚寺統（亀山院の家）に仕える", desc: "院政を執る側になれば縁↑↑ 叙位に近づく。外れれば冷や飯（入れ替わりの年に返ってくる）", apply: (st) => { st.flags.ryoto = "d"; adj(st, { en: 1 }); return ["亀山院の御所に、足しげく通うことにしました。"]; } },
       { label: "どちらにも深入りしない", desc: "大きな得も損もない", apply: (st) => { st.flags.ryoto = "n"; return ["どちらの御所にも、同じくらい顔を出すことにしました。同じくらい、覚えられていません。"]; } }
     ] }) },
   { id: "moshijo", when: (s) => s.st === "nomin" && !isCity(s) && s.year >= 1220 && s.year <= 1333 && s.age >= 20 && s.age <= 60 && !(s.flags.guard > 0),
-    build: (s) => ({ title: "節目の賭け ― 百姓の申状", lead: "地頭の代官が、決まりにない夫役や材木の運び出しを、百姓に押しつけています。村の者たちが、地頭の非法を荘園領主に訴える申状を書き、名を連ねる者を集めています。", src: SRC_MOSHIJO, options: [
+    build: (s) => ({ title: "百姓の申状", lead: "地頭の代官が、決まりにない夫役や材木の運び出しを、百姓に押しつけています。村の者たちが、地頭の非法を荘園領主に訴える申状を書き、名を連ねる者を集めています。", src: SRC_MOSHIJO, options: [
       { label: "申状に名を連ねる", desc: "縁↑　訴えが通れば非法が止む。地頭ににらまれることも", apply: (st) => { adj(st, { en: 2 }); kkSet(st, "moshijo", "a", 1, 3); return ["申状に、名を連ねました。字の書ける者が、あなたの名を書いてくれました。"]; } },
       { label: "名を連ねずにおく", desc: "何も起きない……かもしれない", apply: (st) => { kkSet(st, "moshijo", "b", 2, 4); return ["名を連ねずにおきました。申状を持って回っていた者は、何も言わずに次の家へ行きました。"]; } }
     ] }),
     later: { a: (s) => { const r = R(); if (r < 0.45) { s.flags.guard = 5; adj(s, { en: 3 }); kkWin(s); return ["荘園領主が地頭を問いただし、決まりにない夫役は止められました。申状に名を連ねた者たちで、こっそり祝い酒を飲みました。", "good"]; } if (r < 0.75) { adj(s, { hp: -5, w: -0.4 }); return ["申状に名を連ねた者の家に、地頭の代官が次々にやって来て、難癖をつけていきました。あなたの家にも来ました。", "bad"]; } return ["申状の返事は、まだありません。荘園領主は、遠い京にいます。", "n"]; },
       b: (s) => { if (R() < 0.5) { adj(s, { en: -2 }); return ["申状に名を連ねなかったことを、村の者たちは覚えていました。用水の番の順番が、あなたの家だけ夜中になりました。", "bad"]; } return null; } } },
   { id: "kanjinso", when: (s) => s.st === "so" && s.sex === "m" && s.age >= 25 && s.age <= 55,
-    build: (s) => ({ title: "節目の賭け ― 勧進の旅", lead: "大水で落ちた橋を架け直すため、勧進帳を持って国々を回る聖を、寺が探しています。何年もかかる旅で、集まらなければ、橋は架かりません。", src: SRC_KANJINSO, options: [
+    build: (s) => ({ title: "勧進の旅", lead: "大水で落ちた橋を架け直すため、勧進帳を持って国々を回る聖を、寺が探しています。何年もかかる旅で、集まらなければ、橋は架かりません。", src: SRC_KANJINSO, options: [
       { label: "勧進帳を携えて、国々を回る", desc: "体↓ 道中が危うい　橋が架かれば徳↑↑ 縁↑。集まらないことも", apply: (st) => { adj(st, { hp: -4 }); addRisk(st, 0.01, "勧進の旅の途中で", "峠の向こうの村まで、あと半日でした。"); kkSet(st, "kanjinso", "a", 3, 6); return ["勧進帳を携えて、国々を回り始めました。門前で断られた数は、数えないことにしました。"]; } },
       { label: "寺に残って、経を読む", desc: "何も起きない", apply: () => ["寺に残りました。橋のことは、毎朝の経の中で祈ることにしました。"] }
     ] }),
     later: { a: (s) => { if (R() < 0.6) { adj(s, { toku: 6, en: 4 }); kkWin(s); return ["あなたが勧進して回った橋が、架かりました。渡り初めの日、橋のたもとに、寄進した人々の名を書いた札が立ちました。", "good"]; } adj(s, { toku: 2 }); return ["勧進は、思ったほど集まりませんでした。橋は、川の半分まで架かっています。", "n"]; } } },
   { id: "kariage", when: (s) => s.st === "kyomin" && isCity(s) && s.age >= 20 && s.age <= 50 && s.wealth > -1 && !(s.tier && s.tier.id === "kashiage" && s.st === s.birthStatus),
-    build: (s) => ({ title: "節目の賭け ― 借上の銭", lead: "借上が、銭を貸そうと言っています。仕入れを増やせば、見世棚も大きくできます。利息は、なかなかのものです。", src: SRC_KARIAGE, options: [
+    build: (s) => ({ title: "借上の銭", lead: "借上が、銭を貸そうと言っています。仕入れを増やせば、見世棚も大きくできます。利息は、なかなかのものです。", src: SRC_KARIAGE, options: [
       { label: "借りて、仕入れを増やす", desc: "いま財↑　いずれ利息つきで返す。売れ残れば、借りだけが残る", apply: (st) => { st.wealth += 2; kkSet(st, "kariage", "a", 1, 3, 2); return ["借上から銭を借り、仕入れを増やしました（財 +2）。証文の利息の欄は、見ないことにしました。"]; } },
       { label: "手持ちの銭だけで商う", desc: "何も起きない", apply: () => ["手持ちの銭だけで商うことにしました。見世棚は、去年と同じ大きさです。"] }
     ] }),
     later: { a: (s, rec) => { if (R() < 0.55) { s.wealth += rec.v * 1.6 - rec.v * 1.3; kkWin(s); return ["借りた銭で仕入れた品が、よく売れました。利息をつけて返しても、少し手元に残りました（財 +" + fmtW(rec.v * 0.3) + "）。", "good"]; } s.wealth += rec.v * 0.4 - rec.v * 1.3; return ["仕入れた品が、売れ残りました。借上は、利息の日を一日も間違えませんでした（財 −" + fmtW(rec.v * 0.9) + "）。", "bad"]; } } },
   { id: "menoto", when: (s) => s.sex === "f" && ["kanjin", "kizoku", "gokenin", "gozoku"].includes(s.st) && s.married && s.age >= 17 && s.age <= 36 && !!kidOf(s, 0, 1),
-    build: (s) => ({ title: "節目の賭け ― 乳母に", lead: "生まれたばかりの子がいるあなたに、" + (isBuke(s) ? "一族の惣領の家から、生まれた若君の乳母にと声がかかりました。乳母の家は、主家の後ろ盾になります。" : "公卿の家から、生まれた若君の乳母にと声がかかりました。"), src: SRC_MENOTO, options: [
+    build: (s) => ({ title: "乳母に", lead: "生まれたばかりの子がいるあなたに、" + (isBuke(s) ? "一族の惣領の家から、生まれた若君の乳母にと声がかかりました。乳母の家は、主家の後ろ盾になります。" : "公卿の家から、生まれた若君の乳母にと声がかかりました。"), src: SRC_MENOTO, options: [
       { label: "乳母に上がる", desc: "縁↑↑　乳母子との絆が、いずれ家を助ける。主家が傾けば、一緒に傾く", apply: (st) => { adj(st, { en: 4 }); kkSet(st, "menoto", "a", 8, 14); return ["若君の乳母に上がりました。わが子と若君を、同じ膝で育てることになりました。"]; } },
       { label: "自分の子を育てる", desc: "何も起きない", apply: () => ["断って、自分の子を育てることにしました。"] }
     ] }),
     later: { a: (s) => { if (R() < 0.7) { adj(s, { en: 5 }); kkWin(s); return ["乳母として育てた若君が、一人前になりました。あなたの子を、乳母子として、いつもそばに置いてくれます。", "good"]; } adj(s, { en: -4 }); return ["乳母として仕えた主家が、争いに敗れて傾きました。乳母の家も、肩身が狭くなりました。", "bad"]; } } },
   { id: "areta", when: (s) => (s.st === "nomin" || s.st === "gozoku") && !isCity(s) && s.age >= 20 && s.age <= 50 && s.wealth > -1,
-    build: (s) => ({ title: "節目の賭け ― 荒れ田を開く", lead: "村はずれに、" + (s.year >= 1232 ? "飢饉で耕す者のいなくなった" : "長く放っておかれた") + "荒れ田があります。開き直して耕せば、あなたの家の田になります。ただ、人手と種もみと、何年かの辛抱が要ります。", src: SRC_ARETA, options: [
+    build: (s) => ({ title: "荒れ田を開く", lead: "村はずれに、" + (s.year >= 1232 ? "飢饉で耕す者のいなくなった" : "長く放っておかれた") + "荒れ田があります。開き直して耕せば、あなたの家の田になります。ただ、人手と種もみと、何年かの辛抱が要ります。", src: SRC_ARETA, options: [
       { label: "借りてでも人を雇い、荒れ田を開き直す", desc: "財↓↓（足りなければ借りる） 体↓　田になれば以後ずっと財↑。大水で流されることも", apply: (st) => { const c = Math.round(2.5 * Math.max(1, sc(st)) * 10) / 10; const b = kkPay(st, c); adj(st, { hp: -3 }); kkSet(st, "areta", "a", 2, 4); return ["人を雇い、荒れ田の草を焼き、畦を築き直しました（財 −" + fmtW(c) + "）。" + b + "最初の年の稲は、まばらにしか育ちませんでした。"]; } },
       { label: "やめておく", desc: "何も起きない", apply: () => ["やめておきました。荒れ田には、今年も薄が揺れています。"] }
     ] }),
     later: { a: (s) => { if (R() < 0.6) { s.flags.land = (s.flags.land || 0) + 1; kkWin(s); return ["開き直した荒れ田に、ようやく稲が揃って実りました。この田は、もうあなたの家の田です。", "good"]; } adj(s, { en: 1 }); return ["開き直した田は、大水で畦ごと流されました。また、薄の原に戻りました。手伝ってくれた者たちが、黙って肩を叩いてくれました。", "bad"]; } } },
   { id: "segyo", when: (s) => s.st === "so" && s.age >= 20 && (hardYear(s) || yearTags(s).has("famine") || yearTags(s).has("epidemic") || s.flags.badY === s.year - 1),
-    build: (s) => ({ title: "節目の賭け ― 門前の人々", lead: "飢えと病の人々が、寺の門前に集まっています。粥を炊いて施し、病人を寺に入れて看るか、門を閉ざすか。看病すれば、病がうつるかもしれません。", src: SRC_SEGYO, options: [
+    build: (s) => ({ title: "門前の人々", lead: "飢えと病の人々が、寺の門前に集まっています。粥を炊いて施し、病人を寺に入れて看るか、門を閉ざすか。看病すれば、病がうつるかもしれません。", src: SRC_SEGYO, options: [
       { label: "粥を施し、病人を看る", desc: "徳↑↑ 体↓ 病がうつることも　救われた者が、いつか訪ねてくるかも", apply: (st) => { adj(st, { toku: 5, hp: -3 }); addRisk(st, 0.015, "看病していた病人の病がうつって", "最後まで、粥の鍋のそばにいました。"); kkSet(st, "segyo", "a", 3, 7); return ["門を開き、粥を炊いて施しました。病人を寺の一間に寝かせ、夜通し看ました。"]; } },
       { label: "門を閉ざし、経を読む", desc: "徳↓　寺の蓄えは守れる", apply: (st) => { adj(st, { toku: -3 }); return ["門を閉ざし、経を読みました。門の外の声は、経の声より大きく聞こえました。"]; } }
     ] }),
     later: { a: (s) => { if (R() < 0.65) { adj(s, { en: 4, toku: 2 }); kkWin(s); return ["何年か前の飢えの年、門前で粥を受けたという者が、寺を訪ねてきました。今は、隣の郷で田を耕しているそうです。籾を一俵、置いていきました。", "good"]; } return ["あの年に看た病人たちのうち、何人が生き延びたのかは、分かりません。名を聞いておけばよかったと、ときどき思います。", "n"]; } } },
   { id: "zenkoji", w: 0.5, max: 2, when: (s) => s.age >= 25 && s.age <= 62 && !["genin"].includes(s.st) && !isNoble(s) && s.year >= 1200 && s.wealth > -1,
-    build: (s) => ({ title: "節目の賭け ― 善光寺参り", lead: "信濃の善光寺へ参る人々の一行に、加わらないかと誘われました。鎌倉の武士たちの間でも、評判の寺です。旅の費えは、安くありません。", src: SRC_ZENKOJI, options: [
+    build: (s) => ({ title: "善光寺参り", lead: "信濃の善光寺へ参る人々の一行に、加わらないかと誘われました。鎌倉の武士たちの間でも、評判の寺です。旅の費えは、安くありません。", src: SRC_ZENKOJI, options: [
       { label: "借りてでも、一行に加わる", desc: "財↓ 体↓ 道中が危うい　徳↑↑ 旅の縁が、いずれ返ってくることも", apply: (st) => { const c = Math.round(0.8 * Math.max(1, sc(st)) * 10) / 10; const b = kkPay(st, c); adj(st, { toku: 5, hp: -3 }); addRisk(st, 0.006, "善光寺参りの道中で", "碓氷の峠は、思ったより寒かったのです。"); kkSet(st, "zenkoji", "a", 2, 5); return ["善光寺に参りました（財 −" + fmtW(c) + "）。" + b + "内陣の暗がりで、隣の見知らぬ人と、手を取り合って歩きました。"]; } },
       { label: "やめておく", desc: "何も起きない", apply: () => ["やめておきました。一行は、にぎやかに出かけていきました。"] }
     ] }),
@@ -4761,7 +4761,7 @@ const ERA_GOALS = [
   { id: "bakumetsu", label: "鎌倉の幕府の終わり（1333年）を、見届ける", test: (x) => x.by <= 1333 && x.dy > 1333 },
   { id: "kg3", label: "大きな出来事を、三つくぐり抜ける", test: (x) => (x.kg || []).length >= 3 },
   { id: "top", label: "立場の段の、いちばん上に立つ", test: (x) => !!x.top },
-  { id: "kake", label: "節目の賭けで、実りを得る", test: (x) => (x.kw || 0) > 0 },
+  { id: "kake", label: "賭けどころで、実りを得る", test: (x) => (x.kw || 0) > 0 },
   { id: "mago", label: "孫の顔を見る", test: (x) => (x.mago || 0) > 0 },
   { id: "rokuju", label: "数え六十を越えて生きる", test: (x) => (x.ky || 0) > 60 }
 ];
@@ -5456,7 +5456,7 @@ const api = {
   histMeta: (i) => { const h = HIST[i]; if (!h || !h.t || h.k !== "hist") return null; return { y: Array.isArray(h.y) ? h.y[0] : h.y }; },
   HIST_IDS: HIST.map((h, i) => h.t && h.k === "hist" ? i : -1).filter(i => i >= 0),
   riskOf, yojoInfo, yojo, planHint, TIERS, riseShort,
-  // 手触り：節目の賭け・くぐり抜けたもの・小さな喜び・時代のめあて・初回の守り（tests/check.js から確かめる）
+  // 手触り：賭けどころ・くぐり抜けたもの・小さな喜び・時代のめあて・初回の守り（tests/check.js から確かめる）
   ERA_GOALS: ERA_GOALS.map(g => ({ id: g.id, label: g.label })), eraGoals, KAKE_IDS: KAKE.map(k => k.id), JOY_IDS: JOYS.map(j => j.id),
   _feel: { KAKE, kakeEligible, chKake, kakeLater, JOYS, joyYear, kgLabel, KG_NAME, RYOTO_SWAP, atTop, guardLine, SMALL }, HIST_COUNT: HIST.filter(h => h.t && h.k === "hist").length, histTitle: (i) => { const h = HIST[i]; if (!h) return ""; const m = (h.t.match(/（([^）]*)）/g) || []).pop(); return (Array.isArray(h.y) ? h.y[0] : h.y) + "年 " + (m ? m.slice(1, -1) : h.t.slice(0, 14) + "…"); }, spouseName, childName, makeName, nameOf
 };

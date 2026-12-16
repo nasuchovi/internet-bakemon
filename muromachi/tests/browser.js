@@ -7,7 +7,7 @@
    - 幅320pxで横にはみ出さないこと
    - 家を継ぐ：過去帳の「家を継ぐ」→家督の画面→跡取りの一生、家の綴り、表紙の案内、次の時代のページへの受け渡し
    - 孫が継ぐ：過去帳の孫のボタン→家督の画面（祖父・祖母）、綴りの「家」の家系図（継がなかった代・跡取りの印）を幅320pxで
-   - 手触り：初回の守りの一行（初めての一生だけ）、次の時代までの年数、段の積もりと要るもの、節目の賭けの画面、
+   - 手触り：初回の守りの一行（初めての一生だけ）、次の時代までの年数、段の積もりと要るもの、賭けどころの画面、
      過去帳の「くぐり抜けたもの」、図鑑の「めあて」を幅320pxと390pxで
 ========================================================= */
 "use strict";
@@ -167,7 +167,7 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
   const dexT = (await p.textContent("#paneDex")) || "";
   ok(dexT.includes("めあて") && dexT.includes("家のめあて") && dexT.includes("室町のめあて"), "図鑑に「めあて」の節が出ない");
   ok(await p.evaluate(() => document.querySelectorAll("#paneDex ul.goals li").length >= 9), "図鑑のめあてが足りない");
-  // 一生の画面：次の時代までの年数・段の積もり（数）と要るもの（数でない条件）・節目の賭けの画面
+  // 一生の画面：次の時代までの年数・段の積もり（数）と要るもの（数でない条件）・賭けどころの画面
   for (const w of [320, 390]) {
     await p.setViewportSize({ width: w, height: 700 });
     await p.evaluate(() => { const o = window._origNew || Muromachi.newLife; S = o({ status: "kokujin", sex: "f", year: 1460 }); S.age = 16; S.year = 1476; S.flags.coming = 1; show("life"); hud(); });
@@ -180,10 +180,10 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
     ok(/功 \d+／\d+/.test((await p.textContent("#hRiseNum")) || "") && !(await p.isVisible("#hRiseReq")), w + "px：段の積もり（功）が数で出ない");
     const rb = await p.evaluate(() => { const b = document.getElementById("hRise").getBoundingClientRect(); return b.right <= document.documentElement.clientWidth + 1; });
     ok(rb, w + "px：立場の行が崩れる");
-    // 節目の賭けの画面
+    // 賭けどころの画面
     await p.evaluate(() => { const k = Muromachi._feel.KAKE.find(x => x.id === "k_kumano"); S.age = 40; S.hp = 60; const c = Object.assign({ kind: "kake", evId: k.id }, k.build(S)); S.queue = [c]; openChoice(c); });
-    ok(((await p.textContent("#cKind")) || "") === "節目の賭け" && /賭け：/.test((await p.textContent("#cOpts")) || ""), w + "px：節目の賭けの画面に賭けるものが出ない");
-    ok(await wide(p) <= w, w + "px：節目の賭けの画面が横にはみ出す");
+    ok(((await p.textContent("#cKind")) || "") === "賭けどころ" && /賭け：/.test((await p.textContent("#cOpts")) || ""), w + "px：賭けどころの画面に賭けるものが出ない");
+    ok(await wide(p) <= w, w + "px：賭けどころの画面が横にはみ出す");
     await p.evaluate(() => { document.getElementById("choiceBg").classList.remove("show"); S.queue = []; });
   }
   await p.setViewportSize({ width: 320, height: 640 });
@@ -211,7 +211,7 @@ const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth);
       const o = { status: E.BIRTH_KEYS[i % (E.BIRTH_KEYS.length - 1)] };
       if (year) o.year = year + (i % 15);
       const s = E.autoLife(o), c = E.heirCandidates(s, Ie);
-      if (want === "none" ? c.length : !(c.length && c[0].to === want)) continue;
+      if (want === "none" ? c.length : !(c.length && c[0].to === want && !(c[0].grand || c[0].mago || c[0].gi != null))) continue; // 先頭が孫だと代が二つ進むので、子が先頭の一生を使う
       S = s; if (test) S.test = true; RES = null; finish(); return true;
     }
     return false;

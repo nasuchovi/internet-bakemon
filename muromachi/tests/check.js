@@ -10,7 +10,7 @@
    - 六道輪廻の持ち越し（宿世の傾き）が効いていること
    - 家を継ぐ：跡取りの受け渡し・同じ版と次の版での続き・孫の代・家の綴り（docs/ie.md）
    - 子の結婚と孫・孫が家を継ぐ受け渡し（鎌倉から・江戸へ）・家系図の描画・家業とほかの職への道（docs/ie.md 8〜10）
-   - 遊びの手触り：節目の賭け・くぐり抜けたもの・時代の出来事の絞り込み・めあて・次の時代まで・段の積もり・初回の守り
+   - 遊びの手触り：賭けどころ・くぐり抜けたもの・時代の出来事の絞り込み・めあて・次の時代まで・段の積もり・初回の守り
    問題があれば一覧を出して終了コード1で終わる。
 ========================================================= */
 "use strict";
@@ -543,12 +543,12 @@ const BAL_STAT = [];
     }
   }
 }
-// ---- 遊びの手触り：節目の賭け・くぐり抜けたもの・時代の出来事の絞り込み・めあて・次の時代・段の積もり・初回の守り ----
+// ---- 遊びの手触り：賭けどころ・くぐり抜けたもの・時代の出来事の絞り込み・めあて・次の時代・段の積もり・初回の守り ----
 const FEEL_STAT = [];
 {
   const F = H._feel;
   const grown = (st, sex, age, extra) => { const s = H.newLife({ status: st, sex: sex || "m" }); s.noAlbum = true; s.age = age; s.year = s.birthYear + age; s.flags.coming = 1; s.flags.genpuku = 1; Object.assign(s, extra || {}); return s; };
-  // 1) 節目の賭け：一生のうちに出て、賭けるものと起こりうることが書かれ、後日談が返ってくる
+  // 1) 賭けどころ：一生のうちに出て、賭けるものと起こりうることが書かれ、後日談が返ってくる
   {
     const ids = new Set(); let lives = 0, kake = 0, cb = 0, noBet = 0, adultC = [], ev = {}, evAll = 0, titles = {};
     for (let i = 0; i < 1500; i++) {
@@ -558,7 +558,7 @@ const FEEL_STAT = [];
         const r = H.advance(s);
         if (r.choice) {
           const c = r.choice; if (s.age >= 15) nA++; const tt = (c.title || "").slice(0, 14); titles[tt] = (titles[tt] || 0) + 1;
-          if (c.kind === "kake") { kake++; ids.add(c.evId); if (!/^節目 ― /.test(c.title) || !c.options.some(o => /^賭け：/.test(o.desc || ""))) noBet++; if (c.src !== undefined && !(typeof c.src === "string" && c.src.trim())) bad("節目の賭け", c.title + "：出典が空"); }
+          if (c.kind === "kake") { kake++; ids.add(c.evId); if (!c.title || /^節目/.test(c.title) || !c.options.some(o => /^賭け：/.test(o.desc || ""))) noBet++; if (c.src !== undefined && !(typeof c.src === "string" && c.src.trim())) bad("賭けどころ", c.title + "：出典が空"); }
           if (c.kind === "event") { evAll++; ev[c.evId] = (ev[c.evId] || 0) + 1; }
           const ok = c.options.map((o, j) => o.disabled ? -1 : j).filter(j => j >= 0); H.choose(s, ok[Math.floor(Math.random() * ok.length)]);
         }
@@ -567,10 +567,10 @@ const FEEL_STAT = [];
       if (s.age >= 30) { lives++; adultC.push(nA / Math.max(1, s.age - 14)); }
     }
     adultC.sort((a, b) => a - b); const med = adultC[Math.floor(adultC.length / 2)];
-    if (ids.size < 12) bad("節目の賭け", "出てくる賭けの種類が少ない（" + ids.size + "種／" + F.KAKE.length + "）");
-    if (noBet) bad("節目の賭け", "賭けるものと起こりうることが書かれていない賭けがある（" + noBet + "）");
-    if (!(cb > 50)) bad("節目の賭け", "後日談がほとんど返ってこない（" + cb + "）");
-    if (!(med >= 0.58 && med <= 0.85)) bad("節目の賭け", "大人になってからの選択の数が想定の外（1年あたり " + med.toFixed(2) + "）");
+    if (ids.size < 12) bad("賭けどころ", "出てくる賭けの種類が少ない（" + ids.size + "種／" + F.KAKE.length + "）");
+    if (noBet) bad("賭けどころ", "賭けるものと起こりうることが書かれていない賭けがある（" + noBet + "）");
+    if (!(cb > 50)) bad("賭けどころ", "後日談がほとんど返ってこない（" + cb + "）");
+    if (!(med >= 0.58 && med <= 0.85)) bad("賭けどころ", "大人になってからの選択の数が想定の外（1年あたり " + med.toFixed(2) + "）");
     // 汎用の話（迷い犬・旅の僧・法会のあとの宴など）は、出来事の中で少数に
     // （調整前は出来事の選択のうち 54% がこれらで、よく出る選択の上位8つに迷い犬・旅の僧・病床の祈祷が入っていた）
     const gen = ["inu", "tabiso", "sake", "kitsune", "kitou", "kanbyo", "kuchiyose"].reduce((a, k) => a + (ev[k] || 0), 0);
@@ -600,13 +600,13 @@ const FEEL_STAT = [];
       k_yojin: () => { const s = grown("machishu", "m", 40); s.year = 1450; s.region = "kyo"; s.wealth = 12 * H.STATUS.machishu.sc; return s; }
     };
     for (const k of F.KAKE) {
-      if (!FIX[k.id]) { bad("節目の賭け", k.id + "：点検の用意がない"); continue; }
+      if (!FIX[k.id]) { bad("賭けどころ", k.id + "：点検の用意がない"); continue; }
       const s = FIX[k.id](), ctx = { st: s.birthStatus, year: s.year };
-      let ok = false; try { ok = k.when(s); } catch (e) { bad("節目の賭け", k.id + "：条件で例外 " + e.message); }
-      if (!ok) { bad("節目の賭け", k.id + "：条件を満たす人が作れない"); continue; }
+      let ok = false; try { ok = k.when(s); } catch (e) { bad("賭けどころ", k.id + "：条件で例外 " + e.message); }
+      if (!ok) { bad("賭けどころ", k.id + "：条件を満たす人が作れない"); continue; }
       const base = JSON.stringify(s), b = k.build(s);
       checkChoice(Object.assign({ kind: "kake" }, b), ctx);
-      b.options.forEach((o, j) => { const c = JSON.parse(base); c.queue = [Object.assign({ kind: "kake", evId: k.id }, k.build(c))]; c.yearLogs = []; c.pendingLogs = []; try { const L = H.choose(c, j); if (!L || !L.length) bad("節目の賭け", k.id + "：選んでも何も書かれない（" + o.label + "）"); else L.forEach(t => checkText(t, "賭けの結果（" + k.id + "）", ctx)); if (!c.mem || !c.mem[k.id]) bad("節目の賭け", k.id + "：選んだことが後日談のために覚えられない"); } catch (e) { bad("節目の賭け", k.id + "：選ぶと例外 " + e.message); } });
+      b.options.forEach((o, j) => { const c = JSON.parse(base); c.queue = [Object.assign({ kind: "kake", evId: k.id }, k.build(c))]; c.yearLogs = []; c.pendingLogs = []; try { const L = H.choose(c, j); if (!L || !L.length) bad("賭けどころ", k.id + "：選んでも何も書かれない（" + o.label + "）"); else L.forEach(t => checkText(t, "賭けの結果（" + k.id + "）", ctx)); if (!c.mem || !c.mem[k.id]) bad("賭けどころ", k.id + "：選んだことが後日談のために覚えられない"); } catch (e) { bad("賭けどころ", k.id + "：選ぶと例外 " + e.message); } });
     }
   }
   // 2) くぐり抜けたもの：翌年まで生きていれば記録して一行。何年も続くものは終わりの年まで。火事と戦は回数
